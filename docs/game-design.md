@@ -226,3 +226,21 @@ the core rhythm (run, breathe, break in, run) is fun before adding more.
 - About **15 minutes** of play in total.
 - **Why:** enough to feel like a complete game with a difficulty curve, but small enough to
   playtest properly. More levels are cheap to add later, because levels are generated.
+
+### 6C. The shape of a level
+
+**Decision: evenly spaced breaks** ✅
+
+```
+START → run (~1 min) → ✅ Checkpoint + question
+      → run (~1 min) → 🔓 Break-in (memory puzzle)
+      → run (~1 min) → ✅ Checkpoint + question
+      → run (~1 min) → 🏠 Safehouse (level complete!)
+```
+
+- **2 questions and 1 puzzle per level**, with a calm moment about every minute.
+- **Why:** it matches the mood of "just under fast and intense, with breaks of calm".
+- There will also be a simple **level select screen** (a list of the 3 levels, with locked
+  ones greyed out).
+- *Other options considered:* putting the break-in at the end (breaking into the
+  safehouse), and more checkpoints where only some ask a question.
