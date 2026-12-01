@@ -124,3 +124,31 @@ It's written in plain language so anyone can follow it.
   the screen clear. Buttons are there for players who find swiping fiddly.
 - *Other options considered:* a single jump button only (too little variety, because you
   can't slide).
+
+---
+
+## 4. The goal: winning, losing and progress
+
+**Decision: reach the safehouse to win, and use hearts for mistakes** ✅
+
+- **Winning a level:** reach the **safehouse** at the end, about 5 minutes in.
+- **Progress:** finishing a level **unlocks the next one**.
+- **Hearts:** you have **3 hearts**.
+  - Bumping into an enemy or obstacle costs **1 heart**. You then flash for a moment and
+    can't be hit again straight away, which is fairer because one mistake can't take
+    all your hearts at once.
+  - Losing all 3 hearts, or **falling off a roof**, means you're **down**.
+- **Checkpoints:** the rooftop question spots are also checkpoints. You never have to
+  restart a whole level, only the current section.
+- **Getting back up (revive):**
+  - When you're down, you get **one chance per section** (the part between two checkpoints)
+    to answer a question.
+  - **Right answer:** you get straight back up where you fell, with **hearts refilled**.
+  - **Wrong answer, or going down a second time in the same section:** you go back to the
+    last checkpoint.
+- **No stars or level ratings** for now.
+- **Why:** hearts are forgiving for kids and easy to build, and they give the rewards a real
+  use. The revive limit keeps failing meaningful, so the game still has a challenge.
+- *Other options considered:* one hit and you're down (too harsh), and a chaser behind
+  you (exciting, but more work, so an idea for later). Stars were also considered and
+  turned down for now.
