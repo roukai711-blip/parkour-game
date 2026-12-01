@@ -216,3 +216,13 @@ the core rhythm (run, breathe, break in, run) is fun before adding more.
   unfair or repetitive.
 - *Other options considered:* hand-built levels, levels built from hand-designed chunks,
   and fully random levels that change every play (unfair for kids, and harder to test).
+
+### 6B. How many levels
+
+**Decision: 3 levels in version 1** ✅
+
+- All 3 are set in the neon city and get **harder** each time.
+- Each has a different **sky colour** for variety: dusk, then midnight, then almost-dawn.
+- About **15 minutes** of play in total.
+- **Why:** enough to feel like a complete game with a difficulty curve, but small enough to
+  playtest properly. More levels are cheap to add later, because levels are generated.
