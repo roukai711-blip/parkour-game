@@ -321,3 +321,20 @@ START → run (~1 min) → ✅ Checkpoint + question
 - **Why:** variety keeps it fun, and maths means the questions never run out. Three
   choices are quick to read and easy to tap on a phone.
 - *Idea for later:* a setting to choose Maths, General knowledge or Mixed.
+
+---
+
+## 8. Sound and music
+
+### 8A. Music
+
+**Decision: two tracks, one for running and one for calm moments** ✅
+
+- **Style:** synthwave, an 80s-style electronic sound that suits the neon city.
+- **Running track:** energetic, played while you run.
+- **Calm track:** relaxed, played at checkpoints, questions and the memory puzzle.
+- The music **fades smoothly** from one track to the other.
+- A **mute/volume button** is always available.
+- **Why:** the music follows the game's "fast, then calm" rhythm, for very little extra work.
+- *Other options considered:* one track for everything (gets repetitive), and music that
+  reacts as you play (too hard for version 1).
