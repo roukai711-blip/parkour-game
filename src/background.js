@@ -3,7 +3,7 @@
 
 function drawNightSky(scene) {
   // A smooth colour fade from dark purple (top) to pink-purple (bottom).
-  const sky = scene.add.graphics().setScrollFactor(0);
+  const sky = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.sky);
   sky.fillGradientStyle(COLORS.skyTop, COLORS.skyTop, COLORS.skyBottom, COLORS.skyBottom);
   sky.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
@@ -12,7 +12,7 @@ function drawNightSky(scene) {
     const x = Phaser.Math.Between(0, GAME_WIDTH);
     const y = Phaser.Math.Between(0, GAME_HEIGHT * 0.6); // keep stars high up
     const star = scene.add.circle(x, y, Phaser.Math.FloatBetween(0.5, 1.8), COLORS.star);
-    star.setScrollFactor(0).setAlpha(Phaser.Math.FloatBetween(0.3, 1));
+    star.setScrollFactor(0).setDepth(DEPTH.sky).setAlpha(Phaser.Math.FloatBetween(0.3, 1));
 
     // A "tween" smoothly changes a value over time. Here it fades
     // each star in and out forever, at its own speed.
