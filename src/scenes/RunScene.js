@@ -1,7 +1,8 @@
 // Neon Rooftops: the running screen.
 // The runner (a box, for now) runs across rooftops made by the level generator.
-// You jump the gaps, vault low walls and slide under pipes and signs.
-// Falling into a gap, or hitting an obstacle, restarts the run.
+// You jump the gaps, vault low walls, slide under pipes and signs, and dodge
+// robots (jump) and drones (slide). Hitting something costs a heart.
+// Falling into a gap, or losing all 3 hearts, restarts the run.
 
 class RunScene extends Phaser.Scene {
   constructor() {
@@ -25,16 +26,23 @@ class RunScene extends Phaser.Scene {
     this.runner = new Runner(this, TUNING.playerScreenX + 60, firstRoof.top);
     this.physics.add.collider(this.runner.box, this.city.roofs);
 
-    // Obstacles: touching a danger zone is a hit (unless you're vaulting that wall).
+    // Obstacles: touching a danger zone is a hit (unless you're vaulting that wall,
+    // or still flashing from the last hit).
     this.obstacles = new Obstacles(this, this.level);
-    this.runner.findVaultTarget = (front) => this.obstacles.vaultTarget(front);
-    this.runner.isCeilingAbove = (left, right) => this.obstacles.ceilingAbove(left, right);
     this.physics.add.overlap(
       this.runner.box,
       this.obstacles.dangerZones,
-      (box, zone) => this.hitObstacle(zone.thing),
-      (box, zone) => this.state === 'running' && !zone.thing.vaulted
+      (box, zone) => this.hitSomething(zone.thing),
+      (box, zone) => this.state === 'running' && !zone.thing.vaulted && !this.runner.isSafe()
     );
+    this.enemies = new Enemies(this, this.level);
+
+    // Answer the runner's questions about the world around it.
+    this.runner.findVaultTarget = (front) => this.obstacles.vaultTarget(front);
+    this.runner.isCeilingAbove = (left, right) =>
+      this.obstacles.ceilingAbove(left, right) || this.enemies.droneAbove(left, right);
+
+    this.hearts = TUNING.hearts;
 
     this.createHud();
     this.state = 'running'; // 'running', 'fallen' or 'finished'
@@ -54,12 +62,21 @@ class RunScene extends Phaser.Scene {
     const left = this.cameras.main.scrollX;
     this.city.update(left);
     this.obstacles.update(left);
+    const touching = this.enemies.update(left, this.time.now, this.runner.body);
+    if (touching && this.state === 'running' && !this.runner.isSafe()) this.hitSomething(touching);
   }
 
   createHud() {
     // "HUD" = the information drawn on top of the game (it doesn't scroll).
-    const style = { fontFamily: 'Arial, sans-serif', fontSize: '22px', color: COLORS.neonCyan };
-    this.distanceText = this.add.text(20, 16, '0 m', style).setScrollFactor(0).setDepth(DEPTH.hud);
+    // Hearts, top left.
+    this.makeHeartTextures();
+    this.heartIcons = [];
+    for (let i = 0; i < TUNING.hearts; i++) {
+      this.heartIcons.push(this.add.image(36 + i * 36, 30, 'heart').setScrollFactor(0).setDepth(DEPTH.hud));
+    }
+
+    const style = { fontFamily: 'Arial, sans-serif', fontSize: '20px', color: COLORS.neonCyan };
+    this.distanceText = this.add.text(20, 52, '0 m', style).setScrollFactor(0).setDepth(DEPTH.hud);
 
     // Which seed made this level, and how many tries so far.
     const small = { fontFamily: 'Arial, sans-serif', fontSize: '16px', color: '#c8b6e8' };
@@ -82,7 +99,7 @@ class RunScene extends Phaser.Scene {
 
     // The controls hint, only on the first try.
     this.hintText = this.add
-      .text(GAME_WIDTH / 2, 130, 'Jump: swipe up  or  Space / ↑ / W\nSlide: swipe down  or  ↓ / S\nJump near a low wall to vault it', {
+      .text(GAME_WIDTH / 2, 130, 'Jump: swipe up  or  Space / ↑ / W\nSlide: swipe down  or  ↓ / S\nJump over robots, slide under drones', {
         fontFamily: 'Arial, sans-serif',
         fontSize: '26px',
         color: COLORS.neonPink,
@@ -94,6 +111,24 @@ class RunScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setShadow(0, 0, COLORS.neonPink, 10, true, true)
       .setVisible(this.tries === 1);
+  }
+
+  // A full heart and an empty one, drawn once.
+  makeHeartTextures() {
+    if (this.textures.exists('heart')) return;
+    const g = this.make.graphics({ add: false });
+    const drawHeart = (color, alpha) => {
+      g.fillStyle(color, alpha);
+      g.fillCircle(8, 9, 8).fillCircle(20, 9, 8);
+      g.fillTriangle(0.5, 12, 27.5, 12, 14, 26);
+    };
+    drawHeart(COLORS.heart, 1);
+    g.fillStyle(0xffffff, 0.5).fillCircle(7, 7, 3);
+    g.generateTexture('heart', 28, 28);
+    g.clear();
+    drawHeart(0xffffff, 0.18);
+    g.generateTexture('heart-empty', 28, 28);
+    g.destroy();
   }
 
   // update() runs about 60 times a second.
@@ -139,11 +174,46 @@ class RunScene extends Phaser.Scene {
     this.crash('Oops! Try again', 'Jump the gaps between buildings');
   }
 
-  // Hit an obstacle. The tip reminds you which move gets past it.
-  hitObstacle(thing) {
-    this.runner.body.setVelocity(0, -300); // knocked back a little
-    if (thing.move === 'vault') this.crash('Bonk!', 'Jump when you\'re near a wall to vault over it');
-    else this.crash('Ouch!', 'Slide under pipes and signs');
+  // Hit an obstacle or enemy: lose a heart. The tip reminds you which move gets past it.
+  hitSomething(thing) {
+    const tips = {
+      lowWall: 'Jump near a wall to vault over it',
+      acUnit: 'Jump near an air-conditioning unit to vault it',
+      pipe: 'Slide under pipes',
+      sign: 'Slide under signs',
+      robot: 'Jump over robots',
+      drone: 'Slide under drones',
+    };
+    const tip = tips[thing.type];
+
+    this.hearts--;
+    this.heartIcons.forEach((icon, i) => icon.setTexture(i < this.hearts ? 'heart' : 'heart-empty'));
+    const lost = this.heartIcons[this.hearts];
+    this.tweens.add({ targets: lost, scale: 1.6, duration: 120, yoyo: true });
+
+    if (this.hearts <= 0) {
+      this.crash('Out of hearts!', tip);
+      return;
+    }
+    this.cameras.main.shake(150, 0.005);
+    this.runner.makeSafe();
+    this.floatingTip(tip);
+  }
+
+  // A short reminder that floats up and fades.
+  floatingTip(words) {
+    const text = this.add
+      .text(GAME_WIDTH / 2, 150, words, {
+        fontFamily: 'Arial, sans-serif',
+        fontSize: '28px',
+        fontStyle: 'bold',
+        color: COLORS.neonPink,
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.overlay)
+      .setShadow(0, 0, COLORS.neonPink, 10, true, true);
+    this.tweens.add({ targets: text, y: 120, alpha: 0, delay: 1200, duration: 500, onComplete: () => text.destroy() });
   }
 
   crash(words, tip) {

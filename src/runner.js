@@ -41,6 +41,9 @@ class Runner {
     // Vaulting: when it started (or null when not vaulting).
     this.vaultStartedAt = null;
 
+    // After a hit, the runner flashes and can't be hit again until this time (ms).
+    this.safeUntil = 0;
+
     // Questions the runner asks about the world around it. The running screen
     // fills these in (the runner itself doesn't know where the obstacles are).
     this.findVaultTarget = () => null; // is there a low wall just ahead?
@@ -189,6 +192,20 @@ class Runner {
     this.puffOfDust(6);
   }
 
+  // ----- Getting hit -----
+  // Flash for a moment, and can't be hit again straight away.
+  makeSafe() {
+    this.safeUntil = this.scene.time.now + TUNING.safeTimeAfterHit * 1000;
+    this.picture.setTint(0xff5a7a);
+    this.scene.time.delayedCall(180, () => this.picture.clearTint());
+    // A little hop, so you can feel the bump.
+    if (this.isOnGround() && !this.isSliding()) this.body.setVelocityY(-260);
+  }
+
+  isSafe() {
+    return this.scene.time.now < this.safeUntil;
+  }
+
   // Stop responding to the controls (used when falling).
   loseControl() {
     this.inControl = false;
@@ -246,6 +263,9 @@ class Runner {
       angle = Math.sin(progress * Math.PI) * 70;
     }
     this.picture.setAngle(angle);
+
+    // Flash on and off while safe after a hit.
+    this.picture.setAlpha(this.isSafe() && Math.floor(time / 90) % 2 === 0 ? 0.25 : 1);
   }
 
   // ----- Little effects -----

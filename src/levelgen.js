@@ -53,18 +53,23 @@ const DEFAULT_RULES = {
   edgeClearTime: 0.9, // ... and before the roof ends (to get ready for the next jump)
   thingSpacingTime: 1.3, // the least running time between two obstacles
   firstThingAt: 1000, // keep the start of the level clear, to get going
-  // How often each kind of obstacle is picked (bigger = more often).
-  thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2 },
+  // How often each kind of obstacle or enemy is picked (bigger = more often).
+  thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 2, drone: 2 },
 };
 
-// The kinds of obstacle, and how to get past each one.
+// The kinds of obstacle and enemy, and how to get past each one.
 //   move 'vault': jump when you're near it, and the runner vaults over automatically.
-//   move 'slide': slide under it (it hangs overhead, so you can't jump over it).
+//   move 'slide': slide under it (it hangs or flies overhead).
+//   move 'jump':  jump over it.
+// Enemies move towards you at `speed`. For enemies, x is the place where you MEET
+// them, not where they start, so the spacing rules still work even though they move.
 const THING_TYPES = {
   lowWall: { move: 'vault', minWidth: 30, maxWidth: 46, height: 40 },
   acUnit: { move: 'vault', minWidth: 60, maxWidth: 78, height: 46 },
   pipe: { move: 'slide', minWidth: 90, maxWidth: 200 },
   sign: { move: 'slide', minWidth: 110, maxWidth: 170 },
+  robot: { move: 'jump', minWidth: 40, maxWidth: 40, height: 40, enemy: true, speed: 60 },
+  drone: { move: 'slide', minWidth: 44, maxWidth: 44, height: 22, enemy: true, speed: 80 },
 };
 
 // How high above the roof the bottom of an overhead obstacle hangs.
@@ -202,7 +207,12 @@ function placeThings(level, random) {
       const width = random.between(kind.minWidth, kind.maxWidth);
       if (x + width > limit) break;
       if (random.chance(rules.thingChance)) {
-        things.push({ type, move: kind.move, x, width, height: kind.height || 0, top: b.top, building: i });
+        const thing = { type, move: kind.move, x, width, height: kind.height || 0, top: b.top, building: i };
+        if (kind.enemy) {
+          thing.enemy = true;
+          thing.speed = kind.speed;
+        }
+        things.push(thing);
         x += width + rules.thingSpacingTime * speed;
       } else {
         x += (rules.thingSpacingTime * speed) / 2; // skip ahead a little and maybe try again
