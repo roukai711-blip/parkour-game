@@ -1,0 +1,50 @@
+# Tags each finished build step on main: step-01, step-02, ... step-11a ...
+#
+# Every step's pull request is titled "Step NN: ...". When it's merged, GitHub
+# writes that title into the merge commit. This runs after every push to main,
+# finds those merge commits, and adds a "step-NN" tag to any that don't have one yet.
+# It can also be run by hand from the Actions tab ("Run workflow").
+
+name: Tag build steps
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # needed to create tags
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the whole history, so older steps can be tagged too
+
+      - name: Add any missing step tags
+        run: |
+          git fetch --tags --force
+          add_tag() {
+            if git rev-parse -q --verify "refs/tags/$1" >/dev/null; then
+              echo "$1 already exists"
+            else
+              git tag "$1" "$2"
+              git push origin "$1"
+              echo "Tagged $1 at $2"
+            fi
+          }
+
+          # Step 1 was finished before steps had "Step NN:" titles.
+          add_tag step-01 22e91dc9637d4a1228947d86f3156ce78bedc9ff
+
+          # Every merge on main whose message contains "Step NN:" (NN can be like 11a).
+          git log --first-parent --merges --format='%H%x09%B%x1e' HEAD |
+            tr '\n' ' ' | tr '\036' '\n' |
+            while IFS=$'\t' read -r sha message; do
+              step=$(echo "$message" | grep -oE 'Step [0-9]{2}[a-c]?:' | head -1 | grep -oE '[0-9]{2}[a-c]?')
+              if [ -n "$step" ] && [ -n "$sha" ]; then
+                add_tag "step-$step" "$(echo "$sha" | tr -d ' ')"
+              fi
+            done
