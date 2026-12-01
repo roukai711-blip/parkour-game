@@ -97,3 +97,30 @@ It's written in plain language so anyone can follow it.
   movement code harder.
 - *Other options considered:* pure silhouette, flat cartoon, and 3D seen from the side
   (too hard for a first game).
+
+---
+
+## 3. Controls
+
+**Decision: swipe controls by default, with optional on-screen buttons in Settings** ✅
+
+| Action | Mobile: swipe (default) | Mobile: buttons (optional) | Computer |
+|---|---|---|---|
+| Jump | Swipe up | Tap the **top** button | Up arrow, W or Space |
+| Slide | Swipe down | Tap the **bottom** button | Down arrow or S |
+| Answer questions, play the memory puzzle, menus | Tap | Tap | Mouse click (or keyboard) |
+
+- **Smart moves:** vaults and wall-jumps don't need their own buttons. Pressing **jump**
+  in front of a low wall makes the character vault it, and next to a tall wall they
+  wall-jump. This gives lots of parkour moves while the controls stay simple.
+- **On-screen buttons** (chosen in Settings): two **small** buttons **stacked on the right side**
+  of the screen (jump on top, slide below), so they're easy to reach with the right thumb
+  while holding the phone.
+  - *Tip for building:* make the area you can tap a little bigger than the drawn button,
+    so small fingers don't miss.
+- The game is played with the phone held **sideways (landscape)**, which suits a
+  side-view runner.
+- **Why:** swiping feels natural, like doing the moves yourself (as in *Vector*), and keeps
+  the screen clear. Buttons are there for players who find swiping fiddly.
+- *Other options considered:* a single jump button only (too little variety, because you
+  can't slide).
