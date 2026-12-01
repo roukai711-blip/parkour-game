@@ -244,3 +244,17 @@ START → run (~1 min) → ✅ Checkpoint + question
   ones greyed out).
 - *Other options considered:* putting the break-in at the end (breaking into the
   safehouse), and more checkpoints where only some ask a question.
+
+---
+
+## 7. Characters, enemies and obstacles
+
+### 7A. The player character
+
+**Decision: a human free-runner** ✅
+
+- A city courier in a hoodie and sneakers with neon accents, leaping across rooftops.
+- **Why:** it fits the parkour idea best (closest to *Mirror's Edge* and *Vector*), and free
+  pixel-art human runners with run, jump and slide animations are the easiest to find.
+- The exact look depends on which free character art we find.
+- *Ideas for later:* a robot or a "cat burglar" as unlockable characters.
