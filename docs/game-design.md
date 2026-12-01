@@ -304,3 +304,20 @@ START → run (~1 min) → ✅ Checkpoint + question
   simple fractions, and general knowledge like "What's the largest planet?"
 - **Why:** kids this age read comfortably and are great at runner games.
 - *Idea for later:* an Easy / Medium / Hard setting so the game suits roughly ages 6–12.
+
+### Subjects
+
+**Decision: maths and general knowledge, mixed together, with 3 multiple-choice answers** ✅
+
+- Each question is randomly **maths** or **general knowledge**.
+- Every question shows **3 answer buttons**, one right and two wrong.
+- **Maths questions are made automatically** by the computer (times tables, adding,
+  subtracting, simple fractions). The two wrong answers are generated **close to** the
+  right one (for example 7 × 8: 56, 54 or 63), so you can't guess just by spotting the
+  odd one out.
+- **General-knowledge questions** (space, animals, geography, science and so on) come from a
+  written list of **about 60 questions**. Claude writes them during the build, and the
+  designer reviews them to check they're accurate and suitable for 8–10 year olds.
+- **Why:** variety keeps it fun, and maths means the questions never run out. Three
+  choices are quick to read and easy to tap on a phone.
+- *Idea for later:* a setting to choose Maths, General knowledge or Mixed.
