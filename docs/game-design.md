@@ -3,7 +3,18 @@
 This document records every design decision for the game, and why it was made.
 It's written in plain language so anyone can follow it.
 
-**Status:** Design in progress. No code has been written yet.
+**Status:** Design complete for version 1. No code has been written yet.
+
+## At a glance
+
+A **2D side-view parkour runner** for kids aged **8–10**, played in a web browser on phones
+and computers. A free-runner sprints automatically across the rooftops of a **neon night
+city**, jumping, sliding and vaulting to dodge **security robots and drones**. Calm
+**rooftop checkpoints** ask **maths and general-knowledge questions** (3 choices) and
+let you **pick a reward**. Each level has a **memory-puzzle break-in** where the runner
+picks a lock or hacks a door. You have 3 hearts, and when you're down, you can **answer a
+question to get back up**. There are **3 rule-generated levels** of about 5 minutes each,
+and the game is built with **Phaser** and hosted free on **GitHub Pages**.
 
 ---
 
@@ -378,3 +389,85 @@ START → run (~1 min) → ✅ Checkpoint + question
   has to be drawn by hand, and code-drawn rooftops work naturally with rule-generated levels.
 - *Other options considered:* downloading everything (styles may not match), and making
   everything ourselves (far too slow).
+
+---
+
+## 10. Tech choice
+
+**Decision: Phaser** ✅
+
+- **Phaser** is a free toolkit made specifically for **2D games that run in a web browser**.
+  It handles drawing, animation, touch and keyboard input, sound, and collisions (detecting
+  when two things touch).
+- The game is written in **JavaScript**, the language of web pages.
+- It's hosted free on **GitHub Pages**, so anyone can play it from a link on a phone or computer.
+- **Why:** it's built for exactly this kind of game (2D, side view, in the browser, touch and
+  keyboard). It loads quickly on phones and goes straight onto GitHub Pages, and it has
+  lots of tutorials and examples.
+- *Other options considered:* Godot (great editor, but its web games are large and slow to
+  load on phones), plain JavaScript with no toolkit (too much to build from scratch), and
+  Unity (doesn't work well in phone browsers).
+
+---
+
+## First version: build steps
+
+Each step adds one small thing and ends with something you can **play and test** on both a
+phone and a computer. We don't move to the next step until the current one works.
+
+1. **Hello, neon city.** Set up the project and put a blank Phaser page with a purple night
+   sky on GitHub Pages.
+   *Test:* open the link on a phone and a computer, and both show the sky.
+2. **A box that runs and jumps.** A simple box auto-runs along an endless flat rooftop.
+   Jump with Space, the Up arrow, W or a swipe up.
+   *Test:* the jump feels good on both devices.
+3. **Slide.** Slide with the Down arrow, S or a swipe down.
+   *Test:* swipes are read correctly, even quick or sloppy ones.
+4. **Rule-made rooftops.** The level generator creates rooftops with gaps and different
+   heights from a fixed seed. Falling into a gap restarts the run.
+   *Test:* the same seed always gives the same rooftops, and every jump is possible.
+5. **Obstacles.** Add low walls and air-conditioning units (jump near them to vault
+   automatically) and overhead pipes and neon signs (slide under them).
+   *Test:* each obstacle can always be passed with the right move.
+6. **Enemies and hearts.** Add the security robot (jump over) and hovering drone (slide
+   under). Add 3 hearts on screen, losing one when hit, with a short flash where you can't
+   be hit again.
+   *Test:* hits feel fair, and losing all hearts restarts the run.
+7. **Make it look good.** Swap the boxes for downloaded pixel-art characters with
+   animations. Draw the neon skyline with code in parallax layers (far buildings scroll more
+   slowly), and give rooftops glowing yellow edges.
+   *Test:* the runner is always easy to see, and the game runs smoothly on a phone.
+8. **Checkpoints and maths questions.** Add rooftop checkpoints with an automatically made
+   maths question and 3 answer buttons. A wrong answer gives one more try with a different
+   question. If both are wrong, the right answer is shown. A right answer lets you choose
+   **+1 Heart** or **Shield**.
+   *Test:* the questions suit 8–10 year olds, and the shield blocks one hit.
+9. **General-knowledge questions.** Add the list of about 60 general-knowledge questions,
+   mixed randomly with maths. The designer reviews the list.
+   *Test:* no wrong facts, and everything reads well for kids.
+10. **Revive.** When you're down, answer a question to get back up with full hearts, once
+    per section. Otherwise you go back to the last checkpoint.
+    *Test:* reviving works once and can't be repeated within the same section.
+11. **The memory-puzzle break-in.** Add a locked door with a card-matching memory game.
+    The runner is shown lockpicking or hacking while you play, and solving it opens the way.
+    *Test:* the puzzle is fun with a finger and with a mouse.
+12. **A complete level.** Put a full 5-minute level together: run, checkpoint, run,
+    break-in, run, checkpoint, run, safehouse. Add a "Level complete!" screen.
+    *Test:* the whole level can be played from start to finish, and it takes about 5 minutes.
+13. **Three levels and level select.** Add 3 levels with their own seeds, increasing
+    difficulty, and dusk, midnight and almost-dawn skies. Add a level select screen
+    where finishing a level unlocks the next, and progress is saved in the browser.
+    *Test:* progress is still there after closing and reopening the page.
+14. **Menus and settings.** Add a title screen and a Settings screen with swipe or
+    on-screen buttons (small, stacked on the right) and mute/volume.
+    *Test:* the buttons are easy to hit with a thumb while holding the phone sideways.
+15. **Music and sound.** Add the running and calm synthwave tracks with smooth fades, plus
+    about 15 sound effects made with jsfxr.
+    *Test:* sound starts properly on phones (phones only allow sound after the first tap).
+16. **Credits and final polish.** Add the Credits screen for all downloaded assets.
+    Playtest with real 8–10 year olds and adjust the speed, gaps and enemies based on
+    what you see.
+    *Test:* kids can finish level 1 without help and want to keep playing.
+
+**Version 1 is done when all 16 steps work.** After that, start on the "Saved for later"
+list in Topic 5, beginning with wall-jumps.
