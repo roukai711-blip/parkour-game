@@ -1,5 +1,5 @@
 // Neon Rooftops: the running screen.
-// The runner (a box, for now) runs across rooftops made by the level generator.
+// The runner runs across rooftops made by the level generator.
 // You jump the gaps, vault low walls, slide under pipes and signs, and dodge
 // robots (jump) and drones (slide). Hitting something costs a heart.
 // Falling into a gap, or losing all 3 hearts, restarts the run.
@@ -20,6 +20,7 @@ class RunScene extends Phaser.Scene {
     this.speed = this.level.rules.runSpeed;
 
     drawNightSky(this);
+    this.skyline = drawSkyline(this);
     this.city = new City(this, this.level);
 
     const firstRoof = this.level.buildings[0];
@@ -154,6 +155,7 @@ class RunScene extends Phaser.Scene {
   // of the screen and the world scrolls past.
   moveCamera() {
     this.cameras.main.scrollX = this.runner.x - TUNING.playerScreenX;
+    scrollSkyline(this.skyline, this.cameras.main.scrollX);
   }
 
   updateHud() {
@@ -238,7 +240,7 @@ class RunScene extends Phaser.Scene {
 
   smallMessage(words) {
     this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2, words, {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 40, words, {
         fontFamily: 'Arial, sans-serif',
         fontSize: '26px',
         color: COLORS.white,
@@ -252,7 +254,7 @@ class RunScene extends Phaser.Scene {
   // Big glowing words in the middle of the screen.
   bigMessage(words, color) {
     this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 60, words, {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 20, words, {
         fontFamily: 'Arial, sans-serif',
         fontSize: '52px',
         fontStyle: 'bold',
