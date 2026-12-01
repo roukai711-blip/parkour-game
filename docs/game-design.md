@@ -193,3 +193,26 @@ In rough order:
 
 **Why:** a small version 1 means a finished, playable game sooner, and we can check that
 the core rhythm (run, breathe, break in, run) is fun before adding more.
+
+---
+
+## 6. Levels, world and structure
+
+### 6A. How levels are made
+
+**Decision: the game generates levels from rules, using a fixed seed** ✅
+
+- **Nobody designs levels by hand.** The game builds each level automatically
+  from simple rules, for example:
+  - gaps are never wider than the character can jump
+  - there's always enough time to react between obstacles and enemies
+  - later levels have more enemies, wider gaps and less space between obstacles
+- **Same level every time:** each level has a fixed **seed**, a starting number for the
+  randomness. The same seed always produces the same level, so level 1 is always the same
+  level 1. Players can learn it and improve, which is fair.
+- **Making a new level** means picking a new seed number and difficulty settings.
+- **Why:** no hand-designing, fair and learnable levels, and new levels cost almost nothing.
+- *Things to watch:* the rules will need playtesting and tuning so levels never feel
+  unfair or repetitive.
+- *Other options considered:* hand-built levels, levels built from hand-designed chunks,
+  and fully random levels that change every play (unfair for kids, and harder to test).
