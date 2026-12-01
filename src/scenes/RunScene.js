@@ -1,6 +1,6 @@
 // Neon Rooftops: the running screen.
 // A box (our stand-in runner for now) runs along an endless flat rooftop on its own.
-// You make it jump.
+// You make it jump and slide.
 
 class RunScene extends Phaser.Scene {
   constructor() {
@@ -21,9 +21,16 @@ class RunScene extends Phaser.Scene {
     this.wasOnGround = true;
     this.jumpCount = 0;
 
+    // Sliding: how long is left of the current slide (0 = not sliding),
+    // and whether to slide as soon as we land (if you swiped down in the air).
+    this.slideTimer = 0;
+    this.slideOnLanding = false;
+    this.slideCount = 0;
+
     // Connect the controls (keys and swipes) to what the runner does.
     this.controls = new Controls(this, {
       jump: () => this.requestJump(),
+      slide: () => this.requestSlide(),
     });
   }
 
@@ -38,6 +45,14 @@ class RunScene extends Phaser.Scene {
     g.fillStyle(COLORS.runner, 1).fillRoundedRect(0, 0, w, h, 6);
     g.fillStyle(0xffffff, 0.9).fillRect(w - 12, 10, 10, 6);
     g.generateTexture('runner-box', w, h);
+
+    // The sliding runner: a low, long box, leaning back with the visor at the front.
+    const sw = 48;
+    const sh = TUNING.slideHeight;
+    g.clear();
+    g.fillStyle(COLORS.runner, 1).fillRoundedRect(0, 0, sw, sh, 6);
+    g.fillStyle(0xffffff, 0.9).fillRect(sw - 12, 6, 10, 6);
+    g.generateTexture('runner-slide', sw, sh);
 
     // One repeating piece of rooftop, with vents and panel lines,
     // so you can see the ground rushing past.
@@ -96,10 +111,12 @@ class RunScene extends Phaser.Scene {
     this.distanceText = this.add.text(20, 16, '0 m', style).setScrollFactor(0);
 
     this.hintText = this.add
-      .text(GAME_WIDTH / 2, 140, 'Swipe up  or  press Space / ↑ / W  to jump', {
+      .text(GAME_WIDTH / 2, 140, 'Jump: swipe up  or  Space / ↑ / W\nSlide: swipe down  or  ↓ / S', {
         fontFamily: 'Arial, sans-serif',
         fontSize: '26px',
         color: COLORS.neonPink,
+        align: 'center',
+        lineSpacing: 10,
       })
       .setOrigin(0.5)
       .setScrollFactor(0)
@@ -110,6 +127,48 @@ class RunScene extends Phaser.Scene {
   // for a short moment (the "jump buffer"), and update() does the jump if it can.
   requestJump() {
     this.jumpBufferTimer = TUNING.jumpBuffer;
+  }
+
+  // Called by the controls when you swipe down or press Down / S.
+  requestSlide() {
+    if (this.isOnGround()) {
+      this.startSlide();
+    } else {
+      // In the air: drop fast, and slide as soon as we land.
+      const body = this.runner.body;
+      body.setVelocityY(Math.max(body.velocity.y, TUNING.fastFallSpeed));
+      this.slideOnLanding = true;
+      this.jumpBufferTimer = 0; // a slide cancels an early jump press
+    }
+  }
+
+  startSlide() {
+    this.slideOnLanding = false;
+    this.slideCount++;
+    if (this.slideTimer <= 0) {
+      // Make the body half as tall. The offset keeps its feet in the same place.
+      const body = this.runner.body;
+      body.setSize(TUNING.playerWidth, TUNING.slideHeight, false);
+      body.setOffset(0, TUNING.playerHeight - TUNING.slideHeight);
+      this.runnerPicture.setTexture('runner-slide');
+      this.squash(1.15, 0.85, 120);
+      this.puffOfDust(5);
+    }
+    this.slideTimer = TUNING.slideTime;
+    this.hideHintSoon();
+  }
+
+  stopSlide() {
+    this.slideTimer = 0;
+    const body = this.runner.body;
+    body.setSize(TUNING.playerWidth, TUNING.playerHeight, false);
+    body.setOffset(0, 0);
+    this.runnerPicture.setTexture('runner-box');
+    this.squash(0.9, 1.1, 120);
+  }
+
+  isSliding() {
+    return this.slideTimer > 0;
   }
 
   isOnGround() {
@@ -143,12 +202,21 @@ class RunScene extends Phaser.Scene {
     }
     this.wasOnGround = onGround;
 
+    // Count down the slide, then stand back up.
+    if (this.isSliding()) {
+      this.slideTimer -= dt;
+      if (Math.random() < 0.5) this.sparkTrail();
+      if (this.slideTimer <= 0) this.stopSlide();
+    }
+
     this.moveCamera();
     this.updatePicture(time, onGround);
     this.distanceText.setText(Math.floor((body.center.x - TUNING.playerScreenX) / 50) + ' m');
   }
 
   doJump() {
+    if (this.isSliding()) this.stopSlide(); // jumping cancels a slide
+    this.slideOnLanding = false;
     this.runner.body.setVelocityY(-TUNING.jumpSpeed);
     this.coyoteTimer = 0; // used up: no double jumps
     this.jumpBufferTimer = 0;
@@ -158,16 +226,39 @@ class RunScene extends Phaser.Scene {
     this.squash(0.85, 1.18, 140);
     this.puffOfDust(4);
 
-    // Fade the hint away once the player has got the idea.
-    if (this.jumpCount === 2) {
-      this.tweens.add({ targets: this.hintText, alpha: 0, duration: 600 });
-    }
+    this.hideHintSoon();
+  }
+
+  // Fade the hint away once the player has tried both moves a couple of times.
+  hideHintSoon() {
+    if (this.hintHidden || this.jumpCount < 2 || this.slideCount < 2) return;
+    this.hintHidden = true;
+    this.tweens.add({ targets: this.hintText, alpha: 0, duration: 600 });
   }
 
   onLand() {
+    if (this.slideOnLanding) {
+      this.startSlide();
+      return;
+    }
     // Squash the picture short and wide, like landing on soft knees.
     this.squash(1.2, 0.8, 120);
     this.puffOfDust(6);
+  }
+
+  // Little sparks flying off behind the runner while sliding.
+  sparkTrail() {
+    const x = this.runner.body.left;
+    const y = this.runner.body.bottom;
+    const spark = this.add.circle(x, y - 2, 2, COLORS.roofEdge, 0.9);
+    this.tweens.add({
+      targets: spark,
+      x: x - Phaser.Math.Between(10, 40),
+      y: y - Phaser.Math.Between(4, 18),
+      alpha: 0,
+      duration: 250,
+      onComplete: () => spark.destroy(),
+    });
   }
 
   squash(scaleX, scaleY, duration) {
@@ -204,9 +295,16 @@ class RunScene extends Phaser.Scene {
   // Put the runner's picture where the body is, with a little running bounce.
   updatePicture(time, onGround) {
     const body = this.runner.body;
-    const bounce = onGround ? Math.abs(Math.sin(time / 70)) * 3 : 0;
-    this.runnerPicture.setPosition(body.center.x, body.bottom - bounce);
-    // Lean forward while running, tilt with the jump while in the air.
-    this.runnerPicture.setAngle(onGround ? 4 : Phaser.Math.Clamp(body.velocity.y / 60, -8, 12));
+    const running = onGround && !this.isSliding();
+    const bounce = running ? Math.abs(Math.sin(time / 70)) * 3 : 0;
+    // The runner's feet are always half a standing height below its middle
+    // (sliding only shrinks the body from the top), so the picture goes there.
+    const feetY = this.runner.y + TUNING.playerHeight / 2;
+    this.runnerPicture.setPosition(this.runner.x, feetY - bounce);
+    // Lean forward while running, tilt with the jump while in the air, flat while sliding.
+    let angle = Phaser.Math.Clamp(body.velocity.y / 60, -8, 12);
+    if (running) angle = 4;
+    if (this.isSliding()) angle = 0;
+    this.runnerPicture.setAngle(angle);
   }
 }

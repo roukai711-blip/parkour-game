@@ -1,0 +1,53 @@
+// Neon Rooftops: settings.
+// All the numbers that control how the game looks and feels live here,
+// so they're easy to find and tweak.
+
+// The game is always drawn at this size, then stretched to fit the screen.
+// 960 x 540 is a wide "landscape" shape, like a phone held sideways.
+const GAME_WIDTH = 960;
+const GAME_HEIGHT = 540;
+
+// Our neon colours. Numbers like 0x140a2e are colours written as hex (0xRRGGBB).
+// The ones in quotes ('#ff4fd8') are the same idea, in the format text needs.
+const COLORS = {
+  skyTop: 0x140a2e, // deep purple at the top of the sky
+  skyBottom: 0x6b2a7a, // pinkish purple near the horizon
+  star: 0xffffff,
+  roof: 0x0f3b44, // dark teal rooftops
+  roofDetail: 0x0b2e35, // slightly darker teal for vents and lines
+  roofEdge: 0xffe14f, // glowing yellow edge you can run on
+  runner: 0x4ff3ff, // the cyan runner box
+  neonPink: '#ff4fd8',
+  neonCyan: '#4ff3ff',
+  neonYellow: '#ffe14f',
+  white: '#ffffff',
+};
+
+// How the runner moves. Speeds are in pixels per second.
+const TUNING = {
+  runSpeed: 300, // how fast the runner moves forward on their own
+  gravity: 2000, // how strongly the runner is pulled down
+  jumpSpeed: 760, // how hard a jump pushes up (this gives a jump about 145 px high)
+
+  // Two tricks that make jumping feel fair and "snappy":
+  // "Coyote time": you can still jump for a tiny moment after running off an edge.
+  coyoteTime: 0.1, // seconds
+  // "Jump buffer": pressing jump just before you land still counts.
+  jumpBuffer: 0.15, // seconds
+
+  // The runner's size (standing).
+  playerWidth: 32,
+  playerHeight: 56,
+
+  // Sliding: the runner drops low (half height) for a short time.
+  slideHeight: 28,
+  slideTime: 0.6, // seconds
+  // Sliding while in the air makes the runner drop fast, then slide on landing.
+  fastFallSpeed: 900,
+
+  // Where the rooftop surface is, measured from the top of the screen.
+  roofY: 420,
+
+  // How far from the left of the screen the runner stays while the world scrolls.
+  playerScreenX: 220,
+};
