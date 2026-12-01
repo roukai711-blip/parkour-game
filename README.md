@@ -29,3 +29,4 @@ Open `index.html` in a web browser (double-click it).
 
 - [x] Step 1: Hello, neon city
 - [x] Step 2: A box that runs and jumps
+- [x] Step 3: Slide

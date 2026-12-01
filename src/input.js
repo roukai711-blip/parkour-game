@@ -1,13 +1,21 @@
 // Neon Rooftops: controls.
-// Turns key presses and finger swipes into simple game "actions" like "jump".
+// Turns key presses and finger swipes into simple game "actions" like "jump" and "slide".
 // The rest of the game never needs to know whether you used a keyboard or a finger.
 
-// How far (in game pixels) a finger must move before it counts as a swipe.
-const SWIPE_MIN_DISTANCE = 24;
+const SWIPE = {
+  // How far (in game pixels) a finger must move before it counts as a swipe.
+  minDistance: 22,
+  // A very quick flick can be shorter, if the finger lifts fast.
+  flickDistance: 10,
+  flickTime: 250, // milliseconds
+  // How "upward" a swipe must be. 0.5 means it can lean quite far sideways
+  // (about 60 degrees from straight up) and still count. Kids' swipes are rarely straight.
+  steepness: 0.5,
+};
 
 class Controls {
   // scene: the game screen these controls belong to.
-  // actions: an object of functions to call, e.g. { jump: () => ... }
+  // actions: an object of functions to call, e.g. { jump: () => ..., slide: () => ... }
   constructor(scene, actions) {
     this.scene = scene;
     this.actions = actions;
@@ -19,11 +27,16 @@ class Controls {
     const keyboard = this.scene.input.keyboard;
     if (!keyboard) return; // some phones have no keyboard at all
 
-    // Each key name below triggers "jump" when pressed.
-    ['SPACE', 'UP', 'W'].forEach((name) => {
-      keyboard.on('keydown-' + name, (event) => {
-        if (event.repeat) return; // holding a key down shouldn't jump again and again
-        this.fire('jump');
+    const keys = {
+      jump: ['SPACE', 'UP', 'W'],
+      slide: ['DOWN', 'S'],
+    };
+    Object.entries(keys).forEach(([action, names]) => {
+      names.forEach((name) => {
+        keyboard.on('keydown-' + name, (event) => {
+          if (event.repeat) return; // holding a key down shouldn't repeat the move
+          this.fire(action);
+        });
       });
     });
 
@@ -31,38 +44,48 @@ class Controls {
     keyboard.addCapture(['SPACE', 'UP', 'DOWN', 'LEFT', 'RIGHT']);
   }
 
-  // A swipe is: finger goes down, moves far enough in one direction.
+  // A swipe is: finger goes down, moves far enough up or down.
   // We react as soon as the finger has moved far enough (not when it lifts),
-  // so the jump happens right away. A mouse drag counts as a swipe too.
+  // so the move happens right away. A mouse drag counts as a swipe too.
   setUpSwipes() {
     const input = this.scene.input;
-    this.swipeStart = null;
+    this.swipe = null;
 
     input.on('pointerdown', (pointer) => {
-      this.swipeStart = { x: pointer.x, y: pointer.y };
+      this.swipe = { x: pointer.x, y: pointer.y, time: pointer.downTime, lastAction: null };
     });
 
     input.on('pointermove', (pointer) => {
-      if (!this.swipeStart || !pointer.isDown) return;
-      this.checkSwipe(pointer);
+      if (!this.swipe || !pointer.isDown) return;
+      this.checkSwipe(pointer, SWIPE.minDistance);
     });
 
-    input.on('pointerup', () => {
-      this.swipeStart = null;
+    input.on('pointerup', (pointer) => {
+      // A very fast flick may lift off before we saw it move far:
+      // accept a shorter movement if it all happened quickly.
+      if (this.swipe && pointer.upTime - this.swipe.time < SWIPE.flickTime) {
+        this.checkSwipe(pointer, SWIPE.flickDistance);
+      }
+      this.swipe = null;
     });
   }
 
-  checkSwipe(pointer) {
-    const dx = pointer.x - this.swipeStart.x;
-    const dy = pointer.y - this.swipeStart.y;
-    const distance = Math.hypot(dx, dy);
-    if (distance < SWIPE_MIN_DISTANCE) return;
+  checkSwipe(pointer, minDistance) {
+    const dx = pointer.x - this.swipe.x;
+    const dy = pointer.y - this.swipe.y;
+    if (Math.hypot(dx, dy) < minDistance) return;
+    if (Math.abs(dy) < Math.abs(dx) * SWIPE.steepness) return; // too sideways
 
-    // Mostly upward? (A bit sideways is fine; kids' swipes are rarely straight.)
-    if (dy < 0 && Math.abs(dy) >= Math.abs(dx) * 0.5) {
-      this.fire('jump');
-      this.swipeStart = null; // one action per swipe
-    }
+    const action = dy < 0 ? 'jump' : 'slide';
+    // Keep sliding the same finger in the same direction? That's still one swipe.
+    // But changing direction (up, then down) without lifting counts as a new swipe.
+    if (action === this.swipe.lastAction) return;
+
+    this.fire(action);
+    this.swipe.x = pointer.x;
+    this.swipe.y = pointer.y;
+    this.swipe.time = pointer.time || this.swipe.time;
+    this.swipe.lastAction = action;
   }
 
   fire(actionName) {

@@ -39,6 +39,12 @@ const TUNING = {
   playerWidth: 32,
   playerHeight: 56,
 
+  // Sliding: the runner drops low (half height) for a short time.
+  slideHeight: 28,
+  slideTime: 0.6, // seconds
+  // Sliding while in the air makes the runner drop fast, then slide on landing.
+  fastFallSpeed: 900,
+
   // Where the rooftop surface is, measured from the top of the screen.
   roofY: 420,
 
