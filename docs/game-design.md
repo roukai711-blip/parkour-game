@@ -338,3 +338,21 @@ START → run (~1 min) → ✅ Checkpoint + question
 - **Why:** the music follows the game's "fast, then calm" rhythm, for very little extra work.
 - *Other options considered:* one track for everything (gets repetitive), and music that
   reacts as you play (too hard for version 1).
+
+### 8B. Sound effects
+
+**Decision: a full set (about 15 sounds)** ✅
+
+| When | Sound |
+|---|---|
+| Moving | Jump, slide, vault, landing |
+| Enemies | Robot whirr, drone buzz |
+| Getting hurt | Getting hit (losing a heart) |
+| Rewards | Choosing a reward, shield on, shield pop |
+| Questions | Right answer, wrong answer |
+| Break-in puzzle | Card flip, card match, lockpick/hacking beeps |
+| Other | Level complete, menu button clicks |
+
+- **Why:** every action gets feedback, which makes the break-ins feel "techy" and the
+  questions feel rewarding. Sound effects are small and cheap to add.
+- *Idea for later:* short encouraging voice clips ("Nice!", "Almost!").
