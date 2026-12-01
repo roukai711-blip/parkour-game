@@ -188,9 +188,10 @@ In rough order:
 4. A chaser behind you
 5. More puzzle types (lockpicking, code cracking)
 6. Slopes and stairs
-6b. Rooftop hazards, such as crumbling roofs and electric puddles
-7. Big cinematic moves
-8. Answer paths: choosing a high or low route to pick an answer
+7. Rooftop hazards, such as crumbling roofs and electric puddles
+8. Big cinematic moves
+9. Answer paths: choosing a high or low route to pick an answer
+10. A swooping drone enemy that dives down
 
 **Why:** a small version 1 means a finished, playable game sooner, and we can check that
 the core rhythm (run, breathe, break in, run) is fun before adding more.
