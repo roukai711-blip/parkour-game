@@ -44,7 +44,11 @@
 
     <!-- 1. Load the Phaser toolkit (a copy is kept in the "lib" folder). -->
     <script src="lib/phaser.min.js"></script>
-    <!-- 2. Load our own game code. -->
+    <!-- 2. Load our own game code, in order: settings first, the start-up file last. -->
+    <script src="src/config.js"></script>
+    <script src="src/input.js"></script>
+    <script src="src/background.js"></script>
+    <script src="src/scenes/RunScene.js"></script>
     <script src="src/main.js"></script>
   </body>
 </html>
