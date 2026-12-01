@@ -18,6 +18,11 @@ const COLORS = {
   roofEdge: 0xffe14f, // glowing yellow edge you can run on
   roofSide: 0x1d6470, // the lit-up sides of buildings
   runner: 0x4ff3ff, // the cyan runner box
+  wall: 0x2b5560, // low walls
+  wallTop: 0x7fd6e0,
+  acUnit: 0x8a96b8, // air-conditioning units
+  pipe: 0x6f7f99, // overhead pipes
+  pipeStripe: 0xffb14f,
   neonPink: '#ff4fd8',
   neonCyan: '#4ff3ff',
   neonYellow: '#ffe14f',
@@ -46,6 +51,11 @@ const TUNING = {
   // Sliding while in the air makes the runner drop fast, then slide on landing.
   fastFallSpeed: 900,
 
+  // Vaulting: press jump when a low wall is this close ahead (pixels), and the
+  // runner vaults over it automatically, with a quick, low hop.
+  vaultReach: 170,
+  vaultSpeed: 560,
+
   // How far from the left of the screen the runner stays while the world scrolls.
   playerScreenX: 220,
 };
@@ -56,6 +66,7 @@ const DEPTH = {
   abyss: 5,
   buildings: 10,
   props: 20,
+  overhead: 22,
   runner: 30,
   effects: 35,
   hud: 100,
