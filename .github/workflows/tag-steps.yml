@@ -19,7 +19,7 @@ jobs:
   tag:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0 # the whole history, so older steps can be tagged too
 
@@ -43,7 +43,8 @@ jobs:
           git log --first-parent --merges --format='%H%x09%B%x1e' HEAD |
             tr '\n' ' ' | tr '\036' '\n' |
             while IFS=$'\t' read -r sha message; do
-              step=$(echo "$message" | grep -oE 'Step [0-9]{2}[a-c]?:' | head -1 | grep -oE '[0-9]{2}[a-c]?')
+              # "|| true": merges that aren't steps simply have no match.
+              step=$(echo "$message" | grep -oE 'Step [0-9]{2}[a-c]?:' | head -1 | grep -oE '[0-9]{2}[a-c]?' || true)
               if [ -n "$step" ] && [ -n "$sha" ]; then
                 add_tag "step-$step" "$(echo "$sha" | tr -d ' ')"
               fi
