@@ -29,8 +29,15 @@ function makeRandom(seed) {
 const DEFAULT_RULES = {
   seed: 1,
   runSpeed: 300, // pixels per second
-  length: 90000, // how long the level is, in pixels (300 px/s for 5 minutes)
   startWidth: 1300, // the first rooftop is long and flat, to get going
+
+  // A level is made of sections of running, each ending at a "stop":
+  //   'checkpoint': a calm rooftop with a question (and a place to restart from)
+  //   'end': the end of the level
+  sectionLength: 18000, // pixels of running per section (300 px/s for 1 minute)
+  stops: ['checkpoint', 'checkpoint', 'checkpoint', 'end'],
+  stopWidth: 1100, // stop rooftops are wide and flat, with no obstacles
+  stopMarkerAt: 420, // where on the stop rooftop the runner stops
 
   buildingMin: 520, // shortest rooftop
   buildingMax: 1100, // longest rooftop
@@ -137,11 +144,14 @@ function generateLevel(rulesIn, physicsIn) {
   const minWindow = rules.minJumpWindow * speed; // in pixels
 
   const buildings = [{ x: 0, width: rules.startWidth, top: 420, jump: null }];
+  const stops = [];
 
-  while (true) {
+  while (stops.length < rules.stops.length) {
     const from = buildings[buildings.length - 1];
     const edge = from.x + from.width;
-    if (edge >= rules.length) break;
+    // Time for the next stop?
+    const nextStopAt = (stops.length + 1) * rules.sectionLength;
+    const isStop = edge >= nextStopAt;
 
     // Pick how much higher or lower the next roof is, staying on screen.
     // A gentle pull towards the middle stops roofs getting stuck at the top or bottom.
@@ -150,7 +160,7 @@ function generateLevel(rulesIn, physicsIn) {
     let top = from.top + random.between(-rules.stepUpMax, rules.dropMax) + pull;
     top = Math.max(from.top - rules.stepUpMax, Math.min(from.top + rules.dropMax, top));
     top = Math.max(rules.roofHighest, Math.min(rules.roofLowest, top));
-    const width = random.between(rules.buildingMin, rules.buildingMax);
+    const width = isStop ? rules.stopWidth : random.between(rules.buildingMin, rules.buildingMax);
 
     // Pick the gap. A lower roof sometimes joins straight on (a step down).
     let gap = random.between(rules.gapMin, rules.gapMax);
@@ -168,11 +178,17 @@ function generateLevel(rulesIn, physicsIn) {
       if (tries > 100) throw new Error('Could not make a fair jump (seed ' + rules.seed + ')');
     }
 
-    buildings.push({ x: edge + gap, width, top, jump: window });
+    const building = { x: edge + gap, width, top, jump: window };
+    if (isStop) {
+      const stop = { type: rules.stops[stops.length], index: stops.length, x: building.x + rules.stopMarkerAt, top };
+      building.stop = stop;
+      stops.push(stop);
+    }
+    buildings.push(building);
   }
 
   const last = buildings[buildings.length - 1];
-  const level = { rules, physics, buildings, end: last.x + last.width };
+  const level = { rules, physics, buildings, stops, end: last.x + last.width };
   // Obstacles use their own random numbers, so adding new kinds of obstacle
   // later doesn't change the shape of the rooftops.
   level.things = placeThings(level, makeRandom(rules.seed * 7919 + 17));
@@ -199,6 +215,7 @@ function placeThings(level, random) {
   }
 
   level.buildings.forEach((b, i) => {
+    if (b.stop) return; // stop rooftops are kept clear
     let x = i === 0 ? rules.firstThingAt : b.x + rules.landingClearTime * speed;
     const limit = b.x + b.width - rules.edgeClearTime * speed;
     while (true) {

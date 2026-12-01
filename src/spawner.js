@@ -19,6 +19,8 @@ class Spawner {
   update(left, right) {
     while (this.nextIndex < this.items.length && this.items[this.nextIndex].x < right) {
       const item = this.items[this.nextIndex++];
+      // Already far behind (for example when restarting from a checkpoint)? Don't bother making it.
+      if (item.x + (item.width || 0) < left) continue;
       this.live.push({ item, made: this.create(item) });
     }
     this.live = this.live.filter((entry) => {

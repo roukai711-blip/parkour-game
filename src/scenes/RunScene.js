@@ -2,7 +2,16 @@
 // The runner runs across rooftops made by the level generator.
 // You jump the gaps, vault low walls, slide under pipes and signs, and dodge
 // robots (jump) and drones (slide). Hitting something costs a heart.
-// Falling into a gap, or losing all 3 hearts, restarts the run.
+//
+// Every minute or so there's a calm checkpoint rooftop: the runner stops and a
+// question appears. A right answer earns a reward (+1 Heart or a Shield).
+// Falling into a gap, or losing all 3 hearts, sends you back to the last checkpoint
+// (or the start, if you haven't reached one yet).
+
+// How far before a stop the runner starts braking, in pixels.
+const BRAKE_DISTANCE = 160;
+// How long it takes to get back up to full speed after a stop, in seconds.
+const SPEED_UP_TIME = 0.6;
 
 class RunScene extends Phaser.Scene {
   constructor() {
@@ -10,21 +19,34 @@ class RunScene extends Phaser.Scene {
   }
 
   // create() runs when the screen starts (and again on every restart).
-  // `data` is information passed in, like how many tries you've had.
+  // `data` is information passed in: how many tries you've had, and which
+  // checkpoint to start from (-1 = the start of the level).
   create(data) {
-    this.tries = (data && data.tries) || 1;
-    this.levelIndex = (data && data.levelIndex) || 0;
+    data = data || {};
+    this.tries = data.tries || 1;
+    this.levelIndex = data.levelIndex || 0;
+    this.lastCheckpoint = data.checkpoint === undefined ? -1 : data.checkpoint;
 
     // Build the level from its seed and rules (see levelgen.js and levels.js).
     this.level = generateLevel(levelRules(this.levelIndex), runnerPhysics());
-    this.speed = this.level.rules.runSpeed;
+    this.speed = this.level.rules.runSpeed; // full running speed
+    this.currentSpeed = this.speed; // speed right now (lower while braking or speeding up)
+
+    // The questions are kept between restarts, so recent ones aren't repeated.
+    if (!this.registry.get('questionBank')) this.registry.set('questionBank', new QuestionBank());
 
     drawNightSky(this);
     this.skyline = drawSkyline(this);
-    this.city = new City(this, this.level);
+    this.city = new City(this, this.level, (index) => index <= this.lastCheckpoint);
 
-    const firstRoof = this.level.buildings[0];
-    this.runner = new Runner(this, TUNING.playerScreenX + 60, firstRoof.top);
+    // Start at the beginning, or at the last checkpoint reached.
+    const checkpoint = this.level.stops[this.lastCheckpoint];
+    const startX = checkpoint ? checkpoint.x : TUNING.playerScreenX + 60;
+    const startTop = checkpoint ? checkpoint.top : this.level.buildings[0].top;
+    this.nextStop = this.lastCheckpoint + 1; // the next stop to reach
+    if (checkpoint) this.currentSpeed = 0; // start from standing still
+
+    this.runner = new Runner(this, startX, startTop);
     this.physics.add.collider(this.runner.box, this.city.roofs);
 
     // Obstacles: touching a danger zone is a hit (unless you're vaulting that wall,
@@ -46,7 +68,8 @@ class RunScene extends Phaser.Scene {
     this.hearts = TUNING.hearts;
 
     this.createHud();
-    this.state = 'running'; // 'running', 'fallen' or 'finished'
+    // 'running', 'braking' (slowing down for a stop), 'question', 'fallen' or 'finished'
+    this.state = 'running';
 
     // Connect the controls (keys and swipes) to what the runner does.
     this.controls = new Controls(this, {
@@ -56,6 +79,7 @@ class RunScene extends Phaser.Scene {
 
     this.moveCamera();
     this.updateWorld();
+    if (checkpoint) this.floatingTip('Back to the checkpoint. Go!', COLORS.neonCyan);
   }
 
   // Make the buildings and obstacles near the screen, and remove ones far behind.
@@ -87,7 +111,8 @@ class RunScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(DEPTH.hud);
 
-    // A progress bar along the top: how far through the level you are.
+    // A progress bar along the top: how far through the level you are,
+    // with a little marker for each stop.
     const barWidth = 320;
     const barX = (GAME_WIDTH - barWidth) / 2;
     this.add.rectangle(barX, 24, barWidth, 6, 0xffffff, 0.15).setOrigin(0, 0.5).setScrollFactor(0).setDepth(DEPTH.hud);
@@ -97,8 +122,16 @@ class RunScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(DEPTH.hud);
     this.progressBarWidth = barWidth;
+    this.stopMarks = this.level.stops.map((stop) =>
+      this.add
+        .rectangle(barX + (barWidth * stop.x) / this.level.end, 24, 8, 8, 0x4ff3ff, 1)
+        .setAngle(45)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.hud)
+    );
+    this.updateStopMarks();
 
-    // The controls hint, only on the first try.
+    // The controls hint, only at the very start.
     this.hintText = this.add
       .text(GAME_WIDTH / 2, 130, 'Jump: swipe up  or  Space / ↑ / W\nSlide: swipe down  or  ↓ / S\nJump over robots, slide under drones', {
         fontFamily: 'Arial, sans-serif',
@@ -111,7 +144,7 @@ class RunScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(DEPTH.hud)
       .setShadow(0, 0, COLORS.neonPink, 10, true, true)
-      .setVisible(this.tries === 1);
+      .setVisible(this.tries === 1 && this.lastCheckpoint < 0);
   }
 
   // A full heart and an empty one, drawn once.
@@ -132,23 +165,89 @@ class RunScene extends Phaser.Scene {
     g.destroy();
   }
 
+  updateHearts() {
+    this.heartIcons.forEach((icon, i) => icon.setTexture(i < this.hearts ? 'heart' : 'heart-empty'));
+  }
+
+  updateStopMarks() {
+    this.stopMarks.forEach((mark, i) => {
+      const reached = i <= this.lastCheckpoint;
+      mark.setFillStyle(reached ? 0x4fff8a : this.level.stops[i].type === 'end' ? 0xffe14f : 0x4ff3ff);
+    });
+  }
+
   // update() runs about 60 times a second.
   update(time, deltaMs) {
     const dt = Math.min(deltaMs, 50) / 1000;
     if (this.state === 'finished') return;
 
-    this.runner.update(this.speed, dt, time);
+    if (this.state === 'running' || this.state === 'braking') this.checkStops(dt);
+    this.runner.update(this.currentSpeed, dt, time);
 
-    if (this.state === 'running') {
+    if (this.state !== 'fallen') {
       this.moveCamera();
       this.updateHud();
-
       // Fell below the bottom of the screen?
       if (this.runner.feetY > GAME_HEIGHT + 60) this.fall();
-      // Reached the end of the level?
-      else if (this.runner.x > this.level.end - 300) this.finish();
     }
     this.updateWorld();
+  }
+
+  // Slow down smoothly for the next stop, and speed back up afterwards.
+  checkStops(dt) {
+    if (this.state === 'running' && this.currentSpeed < this.speed) {
+      this.currentSpeed = Math.min(this.speed, this.currentSpeed + (this.speed / SPEED_UP_TIME) * dt);
+    }
+    const stop = this.level.stops[this.nextStop];
+    if (!stop) return;
+    const remaining = stop.x - this.runner.x;
+
+    if (this.state === 'running' && remaining <= BRAKE_DISTANCE && this.runner.isOnGround()) {
+      this.state = 'braking';
+      this.runner.loseControl();
+    }
+    if (this.state === 'braking') {
+      // The speed that stops us exactly at the marker, slowing down evenly.
+      const braking = (this.speed * this.speed) / (2 * BRAKE_DISTANCE);
+      this.currentSpeed = Math.sqrt(2 * braking * Math.max(0, remaining));
+      if (remaining <= 3 || this.currentSpeed < 20) this.arriveAtStop(stop);
+    }
+  }
+
+  arriveAtStop(stop) {
+    this.currentSpeed = 0;
+    this.nextStop++;
+    if (stop.type === 'end') {
+      this.finish();
+      return;
+    }
+    // A checkpoint: remember it, light it up, and ask a question.
+    this.state = 'question';
+    this.lastCheckpoint = stop.index;
+    this.city.lightBeacon(stop.index);
+    this.updateStopMarks();
+    this.time.delayedCall(500, () => this.askQuestion());
+  }
+
+  askQuestion() {
+    this.scene.launch('QuestionScene', {
+      bank: this.registry.get('questionBank'),
+      hearts: this.hearts,
+      hasShield: this.runner.hasShield,
+      onDone: (result) => this.afterQuestion(result),
+    });
+  }
+
+  afterQuestion(result) {
+    if (result.reward === 'heart') {
+      this.hearts = Math.min(TUNING.hearts, this.hearts + 1);
+      this.updateHearts();
+      this.tweens.add({ targets: this.heartIcons[this.hearts - 1], scale: 1.6, duration: 150, yoyo: true });
+    } else if (result.reward === 'shield') {
+      this.runner.setShield(true);
+    }
+    this.state = 'running'; // currentSpeed is 0: checkStops() speeds us back up
+    this.runner.regainControl();
   }
 
   // The camera slides along with the runner, so the runner stays near the left
@@ -171,12 +270,13 @@ class RunScene extends Phaser.Scene {
     }
   }
 
-  // Fell into a gap: show a message, then start the run again.
+  // Fell into a gap.
   fall() {
     this.crash('Oops! Try again', 'Jump the gaps between buildings');
   }
 
-  // Hit an obstacle or enemy: lose a heart. The tip reminds you which move gets past it.
+  // Hit an obstacle or enemy: lose a heart (unless a shield blocks it).
+  // The tip reminds you which move gets past it.
   hitSomething(thing) {
     const tips = {
       lowWall: 'Jump near a wall to vault over it',
@@ -188,10 +288,16 @@ class RunScene extends Phaser.Scene {
     };
     const tip = tips[thing.type];
 
+    if (this.runner.hasShield) {
+      this.runner.popShield();
+      this.runner.makeSafe();
+      this.floatingTip('Your shield blocked it!', COLORS.neonCyan);
+      return;
+    }
+
     this.hearts--;
-    this.heartIcons.forEach((icon, i) => icon.setTexture(i < this.hearts ? 'heart' : 'heart-empty'));
-    const lost = this.heartIcons[this.hearts];
-    this.tweens.add({ targets: lost, scale: 1.6, duration: 120, yoyo: true });
+    this.updateHearts();
+    this.tweens.add({ targets: this.heartIcons[this.hearts], scale: 1.6, duration: 120, yoyo: true });
 
     if (this.hearts <= 0) {
       this.crash('Out of hearts!', tip);
@@ -202,30 +308,32 @@ class RunScene extends Phaser.Scene {
     this.floatingTip(tip);
   }
 
-  // A short reminder that floats up and fades.
-  floatingTip(words) {
+  // A short message that floats up and fades.
+  floatingTip(words, color = COLORS.neonPink) {
     const text = this.add
       .text(GAME_WIDTH / 2, 150, words, {
         fontFamily: 'Arial, sans-serif',
         fontSize: '28px',
         fontStyle: 'bold',
-        color: COLORS.neonPink,
+        color,
       })
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(DEPTH.overlay)
-      .setShadow(0, 0, COLORS.neonPink, 10, true, true);
+      .setShadow(0, 0, color, 10, true, true);
     this.tweens.add({ targets: text, y: 120, alpha: 0, delay: 1200, duration: 500, onComplete: () => text.destroy() });
   }
 
+  // Down: go back to the last checkpoint (or the start).
   crash(words, tip) {
     this.state = 'fallen';
     this.runner.loseControl();
     this.cameras.main.shake(200, 0.006);
     this.bigMessage(words, COLORS.neonPink);
     this.smallMessage(tip);
-    this.time.delayedCall(1500, () => {
-      this.scene.restart({ tries: this.tries + 1, levelIndex: this.levelIndex });
+    this.smallMessage(this.lastCheckpoint >= 0 ? 'Back to the last checkpoint…' : 'Back to the start…', 85, '#c8b6e8');
+    this.time.delayedCall(1600, () => {
+      this.scene.restart({ tries: this.tries + 1, levelIndex: this.levelIndex, checkpoint: this.lastCheckpoint });
     });
   }
 
@@ -233,17 +341,16 @@ class RunScene extends Phaser.Scene {
   finish() {
     this.state = 'finished';
     this.runner.body.setVelocity(0, 0);
-    this.runner.body.setAllowGravity(false);
     this.bigMessage('You made it to the end!', COLORS.neonYellow);
     this.time.delayedCall(3000, () => this.scene.restart({ tries: 1, levelIndex: this.levelIndex }));
   }
 
-  smallMessage(words) {
+  smallMessage(words, y = 40, color = COLORS.white) {
     this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 40, words, {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + y, words, {
         fontFamily: 'Arial, sans-serif',
         fontSize: '26px',
-        color: COLORS.white,
+        color,
       })
       .setOrigin(0.5)
       .setScrollFactor(0)

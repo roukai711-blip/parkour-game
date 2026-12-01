@@ -28,8 +28,17 @@ for (const extra of ruleSets) {
     const again = generateLevel(rules);
     check(JSON.stringify(again.buildings) === JSON.stringify(level.buildings), `seed ${seed}: not the same twice`);
 
-    // 2. It's long enough, and starts on a flat runway.
-    check(level.end >= r.length, `seed ${seed}: level too short`);
+    // 2. It has all its stops in order, about one section apart, and starts on a flat runway.
+    check(level.stops.length === r.stops.length, `seed ${seed}: missing stops`);
+    level.stops.forEach((stop, i) => {
+      check(stop.type === r.stops[i] && stop.index === i, `seed ${seed}: stop ${i} wrong`);
+      const b = level.buildings.find((x) => x.stop === stop);
+      check(b && b.width === r.stopWidth && stop.x === b.x + r.stopMarkerAt, `seed ${seed}: stop ${i} not on its rooftop`);
+      check(b.x + b.width - stop.x >= 500, `seed ${seed}: not enough runway after stop ${i}`);
+      check(Math.abs(b.x - (i + 1) * r.sectionLength) <= r.buildingMax + 2 * r.gapMax, `seed ${seed}: stop ${i} in the wrong place`);
+      check(!level.things.some((t) => t.building === level.buildings.indexOf(b)), `seed ${seed}: obstacle on stop ${i}`);
+    });
+    check(level.buildings[level.buildings.length - 1].stop === level.stops[level.stops.length - 1], `seed ${seed}: level doesn't end at the last stop`);
     check(level.buildings[0].x === 0 && level.buildings[0].width === r.startWidth, `seed ${seed}: bad start`);
 
     for (let i = 1; i < level.buildings.length; i++) {
