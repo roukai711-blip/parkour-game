@@ -46,7 +46,30 @@ const DEFAULT_RULES = {
   // Fairness: the moment you can press jump and still make it must last at least
   // this long. Longer = more forgiving.
   minJumpWindow: 0.3, // seconds
+
+  // Obstacles on the rooftops ("things"). Times are in seconds of running.
+  thingChance: 0.65, // how likely each free spot is to get an obstacle
+  landingClearTime: 0.9, // keep this much running space after landing on a roof
+  edgeClearTime: 0.9, // ... and before the roof ends (to get ready for the next jump)
+  thingSpacingTime: 1.3, // the least running time between two obstacles
+  firstThingAt: 1000, // keep the start of the level clear, to get going
+  // How often each kind of obstacle is picked (bigger = more often).
+  thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2 },
 };
+
+// The kinds of obstacle, and how to get past each one.
+//   move 'vault': jump when you're near it, and the runner vaults over automatically.
+//   move 'slide': slide under it (it hangs overhead, so you can't jump over it).
+const THING_TYPES = {
+  lowWall: { move: 'vault', minWidth: 30, maxWidth: 46, height: 40 },
+  acUnit: { move: 'vault', minWidth: 60, maxWidth: 78, height: 46 },
+  pipe: { move: 'slide', minWidth: 90, maxWidth: 200 },
+  sign: { move: 'slide', minWidth: 110, maxWidth: 170 },
+};
+
+// How high above the roof the bottom of an overhead obstacle hangs.
+// Standing (56) hits it; sliding (28) fits underneath with room to spare.
+const OVERHEAD_CLEARANCE = 38;
 
 // The runner's physics, needed to check that every jump is possible.
 // These match TUNING in config.js (they're passed in from there by the game).
@@ -144,7 +167,49 @@ function generateLevel(rulesIn, physicsIn) {
   }
 
   const last = buildings[buildings.length - 1];
-  return { rules, physics, buildings, end: last.x + last.width };
+  const level = { rules, physics, buildings, end: last.x + last.width };
+  // Obstacles use their own random numbers, so adding new kinds of obstacle
+  // later doesn't change the shape of the rooftops.
+  level.things = placeThings(level, makeRandom(rules.seed * 7919 + 17));
+  return level;
+}
+
+// Put obstacles on the rooftops, following the rules:
+//  - not too near where you land, or where the roof ends
+//  - always enough running time between two obstacles to react
+function placeThings(level, random) {
+  const rules = level.rules;
+  const speed = rules.runSpeed;
+  const things = [];
+  const types = Object.keys(rules.thingWeights);
+  const totalWeight = types.reduce((sum, t) => sum + rules.thingWeights[t], 0);
+
+  function pickType() {
+    let roll = random() * totalWeight;
+    for (const t of types) {
+      roll -= rules.thingWeights[t];
+      if (roll < 0) return t;
+    }
+    return types[types.length - 1];
+  }
+
+  level.buildings.forEach((b, i) => {
+    let x = i === 0 ? rules.firstThingAt : b.x + rules.landingClearTime * speed;
+    const limit = b.x + b.width - rules.edgeClearTime * speed;
+    while (true) {
+      const type = pickType();
+      const kind = THING_TYPES[type];
+      const width = random.between(kind.minWidth, kind.maxWidth);
+      if (x + width > limit) break;
+      if (random.chance(rules.thingChance)) {
+        things.push({ type, move: kind.move, x, width, height: kind.height || 0, top: b.top, building: i });
+        x += width + rules.thingSpacingTime * speed;
+      } else {
+        x += (rules.thingSpacingTime * speed) / 2; // skip ahead a little and maybe try again
+      }
+    }
+  });
+  return things;
 }
 
 // A jump is fair if no jump is needed, or the window to press jump is long enough.
@@ -156,5 +221,5 @@ function isFair(window, minWindow) {
 
 // Let Node.js (used for the tests) load this file too. Browsers ignore this.
 if (typeof module !== 'undefined') {
-  module.exports = { makeRandom, generateLevel, jumpWindow, DEFAULT_RULES, DEFAULT_PHYSICS };
+  module.exports = { makeRandom, generateLevel, jumpWindow, DEFAULT_RULES, DEFAULT_PHYSICS, THING_TYPES, OVERHEAD_CLEARANCE };
 }

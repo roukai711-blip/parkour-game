@@ -1,6 +1,7 @@
 // Neon Rooftops: the running screen.
 // The runner (a box, for now) runs across rooftops made by the level generator.
-// You jump the gaps and slide. Falling into a gap restarts the run.
+// You jump the gaps, vault low walls and slide under pipes and signs.
+// Falling into a gap, or hitting an obstacle, restarts the run.
 
 class RunScene extends Phaser.Scene {
   constructor() {
@@ -24,6 +25,17 @@ class RunScene extends Phaser.Scene {
     this.runner = new Runner(this, TUNING.playerScreenX + 60, firstRoof.top);
     this.physics.add.collider(this.runner.box, this.city.roofs);
 
+    // Obstacles: touching a danger zone is a hit (unless you're vaulting that wall).
+    this.obstacles = new Obstacles(this, this.level);
+    this.runner.findVaultTarget = (front) => this.obstacles.vaultTarget(front);
+    this.runner.isCeilingAbove = (left, right) => this.obstacles.ceilingAbove(left, right);
+    this.physics.add.overlap(
+      this.runner.box,
+      this.obstacles.dangerZones,
+      (box, zone) => this.hitObstacle(zone.thing),
+      (box, zone) => this.state === 'running' && !zone.thing.vaulted
+    );
+
     this.createHud();
     this.state = 'running'; // 'running', 'fallen' or 'finished'
 
@@ -34,7 +46,14 @@ class RunScene extends Phaser.Scene {
     });
 
     this.moveCamera();
-    this.city.update(this.cameras.main.scrollX);
+    this.updateWorld();
+  }
+
+  // Make the buildings and obstacles near the screen, and remove ones far behind.
+  updateWorld() {
+    const left = this.cameras.main.scrollX;
+    this.city.update(left);
+    this.obstacles.update(left);
   }
 
   createHud() {
@@ -63,7 +82,7 @@ class RunScene extends Phaser.Scene {
 
     // The controls hint, only on the first try.
     this.hintText = this.add
-      .text(GAME_WIDTH / 2, 130, 'Jump: swipe up  or  Space / ↑ / W\nSlide: swipe down  or  ↓ / S', {
+      .text(GAME_WIDTH / 2, 130, 'Jump: swipe up  or  Space / ↑ / W\nSlide: swipe down  or  ↓ / S\nJump near a low wall to vault it', {
         fontFamily: 'Arial, sans-serif',
         fontSize: '26px',
         color: COLORS.neonPink,
@@ -93,7 +112,7 @@ class RunScene extends Phaser.Scene {
       // Reached the end of the level?
       else if (this.runner.x > this.level.end - 300) this.finish();
     }
-    this.city.update(this.cameras.main.scrollX);
+    this.updateWorld();
   }
 
   // The camera slides along with the runner, so the runner stays near the left
@@ -117,11 +136,23 @@ class RunScene extends Phaser.Scene {
 
   // Fell into a gap: show a message, then start the run again.
   fall() {
+    this.crash('Oops! Try again', 'Jump the gaps between buildings');
+  }
+
+  // Hit an obstacle. The tip reminds you which move gets past it.
+  hitObstacle(thing) {
+    this.runner.body.setVelocity(0, -300); // knocked back a little
+    if (thing.move === 'vault') this.crash('Bonk!', 'Jump when you\'re near a wall to vault over it');
+    else this.crash('Ouch!', 'Slide under pipes and signs');
+  }
+
+  crash(words, tip) {
     this.state = 'fallen';
     this.runner.loseControl();
     this.cameras.main.shake(200, 0.006);
-    this.bigMessage('Oops! Try again', COLORS.neonPink);
-    this.time.delayedCall(1100, () => {
+    this.bigMessage(words, COLORS.neonPink);
+    this.smallMessage(tip);
+    this.time.delayedCall(1500, () => {
       this.scene.restart({ tries: this.tries + 1, levelIndex: this.levelIndex });
     });
   }
@@ -133,6 +164,19 @@ class RunScene extends Phaser.Scene {
     this.runner.body.setAllowGravity(false);
     this.bigMessage('You made it to the end!', COLORS.neonYellow);
     this.time.delayedCall(3000, () => this.scene.restart({ tries: 1, levelIndex: this.levelIndex }));
+  }
+
+  smallMessage(words) {
+    this.add
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2, words, {
+        fontFamily: 'Arial, sans-serif',
+        fontSize: '26px',
+        color: COLORS.white,
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.overlay)
+      .setShadow(0, 2, '#000000', 6, true, true);
   }
 
   // Big glowing words in the middle of the screen.

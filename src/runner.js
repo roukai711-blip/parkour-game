@@ -1,6 +1,6 @@
 // Neon Rooftops: the runner.
 // Everything about the runner lives here: its body, its picture, and its moves
-// (running, jumping and sliding).
+// (running, jumping, sliding and vaulting).
 
 class Runner {
   // scene: the running screen. x, feetY: where to start (feetY = where its feet are).
@@ -33,8 +33,18 @@ class Runner {
     this.jumpCount = 0;
     this.slideCount = 0;
 
+    this.vaultCount = 0;
+
     // When false, the runner ignores the controls (for example while falling).
     this.inControl = true;
+
+    // Vaulting: when it started (or null when not vaulting).
+    this.vaultStartedAt = null;
+
+    // Questions the runner asks about the world around it. The running screen
+    // fills these in (the runner itself doesn't know where the obstacles are).
+    this.findVaultTarget = () => null; // is there a low wall just ahead?
+    this.isCeilingAbove = () => false; // is something hanging overhead?
   }
 
   // Draw the box shapes once and save them as pictures ("textures") we can reuse.
@@ -101,8 +111,23 @@ class Runner {
   }
 
   doJump() {
-    if (this.isSliding()) this.stopSlide(); // jumping cancels a slide
+    if (this.isSliding()) {
+      // Can't stand up under a pipe or sign: ignore the jump and keep sliding.
+      if (this.headBlocked()) {
+        this.jumpBufferTimer = 0;
+        return;
+      }
+      this.stopSlide(); // jumping cancels a slide
+    }
     this.slideOnLanding = false;
+
+    // The smart move: jumping close to a low wall turns into a vault.
+    const wall = this.isOnGround() ? this.findVaultTarget(this.front) : null;
+    if (wall) {
+      this.doVault(wall);
+      return;
+    }
+
     this.body.setVelocityY(-TUNING.jumpSpeed);
     this.coyoteTimer = 0; // used up: no double jumps
     this.jumpBufferTimer = 0;
@@ -111,6 +136,24 @@ class Runner {
     // Stretch the picture tall and thin for a moment: it makes the jump feel springy.
     this.squash(0.85, 1.18, 140);
     this.puffOfDust(4);
+  }
+
+  // A quick, low hop over a low wall. The wall can't hurt you while you vault it.
+  doVault(wall) {
+    wall.vaulted = true;
+    this.body.setVelocityY(-TUNING.vaultSpeed);
+    this.coyoteTimer = 0;
+    this.jumpBufferTimer = 0;
+    this.jumpCount++;
+    this.vaultCount++;
+    this.vaultStartedAt = this.scene.time.now;
+    this.squash(1.1, 0.9, 120);
+    this.puffOfDust(4);
+  }
+
+  // Is something overhead stopping us from standing up?
+  headBlocked() {
+    return this.isCeilingAbove(this.body.left - 4, this.body.right + 4);
   }
 
   startSlide() {
@@ -136,6 +179,7 @@ class Runner {
   }
 
   onLand() {
+    this.vaultStartedAt = null;
     if (this.slideOnLanding) {
       this.startSlide();
       return;
@@ -173,11 +217,14 @@ class Runner {
     }
     this.wasOnGround = onGround;
 
-    // Count down the slide, then stand back up.
+    // Count down the slide, then stand back up (unless something is overhead).
     if (this.isSliding()) {
       this.slideTimer -= dt;
       if (Math.random() < 0.5) this.sparkTrail();
-      if (this.slideTimer <= 0) this.stopSlide();
+      if (this.slideTimer <= 0) {
+        if (this.headBlocked()) this.slideTimer = 0.05; // keep sliding a little longer
+        else this.stopSlide();
+      }
     }
 
     this.updatePicture(time, onGround);
@@ -192,6 +239,12 @@ class Runner {
     let angle = Phaser.Math.Clamp(this.body.velocity.y / 60, -8, 12);
     if (running) angle = 4;
     if (this.isSliding()) angle = 0;
+    if (this.vaultStartedAt !== null) {
+      // Tip forward over the wall and back up again, like a real vault.
+      const vaultTime = (2 * TUNING.vaultSpeed) / TUNING.gravity; // seconds in the air
+      const progress = Phaser.Math.Clamp((time - this.vaultStartedAt) / 1000 / vaultTime, 0, 1);
+      angle = Math.sin(progress * Math.PI) * 70;
+    }
     this.picture.setAngle(angle);
   }
 

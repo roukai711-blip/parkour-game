@@ -2,7 +2,7 @@
 // Run it from the project folder with:   node tests/levelgen.test.js
 
 const assert = require('assert');
-const { generateLevel, jumpWindow, DEFAULT_RULES, DEFAULT_PHYSICS } = require('../src/levelgen.js');
+const { generateLevel, jumpWindow, THING_TYPES } = require('../src/levelgen.js');
 
 let checks = 0;
 function check(condition, message) {
@@ -57,12 +57,38 @@ for (const extra of ruleSets) {
   }
 }
 
-// 5. Different seeds give different levels.
+// 5. Obstacles follow their rules.
+for (const extra of ruleSets) {
+  for (let seed = 1; seed <= 300; seed++) {
+    const level = generateLevel(Object.assign({ seed }, extra));
+    const r = level.rules;
+    const speed = r.runSpeed;
+    check(level.things.length > 10, `seed ${seed}: too few obstacles`);
+    level.things.forEach((t, i) => {
+      const b = level.buildings[t.building];
+      check(THING_TYPES[t.type] && t.move === THING_TYPES[t.type].move, `seed ${seed}: bad obstacle type`);
+      // On its rooftop, clear of where you land and where the roof ends.
+      check(t.top === b.top, `seed ${seed}: obstacle not on its roof`);
+      const fromStart = t.building === 0 ? r.firstThingAt : b.x + r.landingClearTime * speed;
+      check(t.x >= fromStart - 1e-9, `seed ${seed}: obstacle too near a landing`);
+      check(t.x + t.width <= b.x + b.width - r.edgeClearTime * speed + 1e-9, `seed ${seed}: obstacle too near an edge`);
+      // Enough time to react between two obstacles.
+      if (i > 0) {
+        const prev = level.things[i - 1];
+        check(t.x - (prev.x + prev.width) >= r.thingSpacingTime * speed - 1e-9, `seed ${seed}: obstacles too close`);
+      }
+    });
+    const again = generateLevel(Object.assign({ seed }, extra));
+    check(JSON.stringify(again.things) === JSON.stringify(level.things), `seed ${seed}: obstacles not the same twice`);
+  }
+}
+
+// 6. Different seeds give different levels.
 const one = JSON.stringify(generateLevel({ seed: 1 }).buildings);
 const two = JSON.stringify(generateLevel({ seed: 2 }).buildings);
 check(one !== two, 'seeds 1 and 2 gave the same level');
 
-// 6. Check the jump maths against a step-by-step simulation, like the game's physics.
+// 7. Check the jump maths against a step-by-step simulation, like the game's physics.
 // For a few jumps, press jump at the start, middle and end of the window and check we land.
 function simulate(a, b, takeoffFront, speed, p) {
   const dt = 1 / 60;
