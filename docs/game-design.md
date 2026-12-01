@@ -356,3 +356,25 @@ START → run (~1 min) → ✅ Checkpoint + question
 - **Why:** every action gets feedback, which makes the break-ins feel "techy" and the
   questions feel rewarding. Sound effects are small and cheap to add.
 - *Idea for later:* short encouraging voice clips ("Nice!", "Almost!").
+
+---
+
+## 9. Where free art and sound come from
+
+**Decision: a mix, with the computer drawing the simple parts** ✅
+
+| What | Where it comes from |
+|---|---|
+| Animated runner, security robot, hovering drone | **Downloaded** free pixel art (Kenney.nl, OpenGameArt.org, itch.io free section) |
+| Running and calm music tracks | **Downloaded** free synthwave music (OpenGameArt.org, itch.io) |
+| City skyline, rooftops, walls, pipes, neon signs | **Drawn by the game's code** as simple shapes in our exact neon colours |
+| Sound effects | **Generated** with **jsfxr**, a free website that invents retro sounds in a click |
+| Memory-puzzle cards, buttons, icons | Downloaded (Kenney.nl) or drawn by code |
+
+- **Licences:** we only use assets marked **CC0** (free to use however we like, no credit
+  needed) or **CC-BY** (free, but we must credit the creator).
+- We keep a **credits list** of where every asset came from, shown on a **Credits screen**.
+- **Why:** everything matches the neon colour scheme, there's little art to hunt for, nothing
+  has to be drawn by hand, and code-drawn rooftops work naturally with rule-generated levels.
+- *Other options considered:* downloading everything (styles may not match), and making
+  everything ourselves (far too slow).
