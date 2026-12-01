@@ -1,0 +1,504 @@
+# Parkour Game: Design Document
+
+This document records every design decision for the game, and why it was made.
+It's written in plain language so anyone can follow it.
+
+**Status:** Design complete for version 1. No code has been written yet.
+
+## At a glance
+
+A **2D side-view parkour runner** for kids aged **8–10**, played in a web browser on phones
+and computers. A free-runner sprints automatically across the rooftops of a **neon night
+city**, jumping, sliding and vaulting to dodge **security robots and drones**. Calm
+**rooftop checkpoints** ask **maths and general-knowledge questions** (3 choices) and
+let you **pick a reward**. Each level has a **break-in puzzle** (picked at random) where the runner
+picks a lock or hacks a door. You have 3 hearts, and when you're down, you can **answer a
+question to get back up**. There are **3 rule-generated levels** of about 5 minutes each,
+and the game is built with **Phaser** and hosted free on **GitHub Pages**.
+
+---
+
+## Fixed constraints
+
+- Plays on **mobile (touch screen)** and **computer (keyboard and mouse)**.
+- **Free only:** free tools and free art and sound.
+- Runs in a **web browser** and is hosted free on **GitHub Pages** (unless we decide otherwise).
+- The **first version stays small** enough to actually finish. Extra features come later.
+
+---
+
+## 1. The core idea
+
+### The vision (in my own words)
+
+- **Inspiration:** something like a third-person *Mirror's Edge*, but "on rails". The
+  game keeps you moving forward along a set path. You never fight enemies. You dodge
+  them as they come at you and keep running.
+- **Parkour is the heart of the game:** running, jumping, sliding, wall-jumping.
+- **Mood:** just below fast and intense, with short calm moments to catch your breath.
+- **Structure:** split into levels or areas, each about **5 minutes** long.
+- **Learning:** includes **maths or general-knowledge** questions for **kids**.
+
+### Decisions
+
+**1A. How the running works: side-view auto-runner with parkour moves** ✅
+
+- You watch the character from the side as they run left to right **on their own** ("auto-run").
+- The player's job is **timing**: tap or press at the right moment to jump, slide, vault or wall-jump.
+- Enemies come at you from ahead (and maybe a chaser behind). You dodge them and never fight.
+- *Similar to:* *Vector* and *Canabalt*.
+- **Why:** it's the easiest style to build, so we're more likely to finish. Free 2D art is
+  easy to find. The controls are only 2–3 buttons, which suits kids. It still gets the
+  stylish parkour feel, even though it's a side view rather than a behind-the-back view
+  like *Mirror's Edge*.
+- *Other options considered:* a lane runner with the camera behind the player (closer to
+  *Mirror's Edge*, but 3D and harder) and "big cinematic moves" (good to add later).
+
+**1B. How learning fits in: calm checkpoint questions, plus three extras** ✅
+
+- **Checkpoint questions:** now and then the running stops at a **safe rooftop
+  checkpoint**. A question appears with answer buttons and **no time pressure**.
+- **Sparse:** questions are spread thinly through the game, never constant. The game
+  is a parkour game first.
+- **Rewarding, and you choose the reward:** after a right answer, the player **picks**
+  their reward (for example a shield, bonus points or an extra life). The exact rewards
+  will be decided in Topic 5.
+- **Puzzle break-ins:** some places are locked behind a short **mini-puzzle** (for example
+  a memory card-matching game). While you solve it, the character is shown picking a
+  lock or hacking a door panel. Solving it opens the way in.
+- **Answer to get back up:** if you fail (for example by getting caught or falling), you
+  can **answer a question to recover** and keep going instead of restarting.
+- *Similar to:* *Prodigy Math* (the action pauses for questions).
+- **Why:** this gives the game its "sprint, then breathe" rhythm. It's fair to kids who
+  read slowly, works for both maths and general knowledge, and is the easiest option to build.
+- *Other options considered:* choosing between a high and a low path to pick an answer
+  (could be added later as an occasional bonus), and collecting floating answer tokens
+  while running.
+- *Notes for later:*
+  - The puzzle is **picked at random from a list of puzzle types** (see "Break-in puzzles" in Topic 5).
+  - We still need to decide **how many times** you can recover by answering (Topic 4).
+  - We still need the **age range** of the kids, and whether questions are **maths,
+    general knowledge or both**.
+
+---
+
+## 2. 2D or 3D, and the art style
+
+**Decision: 2D, with a pixel-art character in front of silhouette-style backgrounds, in a neon night city** ✅
+
+- **2D, side view.** No 3D models.
+- **Characters** (the runner, enemies, collectibles): **pixel art**, meaning retro-style art
+  made of small visible squares. We'll use free ready-made characters that already have
+  run, jump and slide animations.
+- **Backgrounds:** **silhouettes** of a city skyline, which are dark shapes with little
+  detail. They're layered so that the far layers scroll more slowly than the near ones.
+  This trick is called **parallax**, and it makes a flat game feel deep.
+- **Mood board (inspiration picture):** a neon night city.
+  - Sky and distant buildings in **purples and pinks**.
+  - Walkways and rooftops in **dark teal** with **glowing yellow edges**, so the places
+    you can run on are always easy to see.
+  - Small glowing lights and signs scattered around.
+  - The picture is used for **inspiration only**. We won't copy it or use it in the game,
+    because we don't know who made it or whether it's free to use.
+- **Why:** pixel-art characters are the easiest kind to find for free with parkour animations.
+  Silhouette backgrounds look stylish with very little art and keep the runner easy to
+  see. The neon city also suits the break-in and hacking moments.
+- *Things to keep simple in version 1:* flat rooftops and gaps only. **Slopes and stairs**
+  (like the diagonal ramps in the inspiration picture) come later, because they make the
+  movement code harder.
+- *Other options considered:* pure silhouette, flat cartoon, and 3D seen from the side
+  (too hard for a first game).
+
+---
+
+## 3. Controls
+
+**Decision: swipe controls by default, with optional on-screen buttons in Settings** ✅
+
+| Action | Mobile: swipe (default) | Mobile: buttons (optional) | Computer |
+|---|---|---|---|
+| Jump | Swipe up | Tap the **top** button | Up arrow, W or Space |
+| Slide | Swipe down | Tap the **bottom** button | Down arrow or S |
+| Answer questions, play break-in puzzles, menus | Tap (or swipe, for the arrow code) | Tap | Mouse click (or keyboard) |
+
+- **Smart moves:** vaults and wall-jumps don't need their own buttons. Pressing **jump**
+  in front of a low wall makes the character vault it, and next to a tall wall they
+  wall-jump. This gives lots of parkour moves while the controls stay simple.
+- **On-screen buttons** (chosen in Settings): two **small** buttons **stacked on the right side**
+  of the screen (jump on top, slide below), so they're easy to reach with the right thumb
+  while holding the phone.
+  - *Tip for building:* make the area you can tap a little bigger than the drawn button,
+    so small fingers don't miss.
+- The game is played with the phone held **sideways (landscape)**, which suits a
+  side-view runner.
+- **Why:** swiping feels natural, like doing the moves yourself (as in *Vector*), and keeps
+  the screen clear. Buttons are there for players who find swiping fiddly.
+- *Other options considered:* a single jump button only (too little variety, because you
+  can't slide).
+
+---
+
+## 4. The goal: winning, losing and progress
+
+**Decision: reach the safehouse to win, and use hearts for mistakes** ✅
+
+- **Winning a level:** reach the **safehouse** at the end, about 5 minutes in.
+- **Progress:** finishing a level **unlocks the next one**.
+- **Hearts:** you have **3 hearts**.
+  - Bumping into an enemy or obstacle costs **1 heart**. You then flash for a moment and
+    can't be hit again straight away, which is fairer because one mistake can't take
+    all your hearts at once.
+  - Losing all 3 hearts, or **falling off a roof**, means you're **down**.
+- **Checkpoints:** the rooftop question spots are also checkpoints. You never have to
+  restart a whole level, only the current section.
+- **Getting back up (revive):**
+  - When you're down, you get **one chance per section** (the part between two checkpoints)
+    to answer a question.
+  - **Right answer:** you get straight back up where you fell, with **hearts refilled**.
+  - **Wrong answer, or going down a second time in the same section:** you go back to the
+    last checkpoint.
+- **No stars or level ratings** for now.
+- **Why:** hearts are forgiving for kids and easy to build, and they give the rewards a real
+  use. The revive limit keeps failing meaningful, so the game still has a challenge.
+- *Other options considered:* one hit and you're down (too harsh), and a chaser behind
+  you (exciting, but more work, so an idea for later). Stars were also considered and
+  turned down for now.
+
+---
+
+## 5. Main mechanics and features (version 1)
+
+**Decision: keep version 1 small, with just the core loop** ✅
+
+### In version 1
+- **Auto-run:** the character runs forward on their own.
+- **Jump**, **slide**, and **vault** (a smart move: jump in front of a low wall to vault it).
+- **3 hearts**, plus enemies and obstacles to dodge.
+- **Rooftop checkpoints** with a question.
+- **One break-in per level.** It's the locked door into the next area, and the character is
+  shown lockpicking or hacking while you solve it. The puzzle is **picked at random** from
+  the list below.
+- **Revive by answering a question** (one chance per section).
+- **Settings:** choose swipe controls or on-screen buttons.
+
+### Break-in puzzles (added after the first review) ✅
+Each break-in **randomly picks** one puzzle type from a list. The same type is never picked
+twice in a row, so it always feels fresh.
+
+**Version 1 has 3 puzzle types:**
+
+| Puzzle | How it plays | Similar to |
+|---|---|---|
+| **Memory match** | Flip cards to find the matching pairs. | Classic card-matching game |
+| **Arrow code** | A sequence of arrows (↑ ↓ ← →) appears. Enter them in order by **swiping** or with the **arrow keys**. A mistake resets the code. | Helldivers 2's directional codes |
+| **Vibrating lockpick** | Slowly rotate a lockpick. Near the sweet spot the lock **shakes** more, a **sound** gets stronger, and the phone **vibrates**. Stop in the right spot to open it. | *Skyrim* and *Fallout* lockpicking |
+
+- **About vibration:** iPhones don't let web pages vibrate the phone, and computers can't
+  vibrate at all. So the lockpick must be fully playable through **screen shake and
+  sound**, with vibration as an extra on Android phones.
+- **Puzzle types to add later** (new types can join the random list at any time):
+  - **Keypad code:** type a number code on a keypad. Learning bonus: the code can be
+    the answer to a sum, for example "The code is 6 × 7". Similar to Helldivers 2's
+    numeric activation codes. *First to add after version 1.*
+  - **Dish align:** rotate a dial or satellite dish to point at the target direction.
+    Similar to aiming Helldivers 2's radar dish.
+- **Why:** random puzzles keep break-ins fresh, and the three types each feel different
+  (thinking, quick fingers, patience).
+
+### Rewards (5B)
+After a right answer at a checkpoint, the player **chooses one**:
+- **+1 Heart:** gives back a lost heart (up to the maximum of 3).
+- **Shield:** a glowing bubble that blocks the next hit for free.
+
+### Wrong answers at a checkpoint (5C)
+- Get it wrong and you **get one more try with a different question**.
+- If the second answer is right, you still get to choose your reward.
+- If it's also wrong, you get **no reward**, but nothing bad happens. The correct answer is
+  shown so the player still learns, and the game carries on.
+
+### Saved for later (version 2 and beyond)
+In rough order:
+1. Wall-jumps (the first thing to add after version 1)
+2. Collectibles (for example glowing data chips) and secret rooms behind break-ins
+3. More rewards: slow-mo, magnet, extra revive
+4. A chaser behind you
+5. More puzzle types: keypad code (with a maths bonus) and dish align
+6. Slopes and stairs
+7. Rooftop hazards, such as crumbling roofs and electric puddles
+8. Big cinematic moves
+9. Answer paths: choosing a high or low route to pick an answer
+10. A swooping drone enemy that dives down
+
+**Why:** a small version 1 means a finished, playable game sooner, and we can check that
+the core rhythm (run, breathe, break in, run) is fun before adding more.
+
+---
+
+## 6. Levels, world and structure
+
+### 6A. How levels are made
+
+**Decision: the game generates levels from rules, using a fixed seed** ✅
+
+- **Nobody designs levels by hand.** The game builds each level automatically
+  from simple rules, for example:
+  - gaps are never wider than the character can jump
+  - there's always enough time to react between obstacles and enemies
+  - later levels have more enemies, wider gaps and less space between obstacles
+- **Same level every time:** each level has a fixed **seed**, a starting number for the
+  randomness. The same seed always produces the same level, so level 1 is always the same
+  level 1. Players can learn it and improve, which is fair.
+- **Making a new level** means picking a new seed number and difficulty settings.
+- **Why:** no hand-designing, fair and learnable levels, and new levels cost almost nothing.
+- *Things to watch:* the rules will need playtesting and tuning so levels never feel
+  unfair or repetitive.
+- *Other options considered:* hand-built levels, levels built from hand-designed chunks,
+  and fully random levels that change every play (unfair for kids, and harder to test).
+
+### 6B. How many levels
+
+**Decision: 3 levels in version 1** ✅
+
+- All 3 are set in the neon city and get **harder** each time.
+- Each has a different **sky colour** for variety: dusk, then midnight, then almost-dawn.
+- About **15 minutes** of play in total.
+- **Why:** enough to feel like a complete game with a difficulty curve, but small enough to
+  playtest properly. More levels are cheap to add later, because levels are generated.
+
+### 6C. The shape of a level
+
+**Decision: evenly spaced breaks** ✅
+
+```
+START → run (~1 min) → ✅ Checkpoint + question
+      → run (~1 min) → 🔓 Break-in (random puzzle)
+      → run (~1 min) → ✅ Checkpoint + question
+      → run (~1 min) → 🏠 Safehouse (level complete!)
+```
+
+- **2 questions and 1 puzzle per level**, with a calm moment about every minute.
+- **Why:** it matches the mood of "just under fast and intense, with breaks of calm".
+- There will also be a simple **level select screen** (a list of the 3 levels, with locked
+  ones greyed out).
+- *Other options considered:* putting the break-in at the end (breaking into the
+  safehouse), and more checkpoints where only some ask a question.
+
+---
+
+## 7. Characters, enemies and obstacles
+
+### 7A. The player character
+
+**Decision: a human free-runner** ✅
+
+- A city courier in a hoodie and sneakers with neon accents, leaping across rooftops.
+- **Why:** it fits the parkour idea best (closest to *Mirror's Edge* and *Vector*), and free
+  pixel-art human runners with run, jump and slide animations are the easiest to find.
+- The exact look depends on which free character art we find.
+- *Ideas for later:* a robot or a "cat burglar" as unlockable characters.
+
+### 7B. Enemies
+
+**Decision: two enemy types, one for each move** ✅
+
+| Enemy | What it does | How to dodge |
+|---|---|---|
+| **Security robot** | Rolls along the rooftop toward you | **Jump** over it |
+| **Hovering drone** | Flies toward you at head height | **Slide** under it |
+
+- Touching either one costs **1 heart**. You never fight them, you only dodge.
+- **Why:** it's clear and fair, because kids quickly learn that a robot means jump and a
+  drone means slide. Robots and drones (rather than people) keep it kid-friendly.
+- *Idea for later:* a swooping drone that dives down (Topic 5's "saved for later" list).
+
+### 7C. Obstacles
+
+**Decision: the core three, plus rooftops at different heights** ✅
+
+| Obstacle | How to get past it |
+|---|---|
+| **Gap between rooftops** | **Jump.** Falling in means you're down. |
+| **Low wall or air-conditioning unit** | **Jump** near it and the character **vaults** over automatically. |
+| **Overhead pipe or neon sign** | **Slide** under it. |
+| **Taller or shorter next building** | Drop down, or **jump up** to the next roof. |
+
+- **Why:** each obstacle matches one move, so it's easy to learn. Different building
+  heights make the city look real and the run more interesting.
+- *Rule for the level generator:* every jump **up** to a taller building must always be
+  reachable, and drops down must never be so big that they look unfair.
+- *Idea for later:* hazards such as crumbling roofs and electric puddles.
+
+---
+
+## The learning questions
+
+### Age range
+
+**Decision: ages 8–10** ✅
+
+- Questions suit kids aged about **8 to 10**: for example times tables, adding bigger numbers,
+  simple fractions, and general knowledge like "What's the largest planet?"
+- **Why:** kids this age read comfortably and are great at runner games.
+- *Idea for later:* an Easy / Medium / Hard setting so the game suits roughly ages 6–12.
+
+### Subjects
+
+**Decision: maths and general knowledge, mixed together, with 3 multiple-choice answers** ✅
+
+- Each question is randomly **maths** or **general knowledge**.
+- Every question shows **3 answer buttons**, one right and two wrong.
+- **Maths questions are made automatically** by the computer (times tables, adding,
+  subtracting, simple fractions). The two wrong answers are generated **close to** the
+  right one (for example 7 × 8: 56, 54 or 63), so you can't guess just by spotting the
+  odd one out.
+- **General-knowledge questions** (space, animals, geography, science and so on) come from a
+  written list of **about 60 questions**. Claude writes them during the build, and the
+  designer reviews them to check they're accurate and suitable for 8–10 year olds.
+- **Why:** variety keeps it fun, and maths means the questions never run out. Three
+  choices are quick to read and easy to tap on a phone.
+- *Idea for later:* a setting to choose Maths, General knowledge or Mixed.
+
+---
+
+## 8. Sound and music
+
+### 8A. Music
+
+**Decision: two tracks, one for running and one for calm moments** ✅
+
+- **Style:** synthwave, an 80s-style electronic sound that suits the neon city.
+- **Running track:** energetic, played while you run.
+- **Calm track:** relaxed, played at checkpoints, questions and break-in puzzles.
+- The music **fades smoothly** from one track to the other.
+- A **mute/volume button** is always available.
+- **Why:** the music follows the game's "fast, then calm" rhythm, for very little extra work.
+- *Other options considered:* one track for everything (gets repetitive), and music that
+  reacts as you play (too hard for version 1).
+
+### 8B. Sound effects
+
+**Decision: a full set (about 15 sounds)** ✅
+
+| When | Sound |
+|---|---|
+| Moving | Jump, slide, vault, landing |
+| Enemies | Robot whirr, drone buzz |
+| Getting hurt | Getting hit (losing a heart) |
+| Rewards | Choosing a reward, shield on, shield pop |
+| Questions | Right answer, wrong answer |
+| Break-in puzzles | Card flip, card match, arrow-code beep (right and wrong), lockpick turning and click, lock opening |
+| Other | Level complete, menu button clicks |
+
+- **Why:** every action gets feedback, which makes the break-ins feel "techy" and the
+  questions feel rewarding. Sound effects are small and cheap to add.
+- *Idea for later:* short encouraging voice clips ("Nice!", "Almost!").
+
+---
+
+## 9. Where free art and sound come from
+
+**Decision: a mix, with the computer drawing the simple parts** ✅
+
+| What | Where it comes from |
+|---|---|
+| Animated runner, security robot, hovering drone | **Downloaded** free pixel art (Kenney.nl, OpenGameArt.org, itch.io free section) |
+| Running and calm music tracks | **Downloaded** free synthwave music (OpenGameArt.org, itch.io) |
+| City skyline, rooftops, walls, pipes, neon signs | **Drawn by the game's code** as simple shapes in our exact neon colours |
+| Sound effects | **Generated** with **jsfxr**, a free website that invents retro sounds in a click |
+| Puzzle pieces (cards, arrows, lock and pick), buttons, icons | Downloaded (Kenney.nl) or drawn by code |
+
+- **Licences:** we only use assets marked **CC0** (free to use however we like, no credit
+  needed) or **CC-BY** (free, but we must credit the creator).
+- We keep a **credits list** of where every asset came from, shown on a **Credits screen**.
+- **Why:** everything matches the neon colour scheme, there's little art to hunt for, nothing
+  has to be drawn by hand, and code-drawn rooftops work naturally with rule-generated levels.
+- *Other options considered:* downloading everything (styles may not match), and making
+  everything ourselves (far too slow).
+
+---
+
+## 10. Tech choice
+
+**Decision: Phaser** ✅
+
+- **Phaser** is a free toolkit made specifically for **2D games that run in a web browser**.
+  It handles drawing, animation, touch and keyboard input, sound, and collisions (detecting
+  when two things touch).
+- The game is written in **JavaScript**, the language of web pages.
+- It's hosted free on **GitHub Pages**, so anyone can play it from a link on a phone or computer.
+- **Why:** it's built for exactly this kind of game (2D, side view, in the browser, touch and
+  keyboard). It loads quickly on phones and goes straight onto GitHub Pages, and it has
+  lots of tutorials and examples.
+- *Other options considered:* Godot (great editor, but its web games are large and slow to
+  load on phones), plain JavaScript with no toolkit (too much to build from scratch), and
+  Unity (doesn't work well in phone browsers).
+
+---
+
+## First version: build steps
+
+Each step adds one small thing and ends with something you can **play and test** on both a
+phone and a computer. We don't move to the next step until the current one works.
+
+1. **Hello, neon city.** Set up the project and put a blank Phaser page with a purple night
+   sky on GitHub Pages.
+   *Test:* open the link on a phone and a computer, and both show the sky.
+2. **A box that runs and jumps.** A simple box auto-runs along an endless flat rooftop.
+   Jump with Space, the Up arrow, W or a swipe up.
+   *Test:* the jump feels good on both devices.
+3. **Slide.** Slide with the Down arrow, S or a swipe down.
+   *Test:* swipes are read correctly, even quick or sloppy ones.
+4. **Rule-made rooftops.** The level generator creates rooftops with gaps and different
+   heights from a fixed seed. Falling into a gap restarts the run.
+   *Test:* the same seed always gives the same rooftops, and every jump is possible.
+5. **Obstacles.** Add low walls and air-conditioning units (jump near them to vault
+   automatically) and overhead pipes and neon signs (slide under them).
+   *Test:* each obstacle can always be passed with the right move.
+6. **Enemies and hearts.** Add the security robot (jump over) and hovering drone (slide
+   under). Add 3 hearts on screen, losing one when hit, with a short flash where you can't
+   be hit again.
+   *Test:* hits feel fair, and losing all hearts restarts the run.
+7. **Make it look good.** Swap the boxes for downloaded pixel-art characters with
+   animations. Draw the neon skyline with code in parallax layers (far buildings scroll more
+   slowly), and give rooftops glowing yellow edges.
+   *Test:* the runner is always easy to see, and the game runs smoothly on a phone.
+8. **Checkpoints and maths questions.** Add rooftop checkpoints with an automatically made
+   maths question and 3 answer buttons. A wrong answer gives one more try with a different
+   question. If both are wrong, the right answer is shown. A right answer lets you choose
+   **+1 Heart** or **Shield**.
+   *Test:* the questions suit 8–10 year olds, and the shield blocks one hit.
+9. **General-knowledge questions.** Add the list of about 60 general-knowledge questions,
+   mixed randomly with maths. The designer reviews the list.
+   *Test:* no wrong facts, and everything reads well for kids.
+10. **Revive.** When you're down, answer a question to get back up with full hearts, once
+    per section. Otherwise you go back to the last checkpoint.
+    *Test:* reviving works once and can't be repeated within the same section.
+11. **Break-in puzzles.** Add a locked door that **randomly picks** a puzzle (never the
+    same type twice in a row). The runner is shown lockpicking or hacking while you play,
+    and solving it opens the way. Build the puzzle types one at a time, testing each:
+    - 11a. **Memory match**, and the random picker
+    - 11b. **Arrow code** (swipes and arrow keys)
+    - 11c. **Vibrating lockpick** (screen shake and sound, plus vibration on Android)
+
+    *Test:* each puzzle is fun with a finger and with a mouse or keyboard, and the lockpick
+    is solvable on an iPhone, which has no vibration.
+12. **A complete level.** Put a full 5-minute level together: run, checkpoint, run,
+    break-in, run, checkpoint, run, safehouse. Add a "Level complete!" screen.
+    *Test:* the whole level can be played from start to finish, and it takes about 5 minutes.
+13. **Three levels and level select.** Add 3 levels with their own seeds, increasing
+    difficulty, and dusk, midnight and almost-dawn skies. Add a level select screen
+    where finishing a level unlocks the next, and progress is saved in the browser.
+    *Test:* progress is still there after closing and reopening the page.
+14. **Menus and settings.** Add a title screen and a Settings screen with swipe or
+    on-screen buttons (small, stacked on the right) and mute/volume.
+    *Test:* the buttons are easy to hit with a thumb while holding the phone sideways.
+15. **Music and sound.** Add the running and calm synthwave tracks with smooth fades, plus
+    about 15 sound effects made with jsfxr.
+    *Test:* sound starts properly on phones (phones only allow sound after the first tap).
+16. **Credits and final polish.** Add the Credits screen for all downloaded assets.
+    Playtest with real 8–10 year olds and adjust the speed, gaps and enemies based on
+    what you see.
+    *Test:* kids can finish level 1 without help and want to keep playing.
+
+**Version 1 is done when all 16 steps work.** After that, start on the "Saved for later"
+list in Topic 5, beginning with wall-jumps.
