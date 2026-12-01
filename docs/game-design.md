@@ -188,6 +188,7 @@ In rough order:
 4. A chaser behind you
 5. More puzzle types (lockpicking, code cracking)
 6. Slopes and stairs
+6b. Rooftop hazards, such as crumbling roofs and electric puddles
 7. Big cinematic moves
 8. Answer paths: choosing a high or low route to pick an answer
 
@@ -272,3 +273,20 @@ START → run (~1 min) → ✅ Checkpoint + question
 - **Why:** it's clear and fair, because kids quickly learn that a robot means jump and a
   drone means slide. Robots and drones (rather than people) keep it kid-friendly.
 - *Idea for later:* a swooping drone that dives down (Topic 5's "saved for later" list).
+
+### 7C. Obstacles
+
+**Decision: the core three, plus rooftops at different heights** ✅
+
+| Obstacle | How to get past it |
+|---|---|
+| **Gap between rooftops** | **Jump.** Falling in means you're down. |
+| **Low wall or air-conditioning unit** | **Jump** near it and the character **vaults** over automatically. |
+| **Overhead pipe or neon sign** | **Slide** under it. |
+| **Taller or shorter next building** | Drop down, or **jump up** to the next roof. |
+
+- **Why:** each obstacle matches one move, so it's easy to learn. Different building
+  heights make the city look real and the run more interesting.
+- *Rule for the level generator:* every jump **up** to a taller building must always be
+  reachable, and drops down must never be so big that they look unfair.
+- *Idea for later:* hazards such as crumbling roofs and electric puddles.
