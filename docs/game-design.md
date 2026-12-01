@@ -11,7 +11,7 @@ A **2D side-view parkour runner** for kids aged **8–10**, played in a web brow
 and computers. A free-runner sprints automatically across the rooftops of a **neon night
 city**, jumping, sliding and vaulting to dodge **security robots and drones**. Calm
 **rooftop checkpoints** ask **maths and general-knowledge questions** (3 choices) and
-let you **pick a reward**. Each level has a **memory-puzzle break-in** where the runner
+let you **pick a reward**. Each level has a **break-in puzzle** (picked at random) where the runner
 picks a lock or hacks a door. You have 3 hearts, and when you're down, you can **answer a
 question to get back up**. There are **3 rule-generated levels** of about 5 minutes each,
 and the game is built with **Phaser** and hosted free on **GitHub Pages**.
@@ -75,7 +75,7 @@ and the game is built with **Phaser** and hosted free on **GitHub Pages**.
   (could be added later as an occasional bonus), and collecting floating answer tokens
   while running.
 - *Notes for later:*
-  - Version 1 should include **only one** puzzle type (memory). More can come later.
+  - The puzzle is **picked at random from a list of puzzle types** (see "Break-in puzzles" in Topic 5).
   - We still need to decide **how many times** you can recover by answering (Topic 4).
   - We still need the **age range** of the kids, and whether questions are **maths,
     general knowledge or both**.
@@ -119,7 +119,7 @@ and the game is built with **Phaser** and hosted free on **GitHub Pages**.
 |---|---|---|---|
 | Jump | Swipe up | Tap the **top** button | Up arrow, W or Space |
 | Slide | Swipe down | Tap the **bottom** button | Down arrow or S |
-| Answer questions, play the memory puzzle, menus | Tap | Tap | Mouse click (or keyboard) |
+| Answer questions, play break-in puzzles, menus | Tap (or swipe, for the arrow code) | Tap | Mouse click (or keyboard) |
 
 - **Smart moves:** vaults and wall-jumps don't need their own buttons. Pressing **jump**
   in front of a low wall makes the character vault it, and next to a tall wall they
@@ -175,10 +175,35 @@ and the game is built with **Phaser** and hosted free on **GitHub Pages**.
 - **Jump**, **slide**, and **vault** (a smart move: jump in front of a low wall to vault it).
 - **3 hearts**, plus enemies and obstacles to dodge.
 - **Rooftop checkpoints** with a question.
-- **One memory-puzzle break-in per level.** It's the locked door into the next area, and
-  the character is shown lockpicking or hacking while you solve it.
+- **One break-in per level.** It's the locked door into the next area, and the character is
+  shown lockpicking or hacking while you solve it. The puzzle is **picked at random** from
+  the list below.
 - **Revive by answering a question** (one chance per section).
 - **Settings:** choose swipe controls or on-screen buttons.
+
+### Break-in puzzles (added after the first review) ✅
+Each break-in **randomly picks** one puzzle type from a list. The same type is never picked
+twice in a row, so it always feels fresh.
+
+**Version 1 has 3 puzzle types:**
+
+| Puzzle | How it plays | Similar to |
+|---|---|---|
+| **Memory match** | Flip cards to find the matching pairs. | Classic card-matching game |
+| **Arrow code** | A sequence of arrows (↑ ↓ ← →) appears. Enter them in order by **swiping** or with the **arrow keys**. A mistake resets the code. | Helldivers 2's directional codes |
+| **Vibrating lockpick** | Slowly rotate a lockpick. Near the sweet spot the lock **shakes** more, a **sound** gets stronger, and the phone **vibrates**. Stop in the right spot to open it. | *Skyrim* and *Fallout* lockpicking |
+
+- **About vibration:** iPhones don't let web pages vibrate the phone, and computers can't
+  vibrate at all. So the lockpick must be fully playable through **screen shake and
+  sound**, with vibration as an extra on Android phones.
+- **Puzzle types to add later** (new types can join the random list at any time):
+  - **Keypad code:** type a number code on a keypad. Learning bonus: the code can be
+    the answer to a sum, for example "The code is 6 × 7". Similar to Helldivers 2's
+    numeric activation codes. *First to add after version 1.*
+  - **Dish align:** rotate a dial or satellite dish to point at the target direction.
+    Similar to aiming Helldivers 2's radar dish.
+- **Why:** random puzzles keep break-ins fresh, and the three types each feel different
+  (thinking, quick fingers, patience).
 
 ### Rewards (5B)
 After a right answer at a checkpoint, the player **chooses one**:
@@ -197,7 +222,7 @@ In rough order:
 2. Collectibles (for example glowing data chips) and secret rooms behind break-ins
 3. More rewards: slow-mo, magnet, extra revive
 4. A chaser behind you
-5. More puzzle types (lockpicking, code cracking)
+5. More puzzle types: keypad code (with a maths bonus) and dish align
 6. Slopes and stairs
 7. Rooftop hazards, such as crumbling roofs and electric puddles
 8. Big cinematic moves
@@ -246,7 +271,7 @@ the core rhythm (run, breathe, break in, run) is fun before adding more.
 
 ```
 START → run (~1 min) → ✅ Checkpoint + question
-      → run (~1 min) → 🔓 Break-in (memory puzzle)
+      → run (~1 min) → 🔓 Break-in (random puzzle)
       → run (~1 min) → ✅ Checkpoint + question
       → run (~1 min) → 🏠 Safehouse (level complete!)
 ```
@@ -343,7 +368,7 @@ START → run (~1 min) → ✅ Checkpoint + question
 
 - **Style:** synthwave, an 80s-style electronic sound that suits the neon city.
 - **Running track:** energetic, played while you run.
-- **Calm track:** relaxed, played at checkpoints, questions and the memory puzzle.
+- **Calm track:** relaxed, played at checkpoints, questions and break-in puzzles.
 - The music **fades smoothly** from one track to the other.
 - A **mute/volume button** is always available.
 - **Why:** the music follows the game's "fast, then calm" rhythm, for very little extra work.
@@ -361,7 +386,7 @@ START → run (~1 min) → ✅ Checkpoint + question
 | Getting hurt | Getting hit (losing a heart) |
 | Rewards | Choosing a reward, shield on, shield pop |
 | Questions | Right answer, wrong answer |
-| Break-in puzzle | Card flip, card match, lockpick/hacking beeps |
+| Break-in puzzles | Card flip, card match, arrow-code beep (right and wrong), lockpick turning and click, lock opening |
 | Other | Level complete, menu button clicks |
 
 - **Why:** every action gets feedback, which makes the break-ins feel "techy" and the
@@ -380,7 +405,7 @@ START → run (~1 min) → ✅ Checkpoint + question
 | Running and calm music tracks | **Downloaded** free synthwave music (OpenGameArt.org, itch.io) |
 | City skyline, rooftops, walls, pipes, neon signs | **Drawn by the game's code** as simple shapes in our exact neon colours |
 | Sound effects | **Generated** with **jsfxr**, a free website that invents retro sounds in a click |
-| Memory-puzzle cards, buttons, icons | Downloaded (Kenney.nl) or drawn by code |
+| Puzzle pieces (cards, arrows, lock and pick), buttons, icons | Downloaded (Kenney.nl) or drawn by code |
 
 - **Licences:** we only use assets marked **CC0** (free to use however we like, no credit
   needed) or **CC-BY** (free, but we must credit the creator).
@@ -448,9 +473,15 @@ phone and a computer. We don't move to the next step until the current one works
 10. **Revive.** When you're down, answer a question to get back up with full hearts, once
     per section. Otherwise you go back to the last checkpoint.
     *Test:* reviving works once and can't be repeated within the same section.
-11. **The memory-puzzle break-in.** Add a locked door with a card-matching memory game.
-    The runner is shown lockpicking or hacking while you play, and solving it opens the way.
-    *Test:* the puzzle is fun with a finger and with a mouse.
+11. **Break-in puzzles.** Add a locked door that **randomly picks** a puzzle (never the
+    same type twice in a row). The runner is shown lockpicking or hacking while you play,
+    and solving it opens the way. Build the puzzle types one at a time, testing each:
+    - 11a. **Memory match**, and the random picker
+    - 11b. **Arrow code** (swipes and arrow keys)
+    - 11c. **Vibrating lockpick** (screen shake and sound, plus vibration on Android)
+
+    *Test:* each puzzle is fun with a finger and with a mouse or keyboard, and the lockpick
+    is solvable on an iPhone, which has no vibration.
 12. **A complete level.** Put a full 5-minute level together: run, checkpoint, run,
     break-in, run, checkpoint, run, safehouse. Add a "Level complete!" screen.
     *Test:* the whole level can be played from start to finish, and it takes about 5 minutes.
