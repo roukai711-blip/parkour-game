@@ -68,3 +68,32 @@ It's written in plain language so anyone can follow it.
   - We still need to decide **how many times** you can recover by answering (Topic 4).
   - We still need the **age range** of the kids, and whether questions are **maths,
     general knowledge or both**.
+
+---
+
+## 2. 2D or 3D, and the art style
+
+**Decision: 2D, with a pixel-art character in front of silhouette-style backgrounds, in a neon night city** ✅
+
+- **2D, side view.** No 3D models.
+- **Characters** (the runner, enemies, collectibles): **pixel art**, meaning retro-style art
+  made of small visible squares. We'll use free ready-made characters that already have
+  run, jump and slide animations.
+- **Backgrounds:** **silhouettes** of a city skyline, which are dark shapes with little
+  detail. They're layered so that the far layers scroll more slowly than the near ones.
+  This trick is called **parallax**, and it makes a flat game feel deep.
+- **Mood board (inspiration picture):** a neon night city.
+  - Sky and distant buildings in **purples and pinks**.
+  - Walkways and rooftops in **dark teal** with **glowing yellow edges**, so the places
+    you can run on are always easy to see.
+  - Small glowing lights and signs scattered around.
+  - The picture is used for **inspiration only**. We won't copy it or use it in the game,
+    because we don't know who made it or whether it's free to use.
+- **Why:** pixel-art characters are the easiest kind to find for free with parkour animations.
+  Silhouette backgrounds look stylish with very little art and keep the runner easy to
+  see. The neon city also suits the break-in and hacking moments.
+- *Things to keep simple in version 1:* flat rooftops and gaps only. **Slopes and stairs**
+  (like the diagonal ramps in the inspiration picture) come later, because they make the
+  movement code harder.
+- *Other options considered:* pure silhouette, flat cartoon, and 3D seen from the side
+  (too hard for a first game).
