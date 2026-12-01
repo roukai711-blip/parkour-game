@@ -7,6 +7,12 @@
 // right there, each enemy's position is worked out from how far away you are:
 // the closer you get, the closer it gets to the meeting point.
 
+// The pictures come from sprite sheets in assets/sprites/:
+//   robot.png: 2 frames (the robot blinks), drawn at 80% size.
+//   drone.png: 4 frames (the drone spins), drawn at 85% size.
+const ROBOT_SCALE = 0.8;
+const DRONE_SCALE = 0.85;
+
 // How high above the roof a drone's underside flies. Standing (56 tall) hits it;
 // sliding (28 tall) passes underneath. It bobs up and down a little, but never low enough to hit a slide.
 const DRONE_HEIGHT = 44;
@@ -16,7 +22,6 @@ class Enemies {
   constructor(scene, level) {
     this.scene = scene;
     this.speed = level.rules.runSpeed;
-    this.makeTextures();
     this.spawner = new Spawner(
       level.things.filter((t) => t.enemy),
       (enemy) => this.make(enemy),
@@ -24,35 +29,13 @@ class Enemies {
     );
   }
 
-  makeTextures() {
-    if (this.scene.textures.exists('robot')) return;
-    const g = this.scene.make.graphics({ add: false });
-
-    // Security robot: a rounded body on two wheels, with a glowing red visor and an antenna.
-    g.fillStyle(0x9aa6c4, 1).fillRect(19, 0, 2, 8);
-    g.fillStyle(COLORS.enemyEye, 1).fillCircle(20, 2, 3);
-    g.fillStyle(COLORS.robot, 1).fillRoundedRect(4, 7, 32, 24, 7);
-    g.fillStyle(0x1a1f2e, 1).fillRoundedRect(8, 12, 24, 8, 4);
-    g.fillStyle(COLORS.enemyEye, 1).fillRect(10, 14, 9, 4);
-    g.fillStyle(0x2a3040, 1).fillCircle(11, 33, 7).fillCircle(29, 33, 7);
-    g.fillStyle(0x9aa6c4, 1).fillCircle(11, 33, 2).fillCircle(29, 33, 2);
-    g.generateTexture('robot', 40, 40);
-
-    // Hovering drone: a body with a red eye, and two arms with spinning rotors (two pictures).
-    for (const [key, blade] of [['drone-a', 18], ['drone-b', 8]]) {
-      g.clear();
-      g.fillStyle(0x9aa6c4, 1).fillRect(4, 6, 36, 3);
-      g.fillStyle(0xd9e2ff, 0.85).fillRect(9 - blade / 2, 2, blade, 3).fillRect(35 - blade / 2, 2, blade, 3);
-      g.fillStyle(COLORS.robot, 1).fillRoundedRect(10, 8, 24, 14, 6);
-      g.fillStyle(COLORS.enemyEye, 1).fillCircle(15, 15, 4);
-      g.generateTexture(key, 44, 24);
-    }
-    g.destroy();
-  }
-
   make(enemy) {
-    const key = enemy.type === 'robot' ? 'robot' : 'drone-a';
-    const picture = this.scene.add.image(0, 0, key).setOrigin(0, 1).setDepth(DEPTH.enemies);
+    const isRobot = enemy.type === 'robot';
+    const picture = this.scene.add
+      .sprite(0, 0, enemy.type, 0)
+      .setOrigin(0.5, 1)
+      .setScale(isRobot ? ROBOT_SCALE : DRONE_SCALE)
+      .setDepth(DEPTH.enemies);
     return { picture, x: enemy.x, y: 0 };
   }
 
@@ -76,16 +59,19 @@ class Enemies {
         x = Math.min(x, building.x + building.width - item.width - 10);
         made.x = x;
         made.y = item.top; // bottom of the robot
-        const rolling = toMeeting > 0 ? Math.sin(time / 60) * 1.5 : 0;
-        made.picture.setPosition(x, item.top + rolling);
+        // It glides along with little hops, and blinks now and then.
+        const hop = toMeeting > 0 ? Math.abs(Math.sin(time / 110)) * 4 : 0;
+        made.picture.setPosition(x + item.width / 2, item.top - hop);
+        made.picture.setFrame(Math.floor(time / 150 + item.x) % 12 === 0 ? 1 : 0);
       } else {
         // Drones keep flying after you've passed them.
         const x = item.x + ratio * toMeeting;
         const bottom = item.top - DRONE_HEIGHT + Math.sin(time / 180 + item.x) * DRONE_BOB;
         made.x = x;
         made.y = bottom;
-        made.picture.setPosition(x, bottom + 2);
-        made.picture.setTexture(Math.floor(time / 50) % 2 ? 'drone-a' : 'drone-b');
+        // Its legs hang a little below the part that can hit you.
+        made.picture.setPosition(x + item.width / 2, bottom + 6);
+        made.picture.setFrame(Math.floor(time / 90) % 4);
       }
 
       // Touching the runner? (A rectangle check, a few pixels smaller than the picture,

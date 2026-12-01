@@ -20,28 +20,37 @@ class City {
   }
 
   makeTextures() {
-    if (this.scene.textures.exists('roof-tile')) return;
+    if (this.scene.textures.exists('facade')) return;
     const g = this.scene.make.graphics({ add: false });
+    // Fixed random numbers, so the buildings look the same every time.
+    const random = new Phaser.Math.RandomDataGenerator(['facade']);
 
-    // One repeating piece of building, with panel lines, vents and hatches,
-    // so you can see the rooftops rushing past.
-    const w = 192;
-    const h = 96;
+    // One repeating piece of building front: dark teal with rows of windows,
+    // some of them lit up in yellow or cyan.
+    const w = 256;
+    const h = 128;
     g.fillStyle(COLORS.roof, 1).fillRect(0, 0, w, h);
-    g.fillStyle(COLORS.roofDetail, 1);
-    g.fillRect(0, 18, w, 3); // a long panel line
-    g.fillRect(60, 18, 3, h); // a seam
-    g.fillRect(150, 40, 26, 16); // a little vent
-    g.fillRect(20, 60, 18, 26); // a hatch
-    g.generateTexture('roof-tile', w, h);
+    for (let y = 22; y < h; y += 40) {
+      for (let x = 10; x < w; x += 32) {
+        const roll = random.frac();
+        if (roll < 0.28) g.fillStyle(COLORS.roofEdge, random.realInRange(0.35, 0.6));
+        else if (roll < 0.38) g.fillStyle(0x4ff3ff, random.realInRange(0.3, 0.5));
+        else g.fillStyle(COLORS.roofDetail, 1);
+        g.fillRect(x, y, 16, 20);
+      }
+    }
+    g.generateTexture('facade', w, h);
     g.destroy();
   }
 
   // A dark fade at the bottom of the screen, so gaps between buildings look deep.
   drawDepths() {
-    const fade = this.scene.add.graphics().setScrollFactor(0).setDepth(DEPTH.abyss);
-    fade.fillGradientStyle(0x0b0618, 0x0b0618, 0x0b0618, 0x0b0618, 0, 0, 1, 1);
-    fade.fillRect(0, GAME_HEIGHT - 120, GAME_WIDTH, 120);
+    const scene = this.scene;
+    makeGradientTexture(scene, 'depths', GAME_WIDTH, 120, [
+      [0, 0x0b0618, 0],
+      [1, 0x0b0618, 1],
+    ]);
+    scene.add.image(0, GAME_HEIGHT - 120, 'depths').setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.abyss);
   }
 
   makeBuilding(b) {
@@ -50,7 +59,9 @@ class City {
     const parts = [];
 
     // What you see: the building, a glowing yellow roof edge, and lit-up side edges.
-    parts.push(scene.add.tileSprite(b.x, b.top, b.width, height, 'roof-tile').setOrigin(0, 0).setDepth(DEPTH.buildings));
+    parts.push(scene.add.tileSprite(b.x, b.top, b.width, height, 'facade').setOrigin(0, 0).setDepth(DEPTH.buildings));
+    // A darker band just under the roof edge, like a ledge.
+    parts.push(scene.add.rectangle(b.x, b.top, b.width, 10, COLORS.roofDetail, 1).setOrigin(0, 0).setDepth(DEPTH.buildings));
     parts.push(scene.add.rectangle(b.x, b.top - 3, b.width, 6, COLORS.roofEdge, 0.25).setOrigin(0, 0).setDepth(DEPTH.buildings));
     parts.push(scene.add.rectangle(b.x, b.top, b.width, 3, COLORS.roofEdge, 1).setOrigin(0, 0).setDepth(DEPTH.buildings));
     parts.push(scene.add.rectangle(b.x, b.top, 2, height, COLORS.roofSide, 1).setOrigin(0, 0).setDepth(DEPTH.buildings));

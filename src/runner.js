@@ -1,12 +1,25 @@
 // Neon Rooftops: the runner.
 // Everything about the runner lives here: its body, its picture, and its moves
 // (running, jumping, sliding and vaulting).
+//
+// The picture comes from the runner sprite sheet (assets/sprites/runner.png),
+// a strip of 20 frames, each 80 x 80 pixels. Which frame shows when:
+const RUNNER_FRAMES = {
+  run: [0, 1, 2, 3, 4, 5, 6, 7], // the running cycle
+  flip: [8, 9, 10, 11], // a forward flip, used for vaulting
+  rise: 12, // jumping, going up
+  fall: 13, // jumping, coming down
+  duckStart: 15, // starting to slide
+  slide: 17, // sliding, low down
+  hurt: 19, // just got hit
+};
+const RUNNER_SCALE = 1.1; // draw the runner a little bigger than the art
+const RUN_STRIDE = 22; // pixels run per frame of the running cycle
 
 class Runner {
   // scene: the running screen. x, feetY: where to start (feetY = where its feet are).
   constructor(scene, x, feetY) {
     this.scene = scene;
-    this.makeTextures();
 
     // The runner's physics body: an invisible box that gravity and rooftops act on.
     this.body = null;
@@ -17,7 +30,12 @@ class Runner {
 
     // What you see: a picture that follows the body. Keeping it separate means
     // we can squash and stretch it for fun without changing the real body size.
-    this.picture = scene.add.image(x, feetY, 'runner-box').setOrigin(0.5, 1).setDepth(DEPTH.runner);
+    // (The bottom-middle of each frame is where the feet are.)
+    this.picture = scene.add
+      .sprite(x, feetY, 'runner', RUNNER_FRAMES.run[0])
+      .setOrigin(0.5, 1)
+      .setScale(RUNNER_SCALE)
+      .setDepth(DEPTH.runner);
 
     // Timers for the "coyote time" and "jump buffer" tricks (see config.js).
     this.coyoteTimer = 0;
@@ -48,29 +66,6 @@ class Runner {
     // fills these in (the runner itself doesn't know where the obstacles are).
     this.findVaultTarget = () => null; // is there a low wall just ahead?
     this.isCeilingAbove = () => false; // is something hanging overhead?
-  }
-
-  // Draw the box shapes once and save them as pictures ("textures") we can reuse.
-  makeTextures() {
-    if (this.scene.textures.exists('runner-box')) return;
-    const g = this.scene.make.graphics({ add: false });
-
-    // Standing: a cyan box with a lighter "visor" so you can see which way it faces.
-    const w = TUNING.playerWidth;
-    const h = TUNING.playerHeight;
-    g.fillStyle(COLORS.runner, 1).fillRoundedRect(0, 0, w, h, 6);
-    g.fillStyle(0xffffff, 0.9).fillRect(w - 12, 10, 10, 6);
-    g.generateTexture('runner-box', w, h);
-
-    // Sliding: a low, long box with the visor at the front.
-    const sw = 48;
-    const sh = TUNING.slideHeight;
-    g.clear();
-    g.fillStyle(COLORS.runner, 1).fillRoundedRect(0, 0, sw, sh, 6);
-    g.fillStyle(0xffffff, 0.9).fillRect(sw - 12, 6, 10, 6);
-    g.generateTexture('runner-slide', sw, sh);
-
-    g.destroy();
   }
 
   // ----- Where the runner is -----
@@ -137,7 +132,7 @@ class Runner {
     this.jumpCount++;
 
     // Stretch the picture tall and thin for a moment: it makes the jump feel springy.
-    this.squash(0.85, 1.18, 140);
+    this.squash(0.92, 1.08, 140);
     this.puffOfDust(4);
   }
 
@@ -166,8 +161,8 @@ class Runner {
       // Make the body half as tall. The offset keeps its feet in the same place.
       this.body.setSize(TUNING.playerWidth, TUNING.slideHeight, false);
       this.body.setOffset(0, TUNING.playerHeight - TUNING.slideHeight);
-      this.picture.setTexture('runner-slide');
-      this.squash(1.15, 0.85, 120);
+      this.slideStartedAt = this.scene.time.now;
+      this.squash(1.1, 0.9, 120);
       this.puffOfDust(5);
     }
     this.slideTimer = TUNING.slideTime;
@@ -177,8 +172,7 @@ class Runner {
     this.slideTimer = 0;
     this.body.setSize(TUNING.playerWidth, TUNING.playerHeight, false);
     this.body.setOffset(0, 0);
-    this.picture.setTexture('runner-box');
-    this.squash(0.9, 1.1, 120);
+    this.squash(0.95, 1.05, 120);
   }
 
   onLand() {
@@ -188,7 +182,7 @@ class Runner {
       return;
     }
     // Squash the picture short and wide, like landing on soft knees.
-    this.squash(1.2, 0.8, 120);
+    this.squash(1.1, 0.9, 120);
     this.puffOfDust(6);
   }
 
@@ -247,33 +241,45 @@ class Runner {
     this.updatePicture(time, onGround);
   }
 
-  // Put the runner's picture where the body is, with a little running bounce.
+  // Put the runner's picture where the body is, and pick the right frame.
   updatePicture(time, onGround) {
-    const running = onGround && !this.isSliding();
-    const bounce = running ? Math.abs(Math.sin(time / 70)) * 3 : 0;
-    this.picture.setPosition(this.box.x, this.feetY - bounce);
-    // Lean forward while running, tilt with the jump while in the air, flat while sliding.
-    let angle = Phaser.Math.Clamp(this.body.velocity.y / 60, -8, 12);
-    if (running) angle = 4;
-    if (this.isSliding()) angle = 0;
-    if (this.vaultStartedAt !== null) {
-      // Tip forward over the wall and back up again, like a real vault.
-      const vaultTime = (2 * TUNING.vaultSpeed) / TUNING.gravity; // seconds in the air
-      const progress = Phaser.Math.Clamp((time - this.vaultStartedAt) / 1000 / vaultTime, 0, 1);
-      angle = Math.sin(progress * Math.PI) * 70;
-    }
-    this.picture.setAngle(angle);
+    this.picture.setPosition(this.box.x, this.feetY);
+    this.picture.setFrame(this.pickFrame(time, onGround));
 
     // Flash on and off while safe after a hit.
     this.picture.setAlpha(this.isSafe() && Math.floor(time / 90) % 2 === 0 ? 0.25 : 1);
   }
 
+  pickFrame(time, onGround) {
+    const F = RUNNER_FRAMES;
+    // Just hit: the hurt pose for a moment.
+    const hitAgo = time - (this.safeUntil - TUNING.safeTimeAfterHit * 1000);
+    if (this.isSafe() && hitAgo < 250) return F.hurt;
+    // Vaulting: play the forward flip, timed to last exactly as long as the hop.
+    if (this.vaultStartedAt !== null) {
+      const vaultTime = (2 * TUNING.vaultSpeed) / TUNING.gravity; // seconds in the air
+      const progress = Phaser.Math.Clamp((time - this.vaultStartedAt) / 1000 / vaultTime, 0, 0.999);
+      return F.flip[Math.floor(progress * F.flip.length)];
+    }
+    if (this.isSliding()) return time - this.slideStartedAt < 70 ? F.duckStart : F.slide;
+    if (!onGround) return this.body.velocity.y < 0 ? F.rise : F.fall;
+    // Running: step through the cycle as the runner moves, so the legs match the speed.
+    return F.run[Math.floor(this.box.x / RUN_STRIDE) % F.run.length];
+  }
+
   // ----- Little effects -----
+  // Stretch or squash the picture for a moment, then spring back to normal.
   squash(scaleX, scaleY, duration) {
     const tweens = this.scene.tweens;
     tweens.killTweensOf(this.picture);
-    this.picture.setScale(scaleX, scaleY);
-    tweens.add({ targets: this.picture, scaleX: 1, scaleY: 1, duration, ease: 'Quad.easeOut' });
+    this.picture.setScale(scaleX * RUNNER_SCALE, scaleY * RUNNER_SCALE);
+    tweens.add({
+      targets: this.picture,
+      scaleX: RUNNER_SCALE,
+      scaleY: RUNNER_SCALE,
+      duration,
+      ease: 'Quad.easeOut',
+    });
   }
 
   // A few small dots that spread out and fade, at the runner's feet.

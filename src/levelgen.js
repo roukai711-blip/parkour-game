@@ -68,7 +68,7 @@ const THING_TYPES = {
   acUnit: { move: 'vault', minWidth: 60, maxWidth: 78, height: 46 },
   pipe: { move: 'slide', minWidth: 90, maxWidth: 200 },
   sign: { move: 'slide', minWidth: 110, maxWidth: 170 },
-  robot: { move: 'jump', minWidth: 40, maxWidth: 40, height: 40, enemy: true, speed: 60 },
+  robot: { move: 'jump', minWidth: 30, maxWidth: 30, height: 42, enemy: true, speed: 60 },
   drone: { move: 'slide', minWidth: 44, maxWidth: 44, height: 22, enemy: true, speed: 80 },
 };
 
