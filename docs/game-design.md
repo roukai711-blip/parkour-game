@@ -258,3 +258,17 @@ START → run (~1 min) → ✅ Checkpoint + question
   pixel-art human runners with run, jump and slide animations are the easiest to find.
 - The exact look depends on which free character art we find.
 - *Ideas for later:* a robot or a "cat burglar" as unlockable characters.
+
+### 7B. Enemies
+
+**Decision: two enemy types, one for each move** ✅
+
+| Enemy | What it does | How to dodge |
+|---|---|---|
+| **Security robot** | Rolls along the rooftop toward you | **Jump** over it |
+| **Hovering drone** | Flies toward you at head height | **Slide** under it |
+
+- Touching either one costs **1 heart**. You never fight them, you only dodge.
+- **Why:** it's clear and fair, because kids quickly learn that a robot means jump and a
+  drone means slide. Robots and drones (rather than people) keep it kid-friendly.
+- *Idea for later:* a swooping drone that dives down (Topic 5's "saved for later" list).
