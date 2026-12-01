@@ -2,9 +2,12 @@
 // Draws the rooftops from the level data, and gives each one a solid body to run on.
 
 class City {
-  constructor(scene, level) {
+  // isStopReached(index): has the runner already reached this stop? (Its beacon is lit.)
+  constructor(scene, level, isStopReached) {
     this.scene = scene;
     this.level = level;
+    this.isStopReached = isStopReached;
+    this.beacons = {}; // the checkpoint lights near the screen, by stop number
     this.makeTextures();
     this.drawDepths();
 
@@ -67,11 +70,51 @@ class City {
     parts.push(scene.add.rectangle(b.x, b.top, 2, height, COLORS.roofSide, 1).setOrigin(0, 0).setDepth(DEPTH.buildings));
     parts.push(scene.add.rectangle(b.x + b.width - 2, b.top, 2, height, COLORS.roofSide, 1).setOrigin(0, 0).setDepth(DEPTH.buildings));
 
+    if (b.stop) parts.push(...this.makeStopMarker(b.stop));
+
     // What you stand on: an invisible solid block the same shape as the building.
     const solid = scene.add.rectangle(b.x, b.top, b.width, height).setOrigin(0, 0);
     this.roofs.add(solid);
     parts.push(solid);
     return parts;
+  }
+
+  // A checkpoint: a pole with a light on top (cyan, turning green when reached)
+  // and a glowing sign. The end of the level gets an "END" sign for now.
+  makeStopMarker(stop) {
+    const scene = this.scene;
+    const x = stop.x + 50;
+    const top = stop.top;
+    const parts = [];
+    parts.push(scene.add.rectangle(x, top, 6, 110, 0x9a8fb8).setOrigin(0.5, 1).setDepth(DEPTH.props));
+    const glow = scene.add.circle(x, top - 116, 26, 0x4ff3ff, 0.25).setDepth(DEPTH.props);
+    const light = scene.add.circle(x, top - 116, 12, 0x4ff3ff, 1).setDepth(DEPTH.props);
+    scene.tweens.add({ targets: glow, scale: 1.4, alpha: 0.1, duration: 700, yoyo: true, repeat: -1 });
+    const words = stop.type === 'end' ? 'END' : 'CHECKPOINT';
+    const sign = scene.add
+      .text(x, top - 160, words, { fontFamily: 'Arial, sans-serif', fontSize: '20px', fontStyle: 'bold', color: COLORS.neonCyan })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.props)
+      .setShadow(0, 0, COLORS.neonCyan, 8, true, true);
+    parts.push(glow, light, sign);
+    const beacon = { glow, light, sign };
+    this.beacons[stop.index] = beacon;
+    light.once('destroy', () => delete this.beacons[stop.index]);
+    if (this.isStopReached(stop.index)) this.colourBeacon(beacon);
+    return parts;
+  }
+
+  // Turn a checkpoint's light green when you reach it.
+  lightBeacon(index) {
+    const beacon = this.beacons[index];
+    if (beacon) this.colourBeacon(beacon);
+  }
+
+  colourBeacon(beacon) {
+    const green = 0x4fff8a;
+    beacon.light.setFillStyle(green, 1);
+    beacon.glow.setFillStyle(green, 0.25);
+    beacon.sign.setColor('#4fff8a').setShadow(0, 0, '#4fff8a', 8, true, true);
   }
 
   // Make the buildings near the screen, and remove the ones far behind.

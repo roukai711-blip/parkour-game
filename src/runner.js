@@ -62,6 +62,11 @@ class Runner {
     // After a hit, the runner flashes and can't be hit again until this time (ms).
     this.safeUntil = 0;
 
+    // The shield (a reward): a glowing bubble that blocks the next hit.
+    this.hasShield = false;
+    this.bubble = scene.add.circle(x, feetY, 40, 0x4ff3ff, 0.14).setStrokeStyle(3, 0x4ff3ff, 0.9);
+    this.bubble.setDepth(DEPTH.effects).setVisible(false);
+
     // Questions the runner asks about the world around it. The running screen
     // fills these in (the runner itself doesn't know where the obstacles are).
     this.findVaultTarget = () => null; // is there a low wall just ahead?
@@ -200,11 +205,43 @@ class Runner {
     return this.scene.time.now < this.safeUntil;
   }
 
-  // Stop responding to the controls (used when falling).
+  // ----- The shield -----
+  setShield(on) {
+    this.hasShield = on;
+    this.bubble.setVisible(on);
+    if (on) {
+      this.bubble.setScale(0.2);
+      this.scene.tweens.add({ targets: this.bubble, scale: 1, duration: 300, ease: 'Back.easeOut' });
+    }
+  }
+
+  // The shield bursts into little sparks.
+  popShield() {
+    this.setShield(false);
+    const scene = this.scene;
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      const spark = scene.add.circle(this.bubble.x, this.bubble.y, 3, 0x4ff3ff, 1).setDepth(DEPTH.effects);
+      scene.tweens.add({
+        targets: spark,
+        x: this.bubble.x + Math.cos(angle) * 60,
+        y: this.bubble.y + Math.sin(angle) * 60,
+        alpha: 0,
+        duration: 350,
+        onComplete: () => spark.destroy(),
+      });
+    }
+  }
+
+  // Stop responding to the controls (used when falling, and at stops).
   loseControl() {
     this.inControl = false;
     this.jumpBufferTimer = 0;
     this.slideOnLanding = false;
+  }
+
+  regainControl() {
+    this.inControl = true;
   }
 
   // ----- Every frame -----
@@ -245,6 +282,12 @@ class Runner {
   updatePicture(time, onGround) {
     this.picture.setPosition(this.box.x, this.feetY);
     this.picture.setFrame(this.pickFrame(time, onGround));
+
+    // The shield bubble goes around the runner, gently pulsing.
+    if (this.hasShield) {
+      this.bubble.setPosition(this.box.x, this.feetY - 30);
+      this.bubble.setFillStyle(0x4ff3ff, 0.1 + Math.abs(Math.sin(time / 300)) * 0.1);
+    }
 
     // Flash on and off while safe after a hit.
     this.picture.setAlpha(this.isSafe() && Math.floor(time / 90) % 2 === 0 ? 0.25 : 1);
