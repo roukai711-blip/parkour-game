@@ -1,0 +1,102 @@
+// Checks the level generator follows its rules.
+// Run it from the project folder with:   node tests/levelgen.test.js
+
+const assert = require('assert');
+const { generateLevel, jumpWindow, DEFAULT_RULES, DEFAULT_PHYSICS } = require('../src/levelgen.js');
+
+let checks = 0;
+function check(condition, message) {
+  assert.ok(condition, message);
+  checks++;
+}
+
+// Some harder rule sets too, like later levels will use.
+const ruleSets = [
+  {},
+  { runSpeed: 340, gapMax: 200, stepUpMax: 85, minJumpWindow: 0.27 },
+  { runSpeed: 380, gapMax: 230, stepUpMax: 95, buildingMin: 450, minJumpWindow: 0.25 },
+];
+
+for (const extra of ruleSets) {
+  for (let seed = 1; seed <= 300; seed++) {
+    const rules = Object.assign({ seed }, extra);
+    const level = generateLevel(rules);
+    const r = level.rules;
+    const speed = r.runSpeed;
+
+    // 1. The same seed always gives exactly the same level.
+    const again = generateLevel(rules);
+    check(JSON.stringify(again.buildings) === JSON.stringify(level.buildings), `seed ${seed}: not the same twice`);
+
+    // 2. It's long enough, and starts on a flat runway.
+    check(level.end >= r.length, `seed ${seed}: level too short`);
+    check(level.buildings[0].x === 0 && level.buildings[0].width === r.startWidth, `seed ${seed}: bad start`);
+
+    for (let i = 1; i < level.buildings.length; i++) {
+      const a = level.buildings[i - 1];
+      const b = level.buildings[i];
+      const gap = b.x - (a.x + a.width);
+      const rise = a.top - b.top;
+
+      // 3. Roofs stay on screen, and steps up/down are within the limits.
+      check(b.top >= r.roofHighest && b.top <= r.roofLowest, `seed ${seed}: roof off screen`);
+      check(rise <= r.stepUpMax, `seed ${seed}: step up too big (${rise})`);
+      check(-rise <= r.dropMax, `seed ${seed}: drop too big (${-rise})`);
+      check(gap >= 0 && b.width >= r.buildingMin, `seed ${seed}: bad gap or width`);
+      // A higher roof always has a gap in front (so you can't get stuck against its wall).
+      if (rise > 0) check(gap >= r.gapMin, `seed ${seed}: higher roof with no gap`);
+
+      // 4. Every jump is possible, with enough time to react.
+      const w = jumpWindow(a, b, speed, level.physics);
+      check(w !== null, `seed ${seed}: impossible jump at building ${i}`);
+      if (w.needsJump) {
+        const seconds = (w.end - w.start) / speed;
+        check(seconds >= r.minJumpWindow - 1e-9, `seed ${seed}: jump window only ${seconds.toFixed(2)}s`);
+      }
+    }
+  }
+}
+
+// 5. Different seeds give different levels.
+const one = JSON.stringify(generateLevel({ seed: 1 }).buildings);
+const two = JSON.stringify(generateLevel({ seed: 2 }).buildings);
+check(one !== two, 'seeds 1 and 2 gave the same level');
+
+// 6. Check the jump maths against a step-by-step simulation, like the game's physics.
+// For a few jumps, press jump at the start, middle and end of the window and check we land.
+function simulate(a, b, takeoffFront, speed, p) {
+  const dt = 1 / 60;
+  let x = takeoffFront; // front of the runner
+  let y = a.top; // feet
+  let vy = -p.jumpSpeed;
+  for (let i = 0; i < 600; i++) {
+    vy += p.gravity * dt;
+    x += speed * dt;
+    y += vy * dt;
+    const overB = x > b.x && x - p.playerWidth < b.x + b.width;
+    const overA = x - p.playerWidth < a.x + a.width;
+    if (vy > 0 && overB && y >= b.top) return y - vy * dt <= b.top + 2 ? 'landed' : 'hit wall';
+    if (vy > 0 && overA && y >= a.top) return 'landed back';
+    if (x >= b.x && y > b.top + 2) return 'hit wall';
+    if (y > 700) return 'fell';
+  }
+  return 'timeout';
+}
+let simulated = 0;
+for (let seed = 1; seed <= 40; seed++) {
+  const level = generateLevel({ seed });
+  for (let i = 1; i < level.buildings.length; i++) {
+    const a = level.buildings[i - 1];
+    const b = level.buildings[i];
+    const w = b.jump;
+    if (!w.needsJump) continue;
+    for (const f of [0.02, 0.5, 0.98]) {
+      const at = w.start + (w.end - w.start) * f;
+      const result = simulate(a, b, at, level.rules.runSpeed, level.physics);
+      check(result === 'landed', `seed ${seed} building ${i}: jump at ${Math.round(f * 100)}% of window -> ${result}`);
+      simulated++;
+    }
+  }
+}
+
+console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);

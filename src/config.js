@@ -16,6 +16,7 @@ const COLORS = {
   roof: 0x0f3b44, // dark teal rooftops
   roofDetail: 0x0b2e35, // slightly darker teal for vents and lines
   roofEdge: 0xffe14f, // glowing yellow edge you can run on
+  roofSide: 0x1d6470, // the lit-up sides of buildings
   runner: 0x4ff3ff, // the cyan runner box
   neonPink: '#ff4fd8',
   neonCyan: '#4ff3ff',
@@ -45,9 +46,18 @@ const TUNING = {
   // Sliding while in the air makes the runner drop fast, then slide on landing.
   fastFallSpeed: 900,
 
-  // Where the rooftop surface is, measured from the top of the screen.
-  roofY: 420,
-
   // How far from the left of the screen the runner stays while the world scrolls.
   playerScreenX: 220,
+};
+
+// Which things are drawn in front of which. Bigger numbers are drawn on top.
+const DEPTH = {
+  sky: 0,
+  abyss: 5,
+  buildings: 10,
+  props: 20,
+  runner: 30,
+  effects: 35,
+  hud: 100,
+  overlay: 200,
 };
