@@ -291,3 +291,16 @@ START → run (~1 min) → ✅ Checkpoint + question
 - *Rule for the level generator:* every jump **up** to a taller building must always be
   reachable, and drops down must never be so big that they look unfair.
 - *Idea for later:* hazards such as crumbling roofs and electric puddles.
+
+---
+
+## The learning questions
+
+### Age range
+
+**Decision: ages 8–10** ✅
+
+- Questions suit kids aged about **8 to 10**: for example times tables, adding bigger numbers,
+  simple fractions, and general knowledge like "What's the largest planet?"
+- **Why:** kids this age read comfortably and are great at runner games.
+- *Idea for later:* an Easy / Medium / Hard setting so the game suits roughly ages 6–12.
