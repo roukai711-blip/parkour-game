@@ -23,6 +23,9 @@ const COLORS = {
   acUnit: 0x8a96b8, // air-conditioning units
   pipe: 0x6f7f99, // overhead pipes
   pipeStripe: 0xffb14f,
+  robot: 0x55607a, // security robot
+  enemyEye: 0xff3b5c, // the glowing red eyes of robots and drones
+  heart: 0xff4f8b,
   neonPink: '#ff4fd8',
   neonCyan: '#4ff3ff',
   neonYellow: '#ffe14f',
@@ -56,6 +59,11 @@ const TUNING = {
   vaultReach: 170,
   vaultSpeed: 560,
 
+  // Hearts: how many you start with, and how long you flash (and can't be hit
+  // again) after losing one.
+  hearts: 3,
+  safeTimeAfterHit: 1.5, // seconds
+
   // How far from the left of the screen the runner stays while the world scrolls.
   playerScreenX: 220,
 };
@@ -67,6 +75,7 @@ const DEPTH = {
   buildings: 10,
   props: 20,
   overhead: 22,
+  enemies: 25,
   runner: 30,
   effects: 35,
   hud: 100,

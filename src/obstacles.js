@@ -14,7 +14,7 @@ class Obstacles {
     this.scene = scene;
     this.dangerZones = scene.physics.add.staticGroup();
     this.spawner = new Spawner(
-      level.things,
+      level.things.filter((t) => !t.enemy), // enemies are handled in enemies.js
       (thing) => this.make(thing),
       (parts) => parts.forEach((part) => part.destroy())
     );
