@@ -152,3 +152,44 @@ It's written in plain language so anyone can follow it.
 - *Other options considered:* one hit and you're down (too harsh), and a chaser behind
   you (exciting, but more work, so an idea for later). Stars were also considered and
   turned down for now.
+
+---
+
+## 5. Main mechanics and features (version 1)
+
+**Decision: keep version 1 small, with just the core loop** ✅
+
+### In version 1
+- **Auto-run:** the character runs forward on their own.
+- **Jump**, **slide**, and **vault** (a smart move: jump in front of a low wall to vault it).
+- **3 hearts**, plus enemies and obstacles to dodge.
+- **Rooftop checkpoints** with a question.
+- **One memory-puzzle break-in per level.** It's the locked door into the next area, and
+  the character is shown lockpicking or hacking while you solve it.
+- **Revive by answering a question** (one chance per section).
+- **Settings:** choose swipe controls or on-screen buttons.
+
+### Rewards (5B)
+After a right answer at a checkpoint, the player **chooses one**:
+- **+1 Heart:** gives back a lost heart (up to the maximum of 3).
+- **Shield:** a glowing bubble that blocks the next hit for free.
+
+### Wrong answers at a checkpoint (5C)
+- Get it wrong and you **get one more try with a different question**.
+- If the second answer is right, you still get to choose your reward.
+- If it's also wrong, you get **no reward**, but nothing bad happens. The correct answer is
+  shown so the player still learns, and the game carries on.
+
+### Saved for later (version 2 and beyond)
+In rough order:
+1. Wall-jumps (the first thing to add after version 1)
+2. Collectibles (for example glowing data chips) and secret rooms behind break-ins
+3. More rewards: slow-mo, magnet, extra revive
+4. A chaser behind you
+5. More puzzle types (lockpicking, code cracking)
+6. Slopes and stairs
+7. Big cinematic moves
+8. Answer paths: choosing a high or low route to pick an answer
+
+**Why:** a small version 1 means a finished, playable game sooner, and we can check that
+the core rhythm (run, breathe, break in, run) is fun before adding more.
