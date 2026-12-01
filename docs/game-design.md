@@ -426,6 +426,8 @@ START → run (~1 min) → ✅ Checkpoint + question
   when two things touch).
 - The game is written in **JavaScript**, the language of web pages.
 - It's hosted free on **GitHub Pages**, so anyone can play it from a link on a phone or computer.
+- **The repository is public.** Free GitHub accounts can only use GitHub Pages with public
+  repositories. Anyone can see the code, but only the owner can change it.
 - **Why:** it's built for exactly this kind of game (2D, side view, in the browser, touch and
   keyboard). It loads quickly on phones and goes straight onto GitHub Pages, and it has
   lots of tutorials and examples.
