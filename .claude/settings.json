@@ -1,0 +1,5 @@
+{
+  "permissions": {
+    "allow": ["Bash(npm install jsfxr@1.4.1)"]
+  }
+}
