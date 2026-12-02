@@ -14,7 +14,7 @@ const LEVELS = [
   {
     name: 'Level 2',
     subtitle: 'Midnight',
-    seed: 211, // every obstacle type, 10 robots and drones
+    seed: 346, // every obstacle type, 10 robots and drones, 4 wall-jumps
     // A bit faster, wider gaps, bigger steps up, more obstacles closer together.
     rules: {
       runSpeed: 330,
@@ -27,13 +27,14 @@ const LEVELS = [
       minJumpWindow: 0.28,
       thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 3, drone: 3, tallWall: 2 },
       wallJumps: true,
+      tallBuildingChance: 0.15, // sometimes the next roof is a tall building to wall-jump up
     },
     sky: { top: 0x03041a, bottom: 0x23215e, moon: 0xd9e2ff, moonY: 140, stars: 110 },
   },
   {
     name: 'Level 3',
     subtitle: 'Almost dawn',
-    seed: 88, // every obstacle type, 14 robots and drones
+    seed: 194, // every obstacle type, 13 robots and drones, 7 wall-jumps (two need two kicks)
     // Faster again, and busier still.
     rules: {
       runSpeed: 360,
@@ -44,9 +45,11 @@ const LEVELS = [
       landingClearTime: 0.75,
       edgeClearTime: 0.75,
       minJumpWindow: 0.26,
-      thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 4, drone: 4, tallWall: 3 },
+      thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 4, drone: 4, tallWall: 6 },
       wallJumps: true,
       twoKickChance: 0.5, // about half the tall walls need two kicks
+      tallBuildingChance: 0.25, // sometimes the next roof is a tall building to wall-jump up
+      buildingMax: 1300, // some longer roofs, so two-kick walls fit
     },
     sky: { top: 0x24124a, bottom: 0xff8a5c, moon: 0xffd1e8, moonY: 190, stars: 30 },
   },
@@ -72,7 +75,12 @@ function levelRules(levelIndex) {
 
 // The runner's physics, for the generator's "is every jump possible?" checks.
 function runnerPhysics() {
-  return { gravity: TUNING.gravity, jumpSpeed: TUNING.jumpSpeed, playerWidth: TUNING.playerWidth };
+  return {
+    gravity: TUNING.gravity,
+    jumpSpeed: TUNING.jumpSpeed,
+    playerWidth: TUNING.playerWidth,
+    wallKickSpeed: TUNING.wallKickSpeed,
+  };
 }
 
 // Let Node.js (used for the tests) load this file too. Browsers ignore this.

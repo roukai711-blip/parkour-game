@@ -72,6 +72,11 @@ const DEFAULT_RULES = {
   tallWallHeights: [160, 185], // one-kick walls: too high to jump over, easy with one kick
   twoKickHeights: [215, 250], // two-kick walls: clearly need a second kick
   twoKickChance: 0, // how often a tall wall is a two-kick wall
+  // Tall buildings: sometimes the next roof is much higher, and you wall-jump up its side.
+  tallBuildingChance: 0, // how often (levels 2 and 3 turn this on)
+  tallBuildingRise: [160, 240], // how much higher (a normal jump reaches 144; two kicks are plenty)
+  tallBuildingGap: [60, 100], // a short gap in front, so you hit the wall high up
+  tallBuildingHighest: 200, // never higher than this on the screen (the next roofs come back down)
 };
 
 // The kinds of obstacle and enemy, and how to get past each one.
@@ -102,7 +107,16 @@ const DEFAULT_PHYSICS = {
   jumpSpeed: 760,
   playerWidth: 32,
   safety: 8, // extra pixels of clearance, so "just made it" jumps aren't counted
+  wallKickSpeed: 900, // matches TUNING.wallKickSpeed
 };
+
+// How long a wall-jump over a tall rooftop wall keeps the runner in the air, in seconds:
+// going up once per kick, then falling back down from the top.
+function kickAirTime(thing, rules, physics) {
+  const kicks = thing.height > rules.tallWallHeights[1] ? 2 : 1;
+  const upTime = physics.wallKickSpeed / physics.gravity; // one kick, from push to the top
+  return (kicks + Math.sqrt(kicks)) * upTime; // up (each kick), then down from the highest point
+}
 
 // ---------------------------------------------------------------------------
 // Can the runner get from rooftop `from` to rooftop `to`, and when must they jump?
@@ -174,6 +188,20 @@ function generateLevel(rulesIn, physicsIn) {
     top = Math.max(rules.roofHighest, Math.min(rules.roofLowest, top));
     const width = isStop ? rules.stopWidth : random.between(rules.buildingMin, rules.buildingMax);
 
+    // Sometimes (in levels with wall-jumps) make a tall building instead: much higher,
+    // with a short gap in front. You jump across, hit its wall, and kick up it.
+    // Rules: there must be room for it on the screen, and it's never a stop.
+    const maxRise = Math.min(rules.tallBuildingRise[1], from.top - rules.tallBuildingHighest);
+    if (rules.wallJumps && !isStop && !from.tall && maxRise >= rules.tallBuildingRise[0] && random.chance(rules.tallBuildingChance)) {
+      const rise = random.between(rules.tallBuildingRise[0], maxRise);
+      const tallGap = random.between(rules.tallBuildingGap[0], rules.tallBuildingGap[1]);
+      // "When to jump" for a tall building: any time near the edge works, because
+      // you'll hit the wall and kick up it (or, if you miss, be helped up).
+      const tallWindow = { needsJump: true, wall: true, start: edge - 120, end: edge + physics.playerWidth };
+      buildings.push({ x: edge + tallGap, width, top: from.top - rise, jump: tallWindow, tall: true });
+      continue;
+    }
+
     // Pick the gap. A lower roof sometimes joins straight on (a step down).
     let gap = random.between(rules.gapMin, rules.gapMax);
     if (top - from.top >= 40 && random.chance(rules.dropNoGapChance)) gap = 0;
@@ -244,6 +272,12 @@ function placeThings(level, random) {
       const landing = latestLanding(level.buildings[i - 1], b, speed, level.physics);
       x = Math.max(x, landing + rules.landingReactTime * speed);
     }
+    if (b.tall) {
+      // After kicking up a tall building, the runner flies up and lands a little way in:
+      // keep that clear (a kick's time up and down), plus time to react.
+      const kickTime = (2 * level.physics.wallKickSpeed) / level.physics.gravity;
+      x = Math.max(x, b.x + (kickTime + rules.landingReactTime) * speed);
+    }
     const limit = b.x + b.width - rules.edgeClearTime * speed;
     while (true) {
       const type = pickType();
@@ -262,8 +296,24 @@ function placeThings(level, random) {
           thing.enemy = true;
           thing.speed = kind.speed;
         }
+        // After a tall wall, leave room for the whole wall-jump (it keeps you in the air
+        // much longer than a jump) plus time to react, and make sure you land before the roof ends.
+        let after = rules.thingSpacingTime * speed;
+        if (type === 'tallWall') {
+          let landing = kickAirTime(thing, rules, level.physics) * speed;
+          if (x + width + landing > limit && thing.height > rules.tallWallHeights[1]) {
+            // A two-kick wall doesn't fit here: make it a one-kick wall instead.
+            thing.height = random.between(rules.tallWallHeights[0], rules.tallWallHeights[1]);
+            landing = kickAirTime(thing, rules, level.physics) * speed;
+          }
+          if (x + width + landing > limit) {
+            x += (rules.thingSpacingTime * speed) / 2; // not enough roof left here: try further on
+            continue;
+          }
+          after = Math.max(after, landing + rules.landingReactTime * speed);
+        }
         things.push(thing);
-        x += width + rules.thingSpacingTime * speed;
+        x += width + after;
       } else {
         x += (rules.thingSpacingTime * speed) / 2; // skip ahead a little and maybe try again
       }
@@ -281,5 +331,5 @@ function isFair(window, minWindow) {
 
 // Let Node.js (used for the tests) load this file too. Browsers ignore this.
 if (typeof module !== 'undefined') {
-  module.exports = { makeRandom, generateLevel, jumpWindow, latestLanding, DEFAULT_RULES, DEFAULT_PHYSICS, THING_TYPES, OVERHEAD_CLEARANCE };
+  module.exports = { makeRandom, generateLevel, jumpWindow, latestLanding, kickAirTime, DEFAULT_RULES, DEFAULT_PHYSICS, THING_TYPES, OVERHEAD_CLEARANCE };
 }

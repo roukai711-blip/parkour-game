@@ -599,11 +599,20 @@ class RunScene extends Phaser.Scene {
   // isn't a miss: if you don't kick, you just slide down into the gap.)
   missedWall() {
     if (this.state !== 'running') return;
-    const wall = this.obstacles.tallWallAt(this.runner.front);
+    const wall = this.obstacles.tallWallAt(this.runner.front) || this.tallBuildingAt(this.runner.front);
     if (!wall) return;
     this.helpTarget = wall;
     this.hitSomething(wall); // costs a heart, or pops the shield (or you're down)
     if (this.state === 'running') this.helpOver(wall);
+  }
+
+  // The tall building whose side the runner is pressed against, if any
+  // (treated like a tall wall with no thickness: you're helped up onto its roof).
+  tallBuildingAt(front) {
+    const b = this.level.buildings.find((bb) => bb.tall && Math.abs(bb.x - front) < 8);
+    if (!b) return null;
+    this.roofIndex = this.level.buildings.indexOf(b);
+    return { type: 'tallWall', x: b.x, width: 0, top: b.top };
   }
 
   // Put the runner on the far side of a tall wall, as if it scrambled over.
