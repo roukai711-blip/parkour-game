@@ -9,6 +9,7 @@
 const PUZZLES = {
   memory: { make: (scene, area, solved) => new MemoryPuzzle(scene, area, solved), title: 'Match the pairs to hack the lock' },
   arrows: { make: (scene, area, solved) => new ArrowPuzzle(scene, area, solved), title: 'Enter the arrow codes: swipe, or use the arrow keys' },
+  lockpick: { make: (scene, area, solved) => new LockpickPuzzle(scene, area, solved), title: 'Pick the lock: drag left and right (or ← →)' },
 };
 
 // (pickPuzzle, lastPuzzleType and rememberPuzzleType are in puzzles/picker.js.)
@@ -47,6 +48,11 @@ class BreakInScene extends Phaser.Scene {
         if (!event.repeat && this.puzzle.key) this.puzzle.key(event.key);
       });
     }
+  }
+
+  // Some puzzles (like the lockpick) need to do something every frame.
+  update(time, deltaMs) {
+    if (this.puzzle && this.puzzle.update) this.puzzle.update(Math.min(deltaMs, 50) / 1000);
   }
 
   solved() {

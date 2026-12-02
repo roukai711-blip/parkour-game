@@ -52,3 +52,4 @@ To try a different level layout in the browser, add `?seed=` and a number to the
 - [x] Step 10: Revive
 - [x] Step 11a: Break-in: memory match
 - [x] Step 11b: Break-in: arrow code
+- [x] Step 11c: Break-in: vibrating lockpick
