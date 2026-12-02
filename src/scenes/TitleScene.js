@@ -37,7 +37,15 @@ class TitleScene extends Phaser.Scene {
 
     this.buttons = new ButtonGroup(this);
     this.buttons.add(GAME_WIDTH / 2, 280, 280, 76, 'Play', () => this.scene.start('LevelSelectScene'), { size: 34 });
-    this.buttons.add(GAME_WIDTH / 2, 372, 280, 64, 'Settings', () => this.openSettings());
+    this.buttons.add(GAME_WIDTH / 2 - 75, 368, 140, 58, 'Settings', () => this.openSettings());
+    this.buttons.add(GAME_WIDTH / 2 + 75, 368, 140, 58, 'Credits', () => this.openCredits());
+
+    this.add.text(GAME_WIDTH - 12, GAME_HEIGHT - 8, 'v1.0', uiFont(14, '#c8b6e8', false)).setOrigin(1, 1).setDepth(5);
+  }
+
+  openCredits() {
+    this.buttons.enabled = false;
+    this.scene.launch('CreditsScene', { onClose: () => (this.buttons.enabled = true) });
   }
 
   openSettings() {

@@ -127,7 +127,7 @@ class RunScene extends Phaser.Scene {
       .text(
         GAME_WIDTH - 130,
         12,
-        `${LEVELS[this.levelIndex].name}: ${LEVELS[this.levelIndex].subtitle}\nSeed ${this.level.rules.seed}   ·   Try ${this.tries}`,
+        `${LEVELS[this.levelIndex].name}: ${LEVELS[this.levelIndex].subtitle}\n${this.testingSeed() ? `Seed ${this.level.rules.seed}   ·   ` : ''}Try ${this.tries}`,
         Object.assign({ align: 'right', lineSpacing: 4 }, small)
       )
       .setOrigin(1, 0)
@@ -188,6 +188,11 @@ class RunScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setShadow(0, 0, COLORS.neonPink, 10, true, true)
       .setVisible(this.tries === 1 && this.lastCheckpoint < 0);
+  }
+
+  // The seed is only shown when testing a different seed (with ?seed= in the address).
+  testingSeed() {
+    return new URLSearchParams(window.location.search).has('seed');
   }
 
   // The controls hint matches the controls chosen in Settings.

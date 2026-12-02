@@ -29,6 +29,7 @@ const config = {
     LevelCompleteScene,
     SettingsScene,
     PauseScene,
+    CreditsScene,
     MusicScene,
   ], // the first one listed starts first
 };
