@@ -516,3 +516,43 @@ list in Topic 5, beginning with wall-jumps.
 - **It's a little boring so far.** The plan is to fix that with the version 2 add-ons
   from the "Saved for later" list, starting with wall-jumps.
 - Two ideas were removed from the list: answer paths, and the swooping drone.
+
+---
+
+## Version 2, add-on 1: Wall-jumps
+
+**Decisions** ✅
+
+- **The move:** pressing **jump while touching a tall wall** kicks the runner up it. There's no
+  new button: it's a smart move, like vaulting (as planned in Topic 3).
+- **Up to two kicks per wall:** most walls need one kick. The tallest need a second press while
+  still on the wall. Landing on the ground resets the kicks.
+- **Two kinds of tall wall:**
+  - **Tall buildings:** sometimes the next rooftop is much higher than a normal jump can reach.
+    Jump across the (short) gap, hit its wall, and kick up onto the roof.
+  - **Tall rooftop walls:** a tall wall stands on a rooftop. Kick up it and drop down on the
+    other side, back on the same roof. You can also press jump while standing at its foot.
+- **Sliding down:** touching a wall without kicking makes the runner slide slowly down it,
+  which gives time to press jump.
+- **Missing:** if you don't kick in time, you **lose a heart** (or your shield), then the runner
+  **scrambles up automatically** and carries on. With no hearts left, you're down as usual.
+- **Levels 2 and 3 only.** Level 1 stays as it is, for learning the basics. Level 3 has more
+  wall-jumps than level 2, and taller walls that need two kicks.
+- **Teaching:** the first tall wall in a run shows a tip: "Jump when you touch the wall!"
+- *Why:* it adds a new, skilful move without new controls, and fits the rooftop city.
+  Losing a heart and being helped up keeps it fair for 8–10 year olds.
+
+**Build steps**
+
+1. **The wall-jump move and tall rooftop walls.** Touching a wall: slide down slowly, and
+   press jump to kick (up to twice). Missing costs a heart and helps you over. Tall rooftop
+   walls appear in levels 2 and 3.
+   *Test:* one and two kicks both work, with a finger and with the keyboard, and missing
+   costs exactly one heart.
+2. **Tall buildings.** The level generator sometimes makes the next roof much higher, with
+   a short gap in front, in levels 2 and 3. Rules: every tall building can always be climbed
+   with at most two kicks, from anywhere you could hit its wall.
+   *Test:* every tall building can be climbed, and missing helps you up.
+3. **Teaching and polish.** The "Jump when you touch the wall!" tip, dust where the runner
+   kicks, a kick sound (made with jsfxr), and robot-player checks of levels 2 and 3.
+   *Test:* a kid can work out wall-jumps from the tip alone.

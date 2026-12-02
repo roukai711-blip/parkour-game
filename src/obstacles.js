@@ -13,6 +13,8 @@ class Obstacles {
   constructor(scene, level) {
     this.scene = scene;
     this.dangerZones = scene.physics.add.staticGroup();
+    // Tall walls are solid: you can't run through them, you have to wall-jump up them.
+    this.solids = scene.physics.add.staticGroup();
     this.spawner = new Spawner(
       level.things.filter((t) => !t.enemy), // enemies are handled in enemies.js
       (thing) => this.make(thing),
@@ -75,6 +77,22 @@ class Obstacles {
       parts.push(text);
     }
 
+    if (thing.type === 'tallWall') {
+      // A tall concrete wall with yellow arrows pointing up ("climb me!") and a glowing top.
+      const h = thing.height;
+      draw.fillStyle(0x34405e, 1).fillRect(x, top - h, w, h);
+      draw.fillStyle(0x2a3350, 1).fillRect(x + w - 8, top - h, 8, h); // shading on one side
+      draw.fillStyle(COLORS.roofEdge, 0.9);
+      for (let y = top - 20; y > top - h + 18; y -= 34) draw.fillTriangle(x + w / 2, y - 12, x + w / 2 + 9, y, x + w / 2 - 9, y);
+      draw.fillStyle(0x4ff3ff, 0.3).fillRect(x - 3, top - h - 5, w + 6, 8);
+      draw.fillStyle(0x4ff3ff, 1).fillRect(x - 2, top - h - 3, w + 4, 4);
+      const solid = this.scene.add.rectangle(x, top - h, w, h).setOrigin(0, 0);
+      solid.thing = thing;
+      this.solids.add(solid);
+      parts.push(solid);
+      return parts;
+    }
+
     // The invisible danger zone.
     let zone;
     if (thing.move === 'vault') {
@@ -102,6 +120,12 @@ class Obstacles {
   // Is something hanging overhead between left and right? (Then you can't stand up.)
   ceilingAbove(left, right) {
     return this.spawner.live.some(({ item }) => item.move === 'slide' && item.x < right && item.x + item.width > left);
+  }
+
+  // The tall rooftop wall the runner's front is pressed against, if any.
+  tallWallAt(front) {
+    const found = this.spawner.live.find(({ item }) => item.type === 'tallWall' && Math.abs(item.x - front) < 8);
+    return found ? found.item : null;
   }
 
   update(cameraLeft) {

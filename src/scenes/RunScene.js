@@ -66,6 +66,10 @@ class RunScene extends Phaser.Scene {
       (box, zone) => this.state === 'running' && !zone.thing.vaulted && !this.runner.isSafe()
     );
     this.enemies = new Enemies(this, this.level);
+    // Tall rooftop walls are solid: the runner bumps into them (and can wall-jump up them).
+    this.physics.add.collider(this.runner.box, this.obstacles.solids);
+    this.runner.canWallJump = !!this.level.rules.wallJumps;
+    this.runner.onMissWall = () => this.missedWall();
 
     // Answer the runner's questions about the world around it.
     this.runner.findVaultTarget = (front) => this.obstacles.vaultTarget(front);
@@ -74,6 +78,7 @@ class RunScene extends Phaser.Scene {
 
     this.hearts = TUNING.hearts;
     this.reviveUsed = false; // one revive per section
+    this.helpTarget = null; // a tall wall to help the runner over after a revive
     this.roofIndex = 0; // which building the runner last stood on
 
     this.createHud();
@@ -477,6 +482,7 @@ class RunScene extends Phaser.Scene {
       sign: 'Slide under signs',
       robot: 'Jump over robots',
       drone: 'Slide under drones',
+      tallWall: 'Jump when you touch the wall!',
     };
     const tip = tips[thing.type];
 
@@ -570,6 +576,10 @@ class RunScene extends Phaser.Scene {
 
     const runner = this.runner;
     runner.body.setAllowGravity(true);
+    if (this.helpTarget) {
+      // Went down at a tall wall: get back up on the far side of it.
+      this.helpOver(this.helpTarget);
+    }
     // Fell, or went down over a gap? Land safely on the far side of the gap.
     // (The start of every rooftop is kept clear of obstacles.)
     const fellOff = runner.feetY > this.roofUnderTop(runner.x) + 2;
@@ -582,6 +592,25 @@ class RunScene extends Phaser.Scene {
     runner.regainControl();
     this.state = 'running'; // currentSpeed is 0: checkStops() speeds us back up
     this.floatingTip("You're back up!", COLORS.neonCyan);
+  }
+
+  // Stayed at a tall wall without kicking (or ran out of kicks): lose a heart,
+  // then scramble up and over it. (Pressing against an ordinary building's side
+  // isn't a miss: if you don't kick, you just slide down into the gap.)
+  missedWall() {
+    if (this.state !== 'running') return;
+    const wall = this.obstacles.tallWallAt(this.runner.front);
+    if (!wall) return;
+    this.helpTarget = wall;
+    this.hitSomething(wall); // costs a heart, or pops the shield (or you're down)
+    if (this.state === 'running') this.helpOver(wall);
+  }
+
+  // Put the runner on the far side of a tall wall, as if it scrambled over.
+  helpOver(wall) {
+    this.helpTarget = null;
+    this.runner.respawnAt(wall.x + wall.width + 30, wall.top);
+    this.runner.puffOfDust(6);
   }
 
   // The height of the roof under x (or below the screen, over a gap).

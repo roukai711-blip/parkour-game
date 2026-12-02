@@ -64,12 +64,21 @@ const DEFAULT_RULES = {
   firstThingAt: 1000, // keep the start of the level clear, to get going
   // How often each kind of obstacle or enemy is picked (bigger = more often).
   thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 2, drone: 2 },
+
+  // Wall-jumps (version 2). Off unless a level turns them on.
+  wallJumps: false,
+  // Heights are kept clearly apart, so it's obvious whether a wall needs one kick or two:
+  // a normal jump reaches about 144, one kick about 200.
+  tallWallHeights: [160, 185], // one-kick walls: too high to jump over, easy with one kick
+  twoKickHeights: [215, 250], // two-kick walls: clearly need a second kick
+  twoKickChance: 0, // how often a tall wall is a two-kick wall
 };
 
 // The kinds of obstacle and enemy, and how to get past each one.
 //   move 'vault': jump when you're near it, and the runner vaults over automatically.
 //   move 'slide': slide under it (it hangs or flies overhead).
 //   move 'jump':  jump over it.
+//   move 'walljump': a tall wall; press jump while touching it to kick up it (up to twice).
 // Enemies move towards you at `speed`. For enemies, x is the place where you MEET
 // them, not where they start, so the spacing rules still work even though they move.
 const THING_TYPES = {
@@ -79,6 +88,7 @@ const THING_TYPES = {
   sign: { move: 'slide', minWidth: 110, maxWidth: 170 },
   robot: { move: 'jump', minWidth: 30, maxWidth: 30, height: 42, enemy: true, speed: 60 },
   drone: { move: 'slide', minWidth: 44, maxWidth: 44, height: 22, enemy: true, speed: 80 },
+  tallWall: { move: 'walljump', minWidth: 32, maxWidth: 32, solid: true }, // height from the level's rules
 };
 
 // How high above the roof the bottom of an overhead obstacle hangs.
@@ -241,7 +251,13 @@ function placeThings(level, random) {
       const width = random.between(kind.minWidth, kind.maxWidth);
       if (x + width > limit) break;
       if (random.chance(rules.thingChance)) {
-        const thing = { type, move: kind.move, x, width, height: kind.height || 0, top: b.top, building: i };
+        let height = kind.height || 0;
+        if (type === 'tallWall') {
+          const range = random.chance(rules.twoKickChance) ? rules.twoKickHeights : rules.tallWallHeights;
+          height = random.between(range[0], range[1]);
+        }
+        const thing = { type, move: kind.move, x, width, height, top: b.top, building: i };
+        if (kind.solid) thing.solid = true;
         if (kind.enemy) {
           thing.enemy = true;
           thing.speed = kind.speed;
