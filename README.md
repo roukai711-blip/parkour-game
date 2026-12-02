@@ -24,6 +24,7 @@ Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 - **Data chips:** levels 2 and 3 each hide 7 glowing chips in tricky spots on the rooftops (high above a gap, just above a low wall, under a pipe, on top of a tall wall), and 3 more in a secret room. Level 1 has 3. Each chip counts once, ever.
 - **Runner style:** chips unlock new runner colours (at 2, 4, 7, 10, 13, 17 and 21 chips). Choose one with **Style** on the title screen.
 - **Slide under** pipes (on stands), neon signs (on archways) and, in levels 2 and 3, red laser fences.
+- **Electric puddles** (levels 2 and 3): glowing, crackling patches on the roof. Jump over them, or lose a heart.
 - **Secret rooms:** levels 2 and 3 each have a glowing hatch in one rooftop. Slide into it, break in, and run through a secret room with 3 more chips (jump at the arrows, and jump on the bounce pad for a super jump). Or just run past.
 - **3 hearts:** hitting something costs one. Falling or losing all your hearts means you're down.
 - **Revive:** once per section, answer a question to get back up. Otherwise you go back to the last checkpoint.
@@ -55,6 +56,7 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | More / fewer chips, or closer together | `chipsOnRoute`, `chipSpacing` | `src/levelgen.js` |
 | The tutorial: which obstacles come first, and the room after each | `thingOrder`, `introSpacingTime` | `src/levels.js`, `src/levelgen.js` |
 | The tutorial's slow motion: how slow, and where each prompt starts and stops | `LESSON_SLOW`, `LESSON_REACH` | `src/lessons.js` |
+| How many electric puddles, how wide, how far apart | `puddles` (in `src/levels.js`), `puddleWidth`, `puddleSpacing` | `src/levelgen.js` |
 | Runner colours, or how many chips unlock them | `RUNNER_STYLES` | `src/styles.js` |
 | Where the secret hatch can go | `hatchFrom`, `hatchClearBefore`, `hatchClearAfter` | `src/levelgen.js` |
 | The secret room's size, speed and bounce pad | `ROOM` | `src/scenes/SecretRoomScene.js` |

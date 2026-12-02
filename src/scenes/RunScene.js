@@ -69,6 +69,9 @@ class RunScene extends Phaser.Scene {
       (box, zone) => this.state === 'running' && !zone.thing.vaulted && !this.runner.isSafe()
     );
     this.enemies = new Enemies(this, this.level);
+    // Electric puddles (levels 2 and 3): touching one is a hit, like an obstacle.
+    this.puddles = new Puddles(this, this.level, this.obstacles.dangerZones);
+    this.puddleTipShown = false;
     // Data chips: the ones already collected this run don't come back after a restart.
     this.chips = new Chips(this, this.level, this.stats.chips, (chip) => this.collectChip(chip));
     // The secret hatch (closed for good once you've been in, this run).
@@ -125,6 +128,7 @@ class RunScene extends Phaser.Scene {
     const left = this.cameras.main.scrollX;
     this.city.update(left);
     this.obstacles.update(left);
+    this.puddles.update(left);
     if (this.state === 'running' || this.state === 'braking') this.chips.update(left, this.runner.body);
     const touching = this.enemies.update(left, this.time.now, this.runner.body);
     if (touching && this.state === 'running' && !this.runner.isSafe()) this.hitSomething(touching);
@@ -426,6 +430,7 @@ class RunScene extends Phaser.Scene {
 
     if (this.state !== 'fallen') {
       this.wallJumpTip();
+      this.puddleTip();
       this.rememberRoof();
       this.moveCamera();
       this.updateHud();
@@ -454,6 +459,16 @@ class RunScene extends Phaser.Scene {
     if (speed === this.gameSpeed) return;
     this.gameSpeed = speed;
     this.physics.world._frameTime = speed / this.physics.world.fps;
+  }
+
+  // The first electric puddle in level 2 gets a tip.
+  puddleTip() {
+    if (this.puddleTipShown || this.levelIndex !== 1 || this.state !== 'running') return;
+    const first = this.level.puddles.find((p) => p.x > this.runner.front);
+    if (first && first.x - this.runner.front < 450) {
+      this.puddleTipShown = true;
+      this.floatingTip('⚡ Electric puddle! Jump over it!', COLORS.neonCyan);
+    }
   }
 
   // Keep track of which building the runner is standing on (for reviving after a fall).
@@ -632,6 +647,7 @@ class RunScene extends Phaser.Scene {
       robot: 'Jump over robots',
       drone: 'Slide under drones',
       tallWall: 'Jump when you touch the wall!',
+      puddle: 'Jump over electric puddles',
     };
     const tip = isLaser(thing, this.level.rules) ? 'Slide under lasers' : tips[thing.type];
 
