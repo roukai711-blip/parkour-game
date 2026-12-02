@@ -318,6 +318,7 @@ class Runner {
       const progress = Phaser.Math.Clamp((time - this.vaultStartedAt) / 1000 / vaultTime, 0, 0.999);
       return F.flip[Math.floor(progress * F.flip.length)];
     }
+    if (this.hacking) return F.duckStart; // kneeling at the lock
     if (this.isSliding()) return time - this.slideStartedAt < 70 ? F.duckStart : F.slide;
     if (!onGround) return this.body.velocity.y < 0 ? F.rise : F.fall;
     // Running: step through the cycle as the runner moves, so the legs match the speed.

@@ -33,9 +33,10 @@ const DEFAULT_RULES = {
 
   // A level is made of sections of running, each ending at a "stop":
   //   'checkpoint': a calm rooftop with a question (and a place to restart from)
+  //   'breakin': a locked security gate with a puzzle to open it (also a place to restart from)
   //   'end': the end of the level
   sectionLength: 18000, // pixels of running per section (300 px/s for 1 minute)
-  stops: ['checkpoint', 'checkpoint', 'checkpoint', 'end'],
+  stops: ['checkpoint', 'breakin', 'checkpoint', 'end'],
   stopWidth: 1100, // stop rooftops are wide and flat, with no obstacles
   stopMarkerAt: 420, // where on the stop rooftop the runner stops
 

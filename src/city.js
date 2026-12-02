@@ -8,6 +8,7 @@ class City {
     this.level = level;
     this.isStopReached = isStopReached;
     this.beacons = {}; // the checkpoint lights near the screen, by stop number
+    this.gates = {}; // the break-in gates near the screen, by stop number
     this.makeTextures();
     this.drawDepths();
 
@@ -82,6 +83,7 @@ class City {
   // A checkpoint: a pole with a light on top (cyan, turning green when reached)
   // and a glowing sign. The end of the level gets an "END" sign for now.
   makeStopMarker(stop) {
+    if (stop.type === 'breakin') return this.makeGate(stop);
     const scene = this.scene;
     const x = stop.x + 50;
     const top = stop.top;
@@ -102,6 +104,46 @@ class City {
     light.once('destroy', () => delete this.beacons[stop.index]);
     if (this.isStopReached(stop.index)) this.colourBeacon(beacon);
     return parts;
+  }
+
+  // A break-in: a tall metal wall with a locked door at the bottom, and a lock
+  // panel with a red light. When unlocked, the light turns green and the door slides up.
+  makeGate(stop) {
+    const scene = this.scene;
+    const x = stop.x + 46; // the middle of the wall
+    const top = stop.top;
+    const g = scene.add.graphics().setDepth(DEPTH.props);
+    g.fillStyle(0x2b3350, 1).fillRect(x - 17, top - 240, 34, 240); // the wall
+    g.fillStyle(0x3b4566, 1).fillRect(x - 17, top - 240, 34, 8);
+    g.lineStyle(2, 0x4ff3ff, 0.6).strokeRect(x - 17, top - 240, 34, 240);
+    // The door, in the doorway at the bottom of the wall.
+    const door = scene.add.graphics().setDepth(DEPTH.props);
+    door.fillStyle(0x1a1f2e, 1).fillRect(x - 15, top - 92, 30, 92);
+    door.fillStyle(COLORS.pipeStripe, 1);
+    for (let y = top - 86; y < top - 6; y += 16) door.fillRect(x - 15, y, 30, 7);
+    // The lock panel on the front of the wall, where the runner works.
+    const panel = scene.add.rectangle(x - 22, top - 52, 10, 22, 0x10131f).setStrokeStyle(2, 0x9aa6c4).setDepth(DEPTH.props);
+    const light = scene.add.circle(x - 22, top - 58, 4, 0xff3b5c).setDepth(DEPTH.props);
+    const sign = scene.add
+      .text(x, top - 268, 'LOCKED', { fontFamily: 'Arial, sans-serif', fontSize: '20px', fontStyle: 'bold', color: '#ff4f6b' })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.props)
+      .setShadow(0, 0, '#ff4f6b', 8, true, true);
+    const gate = { door, light, sign, lockX: x - 22, lockY: top - 52 };
+    this.gates[stop.index] = gate;
+    light.once('destroy', () => delete this.gates[stop.index]);
+    if (this.isStopReached(stop.index)) this.openGate(stop.index, true);
+    return [g, door, panel, light, sign];
+  }
+
+  // Unlock a gate: green light, and the door slides up into the wall.
+  openGate(index, instantly) {
+    const gate = this.gates[index];
+    if (!gate) return;
+    gate.light.setFillStyle(0x4fff8a);
+    gate.sign.setText('OPEN').setColor('#4fff8a').setShadow(0, 0, '#4fff8a', 8, true, true);
+    if (instantly) gate.door.y = -90;
+    else this.scene.tweens.add({ targets: gate.door, y: -90, duration: 600, ease: 'Quad.easeIn' });
   }
 
   // Turn a checkpoint's light green when you reach it.
