@@ -77,6 +77,7 @@ const DEFAULT_RULES = {
   tallBuildingRise: [160, 240], // how much higher (a normal jump reaches 144; two kicks are plenty)
   tallBuildingGap: [60, 100], // a short gap in front, so you hit the wall high up
   tallBuildingHighest: 200, // never higher than this on the screen (the next roofs come back down)
+  tallBuildingFrom: 3000, // no wall-jumps (tall buildings or walls) in the first stretch of a level
 };
 
 // The kinds of obstacle and enemy, and how to get past each one.
@@ -192,7 +193,8 @@ function generateLevel(rulesIn, physicsIn) {
     // with a short gap in front. You jump across, hit its wall, and kick up it.
     // Rules: there must be room for it on the screen, and it's never a stop.
     const maxRise = Math.min(rules.tallBuildingRise[1], from.top - rules.tallBuildingHighest);
-    if (rules.wallJumps && !isStop && !from.tall && maxRise >= rules.tallBuildingRise[0] && random.chance(rules.tallBuildingChance)) {
+    const tallAllowed = rules.wallJumps && !isStop && !from.tall && edge >= rules.tallBuildingFrom;
+    if (tallAllowed && maxRise >= rules.tallBuildingRise[0] && random.chance(rules.tallBuildingChance)) {
       const rise = random.between(rules.tallBuildingRise[0], maxRise);
       const tallGap = random.between(rules.tallBuildingGap[0], rules.tallBuildingGap[1]);
       // "When to jump" for a tall building: any time near the edge works, because
@@ -280,7 +282,9 @@ function placeThings(level, random) {
     }
     const limit = b.x + b.width - rules.edgeClearTime * speed;
     while (true) {
-      const type = pickType();
+      let type = pickType();
+      // No wall-jumps in the first stretch of a level, while you're getting going.
+      while (type === 'tallWall' && x < rules.tallBuildingFrom) type = pickType();
       const kind = THING_TYPES[type];
       const width = random.between(kind.minWidth, kind.maxWidth);
       if (x + width > limit) break;

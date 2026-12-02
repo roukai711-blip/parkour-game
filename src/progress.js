@@ -38,6 +38,19 @@ function completeLevel(levelIndex, seconds) {
   return newBest;
 }
 
+// Wall-jumps: the teaching tip shows until you've kicked up a few walls.
+const WALL_KICKS_TO_LEARN = 3;
+
+function countWallKick() {
+  const progress = loadProgress();
+  progress.wallKicks = (progress.wallKicks || 0) + 1;
+  saveProgress(progress);
+}
+
+function wallJumpsLearned() {
+  return (loadProgress().wallKicks || 0) >= WALL_KICKS_TO_LEARN;
+}
+
 // 75 seconds -> "1:15"
 function formatTime(seconds) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
