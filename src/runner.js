@@ -139,6 +139,7 @@ class Runner {
     // Stretch the picture tall and thin for a moment: it makes the jump feel springy.
     this.squash(0.92, 1.08, 140);
     this.puffOfDust(4);
+    playSound(this.scene, 'jump', 0.6);
   }
 
   // A quick, low hop over a low wall. The wall can't hurt you while you vault it.
@@ -150,6 +151,7 @@ class Runner {
     this.jumpCount++;
     this.vaultCount++;
     this.vaultStartedAt = this.scene.time.now;
+    playSound(this.scene, 'vault', 0.6);
     this.squash(1.1, 0.9, 120);
     this.puffOfDust(4);
   }
@@ -167,6 +169,7 @@ class Runner {
       this.body.setSize(TUNING.playerWidth, TUNING.slideHeight, false);
       this.body.setOffset(0, TUNING.playerHeight - TUNING.slideHeight);
       this.slideStartedAt = this.scene.time.now;
+      playSound(this.scene, 'slide', 0.5);
       this.squash(1.1, 0.9, 120);
       this.puffOfDust(5);
     }
@@ -187,6 +190,7 @@ class Runner {
       return;
     }
     // Squash the picture short and wide, like landing on soft knees.
+    playSound(this.scene, 'land', 0.5);
     this.squash(1.1, 0.9, 120);
     this.puffOfDust(6);
   }
@@ -214,6 +218,7 @@ class Runner {
     this.hasShield = on;
     this.bubble.setVisible(on);
     if (on) {
+      playSound(this.scene, 'shieldOn', 0.6);
       this.bubble.setScale(0.2);
       this.scene.tweens.add({ targets: this.bubble, scale: 1, duration: 300, ease: 'Back.easeOut' });
     }
@@ -222,6 +227,7 @@ class Runner {
   // The shield bursts into little sparks.
   popShield() {
     this.setShield(false);
+    playSound(this.scene, 'shieldPop', 0.7);
     const scene = this.scene;
     for (let i = 0; i < 12; i++) {
       const angle = (i / 12) * Math.PI * 2;

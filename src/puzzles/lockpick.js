@@ -87,8 +87,11 @@ class LockpickPuzzle {
 
   turnBy(degrees) {
     if (this.solved) return;
+    const before = this.angle;
     this.angle = Phaser.Math.Clamp(this.angle + degrees, PICK.min, PICK.max);
     if (Math.abs(degrees) > 0.05) this.lastMoved = this.scene.time.now;
+    // A little tick every few degrees, like the pins clicking inside the lock.
+    if (Math.floor(before / 4) !== Math.floor(this.angle / 4)) playSound(this.scene, 'tick', 0.35);
   }
 
   // 0 when far from the sweet spot, up to 1 right on it.

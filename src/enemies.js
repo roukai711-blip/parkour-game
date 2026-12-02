@@ -31,6 +31,7 @@ class Enemies {
 
   make(enemy) {
     const isRobot = enemy.type === 'robot';
+    playSound(this.scene, enemy.type, 0.5); // a whirr or a buzz as it appears
     const picture = this.scene.add
       .sprite(0, 0, enemy.type, 0)
       .setOrigin(0.5, 1)

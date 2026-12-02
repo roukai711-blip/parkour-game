@@ -17,6 +17,9 @@ class BootScene extends Phaser.Scene {
     this.load.spritesheet('runner', 'assets/sprites/runner.png', { frameWidth: 80, frameHeight: 80 });
     this.load.spritesheet('robot', 'assets/sprites/robot.png', { frameWidth: 44, frameHeight: 62 });
     this.load.spritesheet('drone', 'assets/sprites/drone.png', { frameWidth: 55, frameHeight: 52 });
+
+    // Sound effects (small, so they load quickly). The music loads later, in the background.
+    SOUND_EFFECTS.forEach((key) => this.load.audio(key, `assets/sounds/${key}.wav`));
   }
 
   create() {
@@ -25,6 +28,7 @@ class BootScene extends Phaser.Scene {
       this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     });
     applySoundSettings(this.game); // the saved volume and mute
+    this.scene.launch('MusicScene'); // keeps running in the background, playing the music
     this.scene.start('TitleScene');
   }
 }

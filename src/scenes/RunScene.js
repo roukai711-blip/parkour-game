@@ -87,6 +87,7 @@ class RunScene extends Phaser.Scene {
       slide: () => this.runner.requestSlide(),
     });
 
+    setMusicMood(this, 'run');
     this.moveCamera();
     this.updateWorld();
     if (checkpoint) this.floatingTip('Back to the checkpoint. Go!', COLORS.neonCyan);
@@ -235,7 +236,11 @@ class RunScene extends Phaser.Scene {
   pause() {
     if (this.state !== 'running' && this.state !== 'braking') return;
     const pausedAt = Date.now();
-    this.events.once('resume', () => (this.stats.startTime += Date.now() - pausedAt)); // paused time doesn't count
+    this.events.once('resume', () => {
+      this.stats.startTime += Date.now() - pausedAt; // paused time doesn't count
+      setMusicMood(this, 'run');
+    });
+    setMusicMood(this, 'calm');
     this.scene.launch('PauseScene');
     this.scene.pause();
   }
@@ -353,6 +358,7 @@ class RunScene extends Phaser.Scene {
   // A locked gate: kneel at the lock and solve a puzzle to open it.
   startBreakIn(stop) {
     this.state = 'puzzle';
+    setMusicMood(this, 'calm');
     this.runner.hacking = true;
     // Little sparks fly from the lock while the runner works on it.
     const gate = this.city.gates[stop.index];
@@ -382,6 +388,8 @@ class RunScene extends Phaser.Scene {
     this.hackSparks.remove();
     this.runner.hacking = false;
     this.city.openGate(stop.index);
+    playSound(this, 'unlock', 0.7);
+    setMusicMood(this, 'run');
     // The break-in also saves your place, like a checkpoint.
     this.lastCheckpoint = stop.index;
     this.reviveUsed = false;
@@ -395,6 +403,7 @@ class RunScene extends Phaser.Scene {
   }
 
   askQuestion() {
+    setMusicMood(this, 'calm');
     this.scene.launch('QuestionScene', {
       mode: 'checkpoint',
       bank: this.registry.get('questionBank'),
@@ -411,7 +420,9 @@ class RunScene extends Phaser.Scene {
 
   afterQuestion(result) {
     this.countAnswer(result);
+    setMusicMood(this, 'run');
     if (result.reward === 'heart') {
+      playSound(this, 'reward', 0.7);
       this.hearts = Math.min(TUNING.hearts, this.hearts + 1);
       this.updateHearts();
       this.tweens.add({ targets: this.heartIcons[this.hearts - 1], scale: 1.6, duration: 150, yoyo: true });
@@ -470,6 +481,7 @@ class RunScene extends Phaser.Scene {
       return;
     }
 
+    playSound(this, 'hit', 0.7);
     this.hearts--;
     this.updateHearts();
     this.tweens.add({ targets: this.heartIcons[this.hearts], scale: 1.6, duration: 120, yoyo: true });
@@ -526,6 +538,7 @@ class RunScene extends Phaser.Scene {
   }
 
   askRevive() {
+    setMusicMood(this, 'calm');
     this.downMessages.forEach((text) => text.setVisible(false));
     this.scene.launch('QuestionScene', {
       mode: 'revive',
@@ -542,6 +555,7 @@ class RunScene extends Phaser.Scene {
 
   // Right answer: back up with full hearts, right where you went down.
   revive() {
+    setMusicMood(this, 'run');
     this.reviveUsed = true;
     this.updateReviveText();
     this.downMessages.forEach((text) => text.destroy());
@@ -582,6 +596,8 @@ class RunScene extends Phaser.Scene {
   // Reached the safehouse: walk inside, then show the "Level complete!" screen.
   finish() {
     this.state = 'finished';
+    playSound(this, 'complete', 0.7);
+    setMusicMood(this, 'calm');
     this.runner.body.setVelocity(0, 0);
     this.runner.body.setAllowGravity(false);
     this.runner.bubble.setVisible(false);

@@ -7,6 +7,7 @@ class LevelSelectScene extends Phaser.Scene {
   }
 
   create() {
+    setMusicMood(this, 'calm');
     // Show off the first level's sky and skyline behind the menu.
     drawNightSky(this, LEVELS[0].sky);
     // (Kept at the back, so the menu is drawn on top of it.)

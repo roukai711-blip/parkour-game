@@ -47,7 +47,15 @@ function snapshot(id) {
   fs.mkdirSync(dest, { recursive: true });
 
   copy(path.join(ROOT, 'src'), path.join(dest, 'src'));
+  // Copy the assets, except the music: it's big (5 MB) and never changes, so every
+  // copy shares the one in assets/music/ (like the Phaser file in lib/).
   copy(path.join(ROOT, 'assets'), path.join(dest, 'assets'));
+  fs.rmSync(path.join(dest, 'assets', 'music'), { recursive: true, force: true });
+  const audioFile = path.join(dest, 'src', 'audio.js');
+  if (fs.existsSync(audioFile)) {
+    const audio = fs.readFileSync(audioFile, 'utf8').replace('`assets/music/', '`../../assets/music/');
+    fs.writeFileSync(audioFile, audio);
+  }
 
   // The page itself: point it at the shared Phaser file and icons, and leave out
   // the "install as an app" settings (only the main game should install).

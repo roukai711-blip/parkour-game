@@ -98,6 +98,7 @@ class MemoryPuzzle {
 
   flip(card) {
     if (this.busy || card.faceUp || card.matched || this.solved) return;
+    playSound(this.scene, 'flip', 0.6);
     this.turn(card, true);
     this.open.push(card);
     if (this.open.length < 2) return;
@@ -107,6 +108,7 @@ class MemoryPuzzle {
     if (a.symbol === b.symbol) {
       // A pair! They stay face up and glow.
       a.matched = b.matched = true;
+      playSound(this.scene, 'match', 0.6);
       // Give the pair a little bounce (once each card has finished turning over).
       [a, b].forEach((c) => {
         if (!c.flipping) this.bounce(c);
