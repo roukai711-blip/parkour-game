@@ -27,6 +27,7 @@ class BootScene extends Phaser.Scene {
     ['runner', 'robot', 'drone'].forEach((key) => {
       this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     });
+    makeRunnerStyleTextures(this); // recoloured runners, unlocked by data chips
     applySoundSettings(this.game); // the saved volume and mute
     this.scene.launch('MusicScene'); // keeps running in the background, playing the music
     this.scene.start('TitleScene');

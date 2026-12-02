@@ -32,7 +32,7 @@ class Runner {
     // we can squash and stretch it for fun without changing the real body size.
     // (The bottom-middle of each frame is where the feet are.)
     this.picture = scene.add
-      .sprite(x, feetY, 'runner', RUNNER_FRAMES.run[0])
+      .sprite(x, feetY, currentRunnerTexture(), RUNNER_FRAMES.run[0]) // in the chosen colour style
       .setOrigin(0.5, 1)
       .setScale(RUNNER_SCALE)
       .setDepth(DEPTH.runner);

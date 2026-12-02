@@ -302,11 +302,15 @@ class RunScene extends Phaser.Scene {
   // Touched a chip: count it for this run, and remember it forever (each chip counts once).
   collectChip(chip) {
     this.stats.chips.push(chip.id);
+    const before = totalChipsFound();
     const firstTime = rememberChip(this.levelIndex, this.level.rules.seed, chip.id);
     this.updateChipText();
     this.tweens.add({ targets: this.chipIcon, scale: 1, duration: 120, yoyo: true });
     playSound(this, 'chip', 0.8);
     if (firstTime && totalChipsFound() === 1) this.floatingTip('You found a data chip!', '#ff9be9');
+    // Enough chips for a new runner colour?
+    const unlocked = firstTime && RUNNER_STYLES.find((s) => s.chips > before && s.chips <= before + 1);
+    if (unlocked) this.floatingTip(`New colour unlocked: ${unlocked.name}! Choose it in Style.`, '#ff9be9');
   }
 
   updateReviveText() {

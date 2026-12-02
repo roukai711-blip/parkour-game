@@ -2,9 +2,10 @@
 //   controls: 'swipe' (the default) or 'buttons' (two on-screen buttons on the right)
 //   muted: sound on or off
 //   volume: from 0 to 1
+//   runnerStyle: the runner's colours (see src/styles.js), unlocked by data chips
 
 const SETTINGS_KEY = 'neonRooftops.settings';
-const DEFAULT_SETTINGS = { controls: 'swipe', muted: false, volume: 0.8 };
+const DEFAULT_SETTINGS = { controls: 'swipe', muted: false, volume: 0.8, runnerStyle: 'classic' };
 
 function loadSettings() {
   try {

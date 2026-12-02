@@ -598,7 +598,8 @@ list in Topic 5, beginning with wall-jumps.
    "Level complete!" and level select screens).
    *Test:* every chip can be reached, and each chip only counts once.
 2. **Runner colours.** A Style menu on the title screen with colour styles, unlocked by
-   total chips found.
+   total chips found. Eight styles: Classic (free), then Bubblegum 3, Lime 6, Ice 10, Sunset 14,
+   Toxic 18, Shadow 22 and Neon Gold 28 chips. The last two need some secret-room chips.
    *Test:* styles unlock at the right totals, and the chosen style shows in the game and is
    remembered.
 3. **Secret rooms.** A glowing hatch in each level: slide into it, solve a puzzle, run through a
