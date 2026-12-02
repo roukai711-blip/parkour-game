@@ -26,7 +26,7 @@ Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 - **Secret rooms:** levels 2 and 3 each have a glowing hatch in one rooftop. Slide into it, break in, and run through a secret room with 3 more chips (jump at the arrows, and jump on the bounce pad for a super jump). Or just run past.
 - **3 hearts:** hitting something costs one. Falling or losing all your hearts means you're down.
 - **Revive:** once per section, answer a question to get back up. Otherwise you go back to the last checkpoint.
-- **Level 1 is the tutorial:** run → checkpoint → run → break-in → run → safehouse (about 1½ minutes). The moves come one at a time: jump a gap, slide under a pipe, vault a wall, jump a robot, slide under a drone.
+- **Level 1 is the tutorial:** run → checkpoint → run → break-in → run → safehouse (about 1½ minutes). The moves come one at a time: jump a gap, slide under a pipe, vault a wall, jump a robot, slide under a drone. The first of each comes with a slow-motion prompt ("Swipe up to jump!", or "Tap ▲ to jump!" with the on-screen buttons). The game waits at the last safe moment until you do it.
 - **Levels 2 and 3:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 3 minutes).
 - **3 levels:** Learn the moves, Midnight and Almost dawn. Finishing one unlocks the next, and progress is saved in the browser.
 
@@ -53,6 +53,7 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | Wall-jumps start too early in a level | `tallBuildingFrom` (pixels from the start) | `src/levelgen.js` |
 | More / fewer chips, or closer together | `chipsOnRoute`, `chipSpacing` | `src/levelgen.js` |
 | The tutorial: which obstacles come first, and the room after each | `thingOrder`, `introSpacingTime` | `src/levels.js`, `src/levelgen.js` |
+| The tutorial's slow motion: how slow, and where each prompt starts and stops | `LESSON_SLOW`, `LESSON_REACH` | `src/lessons.js` |
 | Runner colours, or how many chips unlock them | `RUNNER_STYLES` | `src/styles.js` |
 | Where the secret hatch can go | `hatchFrom`, `hatchClearBefore`, `hatchClearAfter` | `src/levelgen.js` |
 | The secret room's size, speed and bounce pad | `ROOM` | `src/scenes/SecretRoomScene.js` |
