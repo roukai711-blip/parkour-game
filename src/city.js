@@ -84,6 +84,7 @@ class City {
   // and a glowing sign. The end of the level gets an "END" sign for now.
   makeStopMarker(stop) {
     if (stop.type === 'breakin') return this.makeGate(stop);
+    if (stop.type === 'safehouse') return this.makeSafehouse(stop);
     const scene = this.scene;
     const x = stop.x + 50;
     const top = stop.top;
@@ -92,7 +93,7 @@ class City {
     const glow = scene.add.circle(x, top - 116, 26, 0x4ff3ff, 0.25).setDepth(DEPTH.props);
     const light = scene.add.circle(x, top - 116, 12, 0x4ff3ff, 1).setDepth(DEPTH.props);
     scene.tweens.add({ targets: glow, scale: 1.4, alpha: 0.1, duration: 700, yoyo: true, repeat: -1 });
-    const words = stop.type === 'end' ? 'END' : 'CHECKPOINT';
+    const words = 'CHECKPOINT';
     const sign = scene.add
       .text(x, top - 160, words, { fontFamily: 'Arial, sans-serif', fontSize: '20px', fontStyle: 'bold', color: COLORS.neonCyan })
       .setOrigin(0.5)
@@ -134,6 +135,32 @@ class City {
     light.once('destroy', () => delete this.gates[stop.index]);
     if (this.isStopReached(stop.index)) this.openGate(stop.index, true);
     return [g, door, panel, light, sign];
+  }
+
+  // The safehouse at the end of the level: a little rooftop hideout with a
+  // glowing doorway and a neon sign.
+  makeSafehouse(stop) {
+    const scene = this.scene;
+    const left = stop.x + 22; // the front wall, just ahead of where the runner stops
+    const top = stop.top;
+    const g = scene.add.graphics().setDepth(DEPTH.props);
+    g.fillStyle(0x2a1450, 1).fillRect(left, top - 130, 220, 130); // the walls
+    g.fillStyle(0x3a1d5e, 1).fillTriangle(left - 14, top - 128, left + 234, top - 128, left + 110, top - 178); // the roof
+    g.lineStyle(3, 0xff4fd8, 1).strokeTriangle(left - 14, top - 128, left + 234, top - 128, left + 110, top - 178);
+    g.fillStyle(0x9a8fb8, 1).fillRect(left + 190, top - 180, 4, 40); // an antenna
+    g.fillStyle(0xff4fd8, 1).fillCircle(left + 192, top - 182, 5);
+    // A warm, glowing doorway (the runner goes in here).
+    g.fillStyle(0xffe14f, 0.25).fillRect(left - 6, top - 84, 54, 84);
+    g.fillStyle(0xffd36b, 1).fillRect(left + 4, top - 76, 36, 76);
+    // A lit window.
+    g.fillStyle(0x4ff3ff, 0.6).fillRect(left + 120, top - 100, 50, 34);
+    const sign = scene.add
+      .text(left + 110, top - 200, 'SAFEHOUSE', { fontFamily: 'Arial, sans-serif', fontSize: '22px', fontStyle: 'bold', color: COLORS.neonYellow })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.props)
+      .setShadow(0, 0, COLORS.neonYellow, 10, true, true);
+    scene.tweens.add({ targets: sign, alpha: 0.6, duration: 600, yoyo: true, repeat: -1 });
+    return [g, sign];
   }
 
   // Unlock a gate: green light, and the door slides up into the wall.
