@@ -1,0 +1,251 @@
+// Neon Rooftops: the question screen.
+// Appears on top of the running screen at a checkpoint. There's no time limit.
+//   Right answer: choose a reward (+1 Heart or Shield).
+//   Wrong answer: one more try, with a different question.
+//   Wrong again: the right answer is shown, no reward, and the game carries on.
+//
+// Answer by tapping/clicking a button, or with the keyboard:
+// keys 1, 2, 3 (or ← → to choose and Enter / Space to press).
+
+class QuestionScene extends Phaser.Scene {
+  constructor() {
+    super('QuestionScene');
+  }
+
+  // data: { bank, hearts, hasShield, onDone(result) }
+  // result: { correct: true/false, reward: 'heart' / 'shield' / null }
+  init(data) {
+    this.bank = data.bank;
+    this.hearts = data.hearts;
+    this.hasShield = data.hasShield;
+    this.onDone = data.onDone;
+    this.title = data.title || 'Checkpoint!';
+    this.attempt = 1;
+  }
+
+  create() {
+    // Darken the game behind, and catch any taps so they don't reach it.
+    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x07030f, 0.65).setOrigin(0, 0).setInteractive();
+
+    // The panel.
+    const panel = this.add.graphics();
+    panel.fillStyle(0x1a0d33, 0.96).fillRoundedRect(90, 40, GAME_WIDTH - 180, GAME_HEIGHT - 70, 22);
+    panel.lineStyle(4, 0x4ff3ff, 0.35).strokeRoundedRect(86, 36, GAME_WIDTH - 172, GAME_HEIGHT - 62, 24);
+    panel.lineStyle(2, 0x4ff3ff, 1).strokeRoundedRect(90, 40, GAME_WIDTH - 180, GAME_HEIGHT - 70, 22);
+
+    this.content = []; // everything that changes between question and reward screens
+    this.options = []; // the buttons you can press right now
+    this.focus = -1; // which button the keyboard has selected (-1 = none)
+
+    this.setUpKeyboard();
+    this.askQuestion();
+  }
+
+  // ---------- Screens ----------
+
+  askQuestion() {
+    this.clearContent();
+    this.question = this.bank.next();
+
+    const heading = this.attempt === 1 ? this.title : "Not quite! Here's another one:";
+    this.addText(GAME_WIDTH / 2, 100, heading, 30, this.attempt === 1 ? COLORS.neonYellow : COLORS.neonPink);
+    // Longer questions get smaller letters, so they still fit.
+    const length = this.question.text.length;
+    const size = length <= 28 ? 46 : length <= 48 ? 38 : 32;
+    this.addText(GAME_WIDTH / 2, 195, this.question.text, size, COLORS.white);
+
+    const width = 210;
+    const gap = 30;
+    const left = GAME_WIDTH / 2 - (3 * width + 2 * gap) / 2 + width / 2;
+    this.question.choices.forEach((choice, i) => {
+      this.addOption(left + i * (width + gap), 320, width, 100, choice, String(i + 1), () => this.answer(i));
+    });
+    this.feedback = this.addText(GAME_WIDTH / 2, 410, '', 26, COLORS.white);
+    this.lockBriefly();
+  }
+
+  answer(index) {
+    this.locked = true;
+    const right = this.question.answer;
+    if (index === right) {
+      this.colourOption(index, 0x1f8a4c);
+      this.feedback.setText('Correct!').setColor(COLORS.neonYellow);
+      this.time.delayedCall(800, () => this.showRewards());
+      return;
+    }
+
+    this.colourOption(index, 0x9b1d3a);
+    this.shake(this.options[index].parts);
+    if (this.attempt === 1) {
+      // One more try, with a different question.
+      this.feedback.setText('Not quite…');
+      this.time.delayedCall(1100, () => {
+        this.attempt = 2;
+        this.askQuestion();
+      });
+    } else {
+      // Show the right answer, so you still learn something.
+      this.colourOption(right, 0x1f8a4c);
+      this.feedback.setText(`The answer is ${this.question.choices[right]}. Keep going!`);
+      this.time.delayedCall(900, () => {
+        this.options = [];
+        this.addOption(GAME_WIDTH / 2, 466, 220, 54, 'Continue', null, () => this.finish(false, null));
+        this.lockBriefly();
+      });
+    }
+  }
+
+  showRewards() {
+    this.clearContent();
+    this.addText(GAME_WIDTH / 2, 100, 'Correct! Choose your reward:', 32, COLORS.neonYellow);
+
+    const heartsFull = this.hearts >= TUNING.hearts;
+    const rewards = [
+      { key: 'heart', label: '+1 Heart', note: heartsFull ? 'Your hearts are full' : 'Get back a lost heart', enabled: !heartsFull },
+      { key: 'shield', label: 'Shield', note: this.hasShield ? 'You already have one' : 'Blocks the next hit', enabled: !this.hasShield },
+    ];
+
+    // If neither reward is any use right now, just carry on.
+    if (!rewards.some((r) => r.enabled)) {
+      this.addText(GAME_WIDTH / 2, 250, "You've got full hearts and a shield already!", 28, COLORS.white);
+      this.addOption(GAME_WIDTH / 2, 400, 220, 64, 'Continue', null, () => this.finish(true, null));
+      this.lockBriefly();
+      return;
+    }
+
+    rewards.forEach((reward, i) => {
+      const x = GAME_WIDTH / 2 + (i === 0 ? -170 : 170);
+      const option = this.addOption(x, 290, 300, 230, '', String(i + 1), () => this.finish(true, reward.key), reward.enabled);
+      const icon = reward.key === 'heart' ? this.add.image(x, 240, 'heart').setScale(2.4) : this.drawShieldIcon(x, 240);
+      const label = this.add.text(x, 320, reward.label, this.font(34, COLORS.white, true)).setOrigin(0.5);
+      const note = this.add.text(x, 365, reward.note, this.font(20, '#c8d8e0')).setOrigin(0.5);
+      [icon, label, note].forEach((part) => {
+        part.setAlpha(reward.enabled ? 1 : 0.4);
+        option.parts.push(part);
+        this.content.push(part);
+      });
+    });
+    this.lockBriefly();
+  }
+
+  finish(correct, reward) {
+    this.scene.stop();
+    this.onDone({ correct, reward });
+  }
+
+  // ---------- Building blocks ----------
+
+  font(size, color, bold) {
+    return { fontFamily: 'Arial, sans-serif', fontSize: size + 'px', color, fontStyle: bold ? 'bold' : 'normal', align: 'center' };
+  }
+
+  addText(x, y, words, size, color) {
+    const text = this.add.text(x, y, words, this.font(size, color, true)).setOrigin(0.5);
+    text.setWordWrapWidth(GAME_WIDTH - 240);
+    this.content.push(text);
+    return text;
+  }
+
+  // A big button. The area you can tap is a little bigger than the drawn button,
+  // so small fingers don't miss.
+  addOption(x, y, w, h, label, keyName, onPress, enabled = true) {
+    const box = this.add.graphics();
+    // Short answers get big letters; long ones get smaller letters and can wrap onto two lines.
+    const size = label.length <= 4 ? 40 : label.length <= 8 ? 32 : label.length <= 13 ? 26 : 22;
+    const text = this.add.text(x, y, label, this.font(size, COLORS.white, true)).setOrigin(0.5);
+    text.setWordWrapWidth(w - 24);
+    const hit = this.add.zone(x, y, w + 20, h + 20).setInteractive({ useHandCursor: enabled });
+    const parts = [box, text];
+    if (keyName) {
+      parts.push(this.add.text(x - w / 2 + 14, y - h / 2 + 8, keyName, this.font(16, '#8f7fb8')).setOrigin(0, 0));
+    }
+    const option = { x, y, w, h, box, text, hit, parts, enabled, onPress, fill: 0x261447 };
+    this.drawOption(option, false);
+
+    hit.on('pointerdown', () => this.press(option));
+    hit.on('pointerover', () => this.drawOption(option, true));
+    hit.on('pointerout', () => this.drawOption(option, this.options.indexOf(option) === this.focus));
+
+    this.options.push(option);
+    this.content.push(...parts, hit);
+    return option;
+  }
+
+  drawOption(option, highlighted) {
+    const { box, x, y, w, h } = option;
+    box.clear();
+    box.fillStyle(option.fill, option.enabled ? 1 : 0.5).fillRoundedRect(x - w / 2, y - h / 2, w, h, 16);
+    box.lineStyle(highlighted && option.enabled ? 4 : 2, highlighted && option.enabled ? 0xffe14f : 0x4ff3ff, option.enabled ? 1 : 0.4);
+    box.strokeRoundedRect(x - w / 2, y - h / 2, w, h, 16);
+  }
+
+  colourOption(index, colour) {
+    const option = this.options[index];
+    option.fill = colour;
+    this.drawOption(option, false);
+  }
+
+  press(option) {
+    if (this.locked || !option.enabled) return;
+    option.onPress();
+  }
+
+  drawShieldIcon(x, y) {
+    const g = this.add.graphics();
+    g.fillStyle(0x4ff3ff, 0.18).fillCircle(x, y, 40);
+    g.lineStyle(4, 0x4ff3ff, 1).strokeCircle(x, y, 40);
+    g.lineStyle(2, 0xffffff, 0.7).beginPath().arc(x, y, 30, Math.PI * 1.1, Math.PI * 1.5).strokePath();
+    return g;
+  }
+
+  shake(parts) {
+    parts.forEach((part) => {
+      this.tweens.add({ targets: part, x: part.x + 8, duration: 50, yoyo: true, repeat: 3 });
+    });
+  }
+
+  clearContent() {
+    this.content.forEach((thing) => thing.destroy());
+    this.content = [];
+    this.options = [];
+    this.focus = -1;
+  }
+
+  // Ignore presses for a moment after new buttons appear, so a tap meant for
+  // the game (or a double tap) doesn't press one by accident.
+  lockBriefly() {
+    this.locked = true;
+    this.time.delayedCall(350, () => (this.locked = false));
+  }
+
+  // ---------- Keyboard ----------
+
+  setUpKeyboard() {
+    const keyboard = this.input.keyboard;
+    if (!keyboard) return;
+    keyboard.on('keydown', (event) => {
+      if (event.repeat) return;
+      const number = ['1', '2', '3'].indexOf(event.key);
+      if (number >= 0 && this.options[number]) {
+        this.press(this.options[number]);
+      } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        this.moveFocus(event.key === 'ArrowRight' ? 1 : -1);
+      } else if ((event.key === 'Enter' || event.key === ' ') && this.options.length) {
+        // Enter with nothing selected presses the only button (like "Continue").
+        const option = this.focus >= 0 ? this.options[this.focus] : this.options.length === 1 ? this.options[0] : null;
+        if (option) this.press(option);
+      }
+    });
+  }
+
+  moveFocus(step) {
+    if (!this.options.length) return;
+    let next = this.focus;
+    for (let i = 0; i < this.options.length; i++) {
+      next = (next + step + this.options.length) % this.options.length;
+      if (this.options[next].enabled) break;
+    }
+    this.focus = next;
+    this.options.forEach((option, i) => this.drawOption(option, i === this.focus));
+  }
+}

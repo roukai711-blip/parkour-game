@@ -8,7 +8,7 @@ See [docs/game-design.md](docs/game-design.md) for the full design.
 | File / folder | What it is |
 |---|---|
 | `index.html` | The web page. It loads Phaser and then our game code. |
-| `src/` | Our game code. `config.js` holds the settings, `levelgen.js` builds levels from a seed, `levels.js` lists the levels, `runner.js` is the runner, `city.js` draws the rooftops, `obstacles.js` the obstacles, `enemies.js` the robots and drones, `questions.js` makes the maths questions, `input.js` reads the controls, `scenes/` holds the screens, and `main.js` starts the game. |
+| `src/` | Our game code. `config.js` holds the settings, `levelgen.js` builds levels from a seed, `levels.js` lists the levels, `runner.js` is the runner, `city.js` draws the rooftops, `obstacles.js` the obstacles, `enemies.js` the robots and drones, `questions.js` makes the maths questions and mixes in the general-knowledge ones from `knowledge.js`, `input.js` reads the controls, `scenes/` holds the screens, and `main.js` starts the game. |
 | `tests/` | Automatic checks, run with Node.js. |
 | `assets/` | Downloaded art (and later sounds). `assets/CREDITS.md` lists where each one comes from. |
 | `lib/phaser.min.js` | A copy of the Phaser toolkit (version 3.90.0, MIT licence, see `lib/phaser-LICENSE.md`). |
@@ -24,7 +24,7 @@ Open `index.html` in a web browser (double-click it).
 
 ## Testing
 
-The level generator and the maths questions have automatic checks. With [Node.js](https://nodejs.org) installed, run:
+The level generator and the questions have automatic checks. With [Node.js](https://nodejs.org) installed, run:
 
 ```
 node tests/levelgen.test.js
@@ -48,3 +48,4 @@ To try a different level layout in the browser, add `?seed=` and a number to the
 - [x] Step 6: Enemies and hearts
 - [x] Step 7: Make it look good
 - [x] Step 8: Checkpoints and maths questions
+- [x] Step 9: General-knowledge questions

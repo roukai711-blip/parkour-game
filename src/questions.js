@@ -1,5 +1,7 @@
 // Neon Rooftops: the questions.
+// Each question is randomly maths or general knowledge.
 // Maths questions are made up by the computer, so they never run out.
+// General-knowledge questions come from the list in knowledge.js.
 // Each question has 3 answers: one right and two wrong. The wrong ones are close
 // to the right one (for 7 × 8: 56, 54 or 63), so you can't just spot the odd one out.
 //
@@ -114,14 +116,34 @@ function makeMathsQuestion(random = Math.random) {
   return MATHS_MAKERS.times(random);
 }
 
-// Hands out questions, avoiding ones asked recently.
+// Turn one entry from the general-knowledge list into a question with shuffled buttons.
+function makeKnowledgeQuestion(random, entry) {
+  const choices = shuffled(random, entry.a);
+  return { text: entry.q, choices, answer: choices.indexOf(entry.a[0]), kind: 'knowledge', topic: entry.topic };
+}
+
+// Hands out questions: half maths, half general knowledge, picked at random.
+// General-knowledge questions are dealt like a shuffled pack of cards, so you
+// see every one before any comes round again. Recent maths questions aren't repeated.
 class QuestionBank {
-  constructor(random = Math.random) {
+  constructor(random = Math.random, knowledge = typeof KNOWLEDGE_QUESTIONS !== 'undefined' ? KNOWLEDGE_QUESTIONS : []) {
     this.random = random;
+    this.knowledge = knowledge;
+    this.deck = [];
     this.recent = [];
   }
 
   next() {
+    if (this.knowledge.length && this.random() < 0.5) return this.nextKnowledge();
+    return this.nextMaths();
+  }
+
+  nextKnowledge() {
+    if (!this.deck.length) this.deck = shuffled(this.random, this.knowledge);
+    return makeKnowledgeQuestion(this.random, this.deck.pop());
+  }
+
+  nextMaths() {
     let question;
     for (let tries = 0; tries < 20; tries++) {
       question = makeMathsQuestion(this.random);
@@ -135,5 +157,5 @@ class QuestionBank {
 
 // Let Node.js (used for the tests) load this file too. Browsers ignore this.
 if (typeof module !== 'undefined') {
-  module.exports = { makeMathsQuestion, MATHS_MAKERS, QuestionBank };
+  module.exports = { makeMathsQuestion, makeKnowledgeQuestion, MATHS_MAKERS, QuestionBank };
 }
