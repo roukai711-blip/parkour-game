@@ -41,7 +41,7 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | Vaulting is too fussy | `vaultReach` (how close to a wall a jump becomes a vault) | `src/config.js` |
 | Getting hit feels unfair | `safeTimeAfterHit` (seconds of flashing) | `src/config.js` |
 | A question is wrong or unsuitable | edit, add or remove it | `src/knowledge.js` |
-| A sound is annoying | edit its recipe, then run `node tools/make-sounds.js` | `tools/make-sounds.js` |
+| A sound is annoying | change its seed or settings, then remake the sounds (see below) | `tools/make-sounds.js` |
 
 After changing level rules, run `node tests/levelgen.test.js` to check every jump is still possible.
 
@@ -55,7 +55,7 @@ After changing level rules, run `node tests/levelgen.test.js` to check every jum
 | `src/puzzles/` | The break-in puzzles (memory match, arrow code, lockpick) and the random picker. |
 | `assets/` | Art, music and sound effects. `assets/CREDITS.md` lists where each one comes from. |
 | `tests/` | Automatic checks, run with Node.js. |
-| `tools/` | `make-sounds.js` makes the sound effects, and `snapshot.js` saves a step's copy into `steps/`. |
+| `tools/` | `make-sounds.js` makes the sound effects with jsfxr, and `snapshot.js` saves a step's copy into `steps/`. |
 | `steps/` | A playable copy of the game after each build step, plus a page listing them all. |
 | `lib/phaser.min.js` | The Phaser toolkit (version 3.90.0, MIT licence, see `lib/phaser-LICENSE.md`). |
 | `manifest.webmanifest`, `icons/` | Lets phones install the game, opening full screen and sideways. |
@@ -81,6 +81,17 @@ python3 -m http.server 8000
 ```
 
 then open http://localhost:8000 in your browser.
+
+## Remaking the sound effects
+
+The sound effects are made with [jsfxr](https://sfxr.me). With Node.js installed, in the project folder run:
+
+```
+cd tools
+npm install jsfxr@1.4.1
+cd ..
+node tools/make-sounds.js
+```
 
 ## Testing
 

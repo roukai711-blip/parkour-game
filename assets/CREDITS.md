@@ -27,4 +27,4 @@ All CC0 (public domain). Converted to MP3 and evened out in loudness for the gam
 
 ## Sound effects
 
-Made for this game by `tools/make-sounds.js`, a small retro sound maker in the style of jsfxr (sfxr). No downloaded sounds.
+Made for this game with **jsfxr** (https://sfxr.me, by Eric Fredricksen and Chris McCormick, based on sfxr by Tomas Pettersson; public domain / Unlicense), using `tools/make-sounds.js`. No downloaded sounds.

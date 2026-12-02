@@ -7,7 +7,7 @@ const CREDITS = [
   ['Hovering drone', '“Warped City” by Luis Zuno (ansimuz) · CC0'],
   ['Running music', '“Electric City” by Tsorthan Grove · “Cyber Runner” by ansimuz · CC0'],
   ['Calm music', '“Electric City” by Tsorthan Grove · “Calm Ambient 1” by The Cynic Project · CC0'],
-  ['Sound effects', 'Made for this game, in the style of jsfxr'],
+  ['Sound effects', 'Made for this game with jsfxr (sfxr.me)'],
   ['City, rooftops and obstacles', 'Drawn by the game’s code'],
   ['Questions', 'Written for this game and checked for 8–10 year olds'],
   ['Game toolkit', 'Phaser 3 by Phaser Studio Inc. · MIT licence'],
