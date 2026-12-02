@@ -319,3 +319,58 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
   assert.ok(real.things[3].x < real.stops[0].x, 'Tutorial: the new obstacles should all come before the checkpoint');
   console.log(`Tutorial: 300 checked; level 1 has ${minutes.toFixed(2)} minutes of running.`);
 }
+
+// Electric puddles (levels 2 and 3): only in empty stretches, and always fair to jump.
+{
+  const { LEVELS: L, levelRules: rulesFor } = require('../src/levels.js');
+  const { latestLanding: landingOf, kickAirTime: airOf } = require('../src/levelgen.js');
+  // Jump with the front of the runner at `takeoff`: do the feet stay clear of the puddle?
+  // (Its danger zone is 10 pixels high; the body is 32 wide.)
+  function clears(p, takeoff, speed, phys) {
+    let front = takeoff;
+    let height = 0;
+    let vy = phys.jumpSpeed;
+    for (let s = 0; s < 200; s++) {
+      if (front > p.x + 4 && front - 32 < p.x + p.width - 4 && height < 10) return false;
+      if (s > 0 && height <= 0) return front - 32 > p.x + p.width; // landed: past it?
+      vy -= phys.gravity / 60;
+      height += vy / 60;
+      front += speed / 60;
+    }
+    return false;
+  }
+  let puddles = 0;
+  let narrowest = Infinity;
+  L.forEach((level, i) => {
+    const base = rulesFor(i);
+    for (let seed = 1; seed <= 300; seed++) {
+      const lv = generateLevel(Object.assign({}, base, { seed }));
+      const r = lv.rules;
+      const speed = r.runSpeed;
+      const where = `${level.name} seed ${seed}`;
+      if (!r.puddles) {
+        assert.strictEqual(lv.puddles.length, 0, `${where}: puddles in a level without them`);
+        continue;
+      }
+      lv.puddles.forEach((p, k) => {
+        puddles++;
+        const b = lv.buildings[p.building];
+        assert.ok(!b.stop && !b.tall && p.x >= r.hazardsFrom, `${where}: puddle ${k} in a bad place`);
+        assert.ok(p.x >= landingOf(lv.buildings[p.building - 1], b, speed, lv.physics) + r.landingReactTime * speed - 1, `${where}: puddle too near a landing`);
+        assert.ok(p.x + p.width <= b.x + b.width - r.edgeClearTime * speed, `${where}: puddle too near the roof's end`);
+        lv.things.forEach((t) => {
+          if (t.building !== p.building) return;
+          const after = t.type === 'tallWall' ? (airOf(t, r, lv.physics) + r.landingReactTime) * speed : r.thingSpacingTime * speed;
+          assert.ok(p.x + p.width <= t.x - r.thingSpacingTime * speed || p.x >= t.x + t.width + after, `${where}: puddle too near a ${t.type}`);
+        });
+        if (k > 0) assert.ok(p.x - lv.puddles[k - 1].x >= r.puddleSpacing, `${where}: puddles too close`);
+        // The moment to jump: every takeoff that clears it, at least as long as a gap's.
+        let ok = 0;
+        for (let t = p.x - 300; t <= p.x + 10; t += 2) if (clears(p, t, speed, lv.physics)) ok += 2;
+        narrowest = Math.min(narrowest, ok / speed);
+        assert.ok(ok / speed >= r.minJumpWindow, `${where}: puddle ${k} only gives ${(ok / speed).toFixed(2)}s to jump`);
+      });
+    }
+  });
+  console.log(`Puddles: ${puddles} checked, the shortest moment to jump is ${narrowest.toFixed(2)}s.`);
+}

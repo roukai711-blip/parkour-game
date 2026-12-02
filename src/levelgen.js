@@ -90,6 +90,12 @@ const DEFAULT_RULES = {
   thingOrder: null,
   introSpacingTime: 2.5,
 
+  // Rooftop hazards (version 2): electric puddles. They only go into empty stretches of roof.
+  puddles: 0, // how many (levels 2 and 3 turn this on)
+  puddleWidth: [50, 100],
+  puddleSpacing: 1200, // at least this far apart
+  hazardsFrom: 2500, // none in the first stretch of a level
+
   // The secret hatch (version 2): slide into it to find the secret room.
   hatchFrom: 2500, // not in the very first stretch
   hatchClearBefore: 0.7, // seconds of clear roof before it, after landing (to see it and slide)
@@ -252,6 +258,8 @@ function generateLevel(rulesIn, physicsIn) {
   level.things = placeThings(level, makeRandom(rules.seed * 7919 + 17));
   // The secret hatch has its own random numbers too (it can clear a few obstacles out of its way).
   level.hatch = rules.secretRoom ? placeHatch(level, makeRandom(rules.seed * 31337 + 5)) : null;
+  // Electric puddles: their own random numbers, and their own list, so nothing else changes.
+  level.puddles = placePuddles(level, makeRandom(rules.seed * 92821 + 7));
   // Chips have their own random numbers too, so they don't change anything else.
   level.chips = placeChips(level, makeRandom(rules.seed * 104729 + 3));
   level.secretChips = [];
@@ -373,6 +381,48 @@ function placeHatch(level, random) {
   const hatch = roomy[Math.floor(random() * roomy.length)];
   level.things = level.things.filter((t) => t.building !== hatch.building || hatchClearOf(t, hatch.x));
   return hatch;
+}
+
+// ---------------------------------------------------------------------------
+// Electric puddles: a glowing patch on the roof that hurts if you run into it. Jump over it.
+// They only go where the roof is empty: away from obstacles (the usual time to react, on
+// both sides), from where you land, from the roof's end, from the stops and from the hatch.
+function placePuddles(level, random) {
+  const rules = level.rules;
+  if (!rules.puddles) return [];
+  const speed = rules.runSpeed;
+  const spacing = rules.thingSpacingTime * speed;
+  const spots = [];
+  level.buildings.forEach((b, i) => {
+    if (i === 0 || b.stop || b.tall) return;
+    const landing = latestLanding(level.buildings[i - 1], b, speed, level.physics);
+    const first = Math.max(landing + rules.landingReactTime * speed, b.x + rules.landingClearTime * speed, rules.hazardsFrom);
+    const last = b.x + b.width - rules.edgeClearTime * speed;
+    // Stretches of this roof that are taken.
+    const taken = level.things
+      .filter((t) => t.building === i)
+      .map((t) => {
+        const after = t.type === 'tallWall' ? kickAirTime(t, rules, level.physics) * speed + rules.landingReactTime * speed : spacing;
+        return [t.x - spacing, t.x + t.width + after];
+      });
+    const h = level.hatch;
+    if (h && h.building === i) taken.push([h.x - rules.hatchClearBefore * speed - spacing, h.x + h.width + rules.hatchClearAfter * speed + spacing]);
+    for (let x = first; x <= last; x += 40) {
+      const width = random.between(rules.puddleWidth[0], rules.puddleWidth[1]);
+      if (x + width > last) break;
+      if (taken.some(([from, to]) => x + width > from && x < to)) continue;
+      spots.push({ type: 'puddle', move: 'jump', x: Math.round(x), width, top: b.top, building: i });
+    }
+  });
+  // Pick some, spread out along the level.
+  const shuffled = spots.map((s) => ({ s, r: random() })).sort((a, b) => a.r - b.r).map((e) => e.s);
+  const chosen = [];
+  for (const s of shuffled) {
+    if (chosen.length >= rules.puddles) break;
+    if (chosen.some((o) => Math.abs(o.x - s.x) < rules.puddleSpacing)) continue;
+    chosen.push(s);
+  }
+  return chosen.sort((a, b) => a.x - b.x);
 }
 
 function placeThings(level, random) {
