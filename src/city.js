@@ -1,6 +1,31 @@
 // Neon Rooftops: the city.
 // Draws the rooftops from the level data, and gives each one a solid body to run on.
 
+// One repeating piece of building front (used by the city, and the title screen).
+function makeFacadeTexture(scene) {
+  if (scene.textures.exists('facade')) return;
+  const g = scene.make.graphics({ add: false });
+  // Fixed random numbers, so the buildings look the same every time.
+  const random = new Phaser.Math.RandomDataGenerator(['facade']);
+
+  // One repeating piece of building front: dark teal with rows of windows,
+  // some of them lit up in yellow or cyan.
+  const w = 256;
+  const h = 128;
+  g.fillStyle(COLORS.roof, 1).fillRect(0, 0, w, h);
+  for (let y = 22; y < h; y += 40) {
+    for (let x = 10; x < w; x += 32) {
+      const roll = random.frac();
+      if (roll < 0.28) g.fillStyle(COLORS.roofEdge, random.realInRange(0.35, 0.6));
+      else if (roll < 0.38) g.fillStyle(0x4ff3ff, random.realInRange(0.3, 0.5));
+      else g.fillStyle(COLORS.roofDetail, 1);
+      g.fillRect(x, y, 16, 20);
+    }
+  }
+  g.generateTexture('facade', w, h);
+  g.destroy();
+}
+
 class City {
   // isStopReached(index): has the runner already reached this stop? (Its beacon is lit.)
   constructor(scene, level, isStopReached) {
@@ -24,27 +49,7 @@ class City {
   }
 
   makeTextures() {
-    if (this.scene.textures.exists('facade')) return;
-    const g = this.scene.make.graphics({ add: false });
-    // Fixed random numbers, so the buildings look the same every time.
-    const random = new Phaser.Math.RandomDataGenerator(['facade']);
-
-    // One repeating piece of building front: dark teal with rows of windows,
-    // some of them lit up in yellow or cyan.
-    const w = 256;
-    const h = 128;
-    g.fillStyle(COLORS.roof, 1).fillRect(0, 0, w, h);
-    for (let y = 22; y < h; y += 40) {
-      for (let x = 10; x < w; x += 32) {
-        const roll = random.frac();
-        if (roll < 0.28) g.fillStyle(COLORS.roofEdge, random.realInRange(0.35, 0.6));
-        else if (roll < 0.38) g.fillStyle(0x4ff3ff, random.realInRange(0.3, 0.5));
-        else g.fillStyle(COLORS.roofDetail, 1);
-        g.fillRect(x, y, 16, 20);
-      }
-    }
-    g.generateTexture('facade', w, h);
-    g.destroy();
+    makeFacadeTexture(this.scene);
   }
 
   // A dark fade at the bottom of the screen, so gaps between buildings look deep.
