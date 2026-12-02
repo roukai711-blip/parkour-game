@@ -1,0 +1,8 @@
+{
+  "name": "neon-rooftops-tools",
+  "private": true,
+  "description": "Helper tools for making the game's files. Not needed to play the game.",
+  "dependencies": {
+    "jsfxr": "^1.4.1"
+  }
+}
