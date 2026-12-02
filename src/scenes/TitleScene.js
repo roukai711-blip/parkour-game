@@ -7,6 +7,7 @@ class TitleScene extends Phaser.Scene {
   }
 
   create() {
+    setMusicMood(this, 'calm');
     // Level 1's sky, with the moon low down, rising behind the city.
     const sky = Object.assign({}, LEVELS[0].sky, { moonY: 330 });
     drawNightSky(this, sky);

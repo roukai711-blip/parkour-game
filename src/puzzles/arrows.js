@@ -86,11 +86,13 @@ class ArrowPuzzle {
     if (this.solved || this.waiting) return;
     if (direction === this.code[this.progress]) {
       this.progress++;
+      playSound(this.scene, 'beep', 0.6);
       this.message.setText('');
       this.drawTiles();
       if (this.progress === this.code.length) this.codeCracked();
     } else {
       // A mistake: flash red, and start this code again.
+      playSound(this.scene, 'buzz', 0.6);
       this.message.setText('Wrong arrow! Start this code again.');
       this.tiles.forEach((tile) => tile.box.setFillStyle(0x9b1d3a));
       this.scene.cameras.main.shake(120, 0.004);

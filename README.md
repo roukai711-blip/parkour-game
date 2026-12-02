@@ -8,14 +8,15 @@ See [docs/game-design.md](docs/game-design.md) for the full design.
 | File / folder | What it is |
 |---|---|
 | `index.html` | The web page. It loads Phaser and then our game code. |
-| `src/` | Our game code. `config.js` holds the settings, `levelgen.js` builds levels from a seed, `levels.js` lists the levels, `progress.js` saves which levels are unlocked, `settings.js` saves the settings, `runner.js` is the runner, `city.js` draws the rooftops, `obstacles.js` the obstacles, `enemies.js` the robots and drones, `puzzles/` holds the break-in puzzles, `questions.js` makes the maths questions and mixes in the general-knowledge ones from `knowledge.js`, `input.js` reads the controls, `ui.js` has the shared buttons, `scenes/` holds the screens, and `main.js` starts the game. |
+| `src/` | Our game code. `config.js` holds the settings, `levelgen.js` builds levels from a seed, `levels.js` lists the levels, `progress.js` saves which levels are unlocked, `settings.js` saves the settings, `audio.js` plays the music and sounds, `runner.js` is the runner, `city.js` draws the rooftops, `obstacles.js` the obstacles, `enemies.js` the robots and drones, `puzzles/` holds the break-in puzzles, `questions.js` makes the maths questions and mixes in the general-knowledge ones from `knowledge.js`, `input.js` reads the controls, `ui.js` has the shared buttons, `scenes/` holds the screens, and `main.js` starts the game. |
 | `tests/` | Automatic checks, run with Node.js. |
-| `assets/` | Downloaded art (and later sounds). `assets/CREDITS.md` lists where each one comes from. |
+| `assets/` | Art, music and sound effects. `assets/CREDITS.md` lists where each one comes from. |
 | `lib/phaser.min.js` | A copy of the Phaser toolkit (version 3.90.0, MIT licence, see `lib/phaser-LICENSE.md`). |
 | `manifest.webmanifest` | "Install" settings: name, icon, full screen and landscape when added to a phone's home screen. |
 | `icons/` | The home screen icon in three sizes. |
 | `docs/` | Design documents. |
 | `steps/` | A playable copy of the game after each build step, plus a page listing them all. |
+| `tools/make-sounds.js` | Makes the sound effects (`node tools/make-sounds.js`). |
 | `tools/snapshot.js` | Saves a step's copy into `steps/` (`node tools/snapshot.js 02`). |
 
 ## Playing it on your computer
@@ -56,3 +57,4 @@ To try a different level layout in the browser, add `?seed=` and a number to the
 - [x] Step 12: A complete level
 - [x] Step 13: Three levels and level select
 - [x] Step 14: Menus and settings
+- [x] Step 15: Music and sound

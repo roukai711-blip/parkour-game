@@ -75,6 +75,7 @@ class QuestionScene extends Phaser.Scene {
     this.locked = true;
     const right = this.question.answer;
     if (index === right) {
+      playSound(this, 'right', 0.7);
       this.colourOption(index, 0x1f8a4c);
       if (this.mode === 'revive') {
         this.feedback.setText("Correct! You're back up!").setColor(COLORS.neonYellow);
@@ -86,6 +87,7 @@ class QuestionScene extends Phaser.Scene {
       return;
     }
 
+    playSound(this, 'wrong', 0.6);
     this.colourOption(index, 0x9b1d3a);
     this.shake(this.options[index].parts);
     if (this.attempt === 1 && this.mode === 'checkpoint') {
@@ -200,6 +202,7 @@ class QuestionScene extends Phaser.Scene {
 
   press(option) {
     if (this.locked || !option.enabled) return;
+    if (option.text.text === 'Continue' || option.parts.length > 3) playSound(this, 'click', 0.6);
     option.onPress();
   }
 
