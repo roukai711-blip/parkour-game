@@ -17,7 +17,9 @@ RUNNER_STYLES.forEach((style, i) => {
     style[part].forEach((c) => assert(c.length === 3 && c.every((v) => v >= 0 && v <= 255), `${style.name}: bad colour`));
   });
 });
-// Every style can be unlocked: 7 chips on the route + 3 in the secret room, in each of 3 levels.
-const mostChips = 3 * 10;
+// Every style can be unlocked with the chips in all the levels.
+const { generateLevel, chipTotal } = require('../src/levelgen.js');
+const { LEVELS, levelRules } = require('../src/levels.js');
+const mostChips = LEVELS.reduce((sum, level, i) => sum + chipTotal(generateLevel(levelRules(i))), 0);
 assert(RUNNER_STYLES[RUNNER_STYLES.length - 1].chips <= mostChips, 'the last style needs more chips than there are');
-console.log(`Styles: ${RUNNER_STYLES.length} checked, unlocking at ${RUNNER_STYLES.map((s) => s.chips).join(', ')}.`);
+console.log(`Styles: ${RUNNER_STYLES.length} checked, unlocking at ${RUNNER_STYLES.map((s) => s.chips).join(', ')} (of ${mostChips} chips).`);

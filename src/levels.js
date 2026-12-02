@@ -6,9 +6,19 @@
 const LEVELS = [
   {
     name: 'Level 1',
-    subtitle: 'Dusk',
-    seed: 156, // picked for a good mix: every obstacle type, 3 robots and 3 drones
-    rules: { runSpeed: 300 },
+    subtitle: 'Learn the moves',
+    seed: 2, // gap, pipe, wall, robot, drone come in order, well before the checkpoint; 3 chips of 3 kinds
+    // The tutorial: shorter (one checkpoint, one break-in, then the safehouse), 3 chips,
+    // no secret room, and the obstacles come one kind at a time.
+    sectionTime: 25,
+    rules: {
+      runSpeed: 300,
+      stops: ['checkpoint', 'breakin', 'safehouse'],
+      chipsOnRoute: 3,
+      secretRoom: false,
+      firstThingAt: 2000, // nothing on the first roof: the first thing to learn is jumping the gap
+      thingOrder: ['pipe', 'lowWall', 'robot', 'drone'],
+    },
     sky: { top: 0x140a2e, bottom: 0x6b2a7a, moon: 0xff9be9, moonY: 110, stars: 70 },
   },
   {
@@ -57,6 +67,7 @@ const LEVELS = [
 
 // How many seconds of running each section has (there are 4 sections in a level).
 // 33 seconds each, plus the stops, makes a level take about 3 minutes.
+// (A level can choose its own: the tutorial has 3 shorter sections.)
 const SECTION_TIME = 33;
 
 // Work out the rules for a level. Each section is the same running time,
@@ -65,7 +76,7 @@ const SECTION_TIME = 33;
 function levelRules(levelIndex) {
   const level = LEVELS[levelIndex];
   const rules = Object.assign({ seed: level.seed }, level.rules);
-  rules.sectionLength = rules.runSpeed * SECTION_TIME;
+  rules.sectionLength = rules.runSpeed * (level.sectionTime || SECTION_TIME);
   if (typeof window !== 'undefined') {
     const fromAddress = new URLSearchParams(window.location.search).get('seed');
     if (fromAddress && /^\d+$/.test(fromAddress)) rules.seed = Number(fromAddress);

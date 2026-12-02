@@ -600,6 +600,7 @@ list in Topic 5, beginning with wall-jumps.
 2. **Runner colours.** A Style menu on the title screen with colour styles, unlocked by
    total chips found. Eight styles: Classic (free), then Bubblegum 3, Lime 6, Ice 10, Sunset 14,
    Toxic 18, Shadow 22 and Neon Gold 28 chips. The last two need some secret-room chips.
+   (Later changed for the tutorial, see add-on 3: 2, 4, 7, 10, 13, 17 and 21 of 23 chips.)
    *Test:* styles unlock at the right totals, and the chosen style shows in the game and is
    remembered.
 3. **Secret rooms.** A glowing hatch in each level: slide into it, solve a puzzle, run through a
@@ -612,3 +613,36 @@ list in Topic 5, beginning with wall-jumps.
    3 chips: one needs a jump at a glowing arrow, one needs a super jump from a bounce pad, and one
    needs another jump. The exit door puts you back on the roof just past the hatch. One visit per
    run; on a replay you can go in again, but chips still only count once.
+
+## Version 2, add-on 3: Level 1 becomes the tutorial
+
+After playing the first two add-ons: level 1 should be a short tutorial level.
+
+**Decisions** ✅
+
+- **Level 1 is the tutorial** (not a separate practice screen). It's shorter, about 1½ minutes:
+  **one checkpoint, one break-in, then the safehouse.**
+- **3 data chips** on the rooftops, and **no secret room** (the hatch starts in level 2).
+- **Moves are introduced one at a time**, in this order: jump a gap, slide under a pipe, vault a
+  low wall, jump a robot, slide under a drone. Each comes on its own, with plenty of room.
+- **Slow-motion prompts:** just before the first of each, the game slows right down and a prompt
+  says what to do. It matches your controls: "Swipe up to jump!" with swipes, "Tap ▲ to jump!"
+  with the on-screen buttons (and "or press Space / ↑ / W" for keyboards). Do the move and the
+  game speeds back up. If you wait, it stops completely at the last safe moment, so you **can't
+  fail the first one**. If you already know the move and do it before the prompt, it doesn't appear.
+- **Runner colours are re-balanced** for the new total of 23 chips (3 + 10 + 10): Bubblegum 2,
+  Lime 4, Ice 7, Sunset 10, Toxic 13, Shadow 17, Neon Gold 21. Chips found in the old, longer
+  level 1 no longer count (that level doesn't exist any more).
+- *Why:* new players learn each move safely before it can cost a heart, and the first level is
+  over quickly so you get to the "real" levels sooner.
+
+**Build steps**
+
+1. **Shorter level 1.** One checkpoint, one break-in and the safehouse; 3 chips; no hatch;
+   obstacles introduced one kind at a time, in order. New unlock totals for the runner colours.
+   *Test:* level 1 has the right stops, chips and order of obstacles, takes about 1½ minutes, and
+   the colours can all still be unlocked.
+2. **Slow-motion prompts.** The first gap, pipe, low wall, robot and drone in level 1 each get a
+   slow-motion prompt that matches the controls, and the game waits at the last safe moment.
+   *Test:* each prompt appears once, the right move ends it, you can't get hurt by the first one
+   of each, and the prompts don't appear in levels 2 and 3.

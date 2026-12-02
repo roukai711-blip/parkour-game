@@ -83,6 +83,12 @@ const DEFAULT_RULES = {
   chipsOnRoute: 7,
   chipSpacing: 1500, // at least this far apart
   chipsInSecretRoom: 3,
+  secretRoom: true, // a secret hatch in this level? (not in the tutorial)
+
+  // Tutorial (version 2): the first obstacles come one kind at a time, in this order,
+  // each with extra room after it (introSpacingTime seconds). null = no tutorial.
+  thingOrder: null,
+  introSpacingTime: 2.5,
 
   // The secret hatch (version 2): slide into it to find the secret room.
   hatchFrom: 2500, // not in the very first stretch
@@ -245,11 +251,12 @@ function generateLevel(rulesIn, physicsIn) {
   // later doesn't change the shape of the rooftops.
   level.things = placeThings(level, makeRandom(rules.seed * 7919 + 17));
   // The secret hatch has its own random numbers too (it can clear a few obstacles out of its way).
-  level.hatch = placeHatch(level, makeRandom(rules.seed * 31337 + 5));
+  level.hatch = rules.secretRoom ? placeHatch(level, makeRandom(rules.seed * 31337 + 5)) : null;
   // Chips have their own random numbers too, so they don't change anything else.
   level.chips = placeChips(level, makeRandom(rules.seed * 104729 + 3));
   level.secretChips = [];
-  for (let i = 0; i < rules.chipsInSecretRoom; i++) level.secretChips.push({ id: level.chips.length + i });
+  const roomChips = level.hatch ? rules.chipsInSecretRoom : 0;
+  for (let i = 0; i < roomChips; i++) level.secretChips.push({ id: level.chips.length + i });
   return level;
 }
 
@@ -383,6 +390,9 @@ function placeThings(level, random) {
     }
     return types[types.length - 1];
   }
+  // The tutorial's first obstacles: one of each kind, in order (see thingOrder).
+  const intro = (rules.thingOrder || []).slice();
+  let introRoomUntil = 0; // after a new kind, nothing else until here (even on the next roof)
 
   level.buildings.forEach((b, i) => {
     if (b.stop) return; // stop rooftops are kept clear
@@ -398,14 +408,15 @@ function placeThings(level, random) {
       x = Math.max(x, b.x + (kickTime + rules.landingReactTime) * speed);
     }
     const limit = b.x + b.width - rules.edgeClearTime * speed;
+    x = Math.max(x, introRoomUntil);
     while (true) {
-      let type = pickType();
+      let type = intro.length ? intro[0] : pickType();
       // No wall-jumps in the first stretch of a level, while you're getting going.
       while (type === 'tallWall' && x < rules.tallBuildingFrom) type = pickType();
       const kind = THING_TYPES[type];
       const width = random.between(kind.minWidth, kind.maxWidth);
       if (x + width > limit) break;
-      if (random.chance(rules.thingChance)) {
+      if (intro.length || random.chance(rules.thingChance)) {
         let height = kind.height || 0;
         if (type === 'tallWall') {
           const range = random.chance(rules.twoKickChance) ? rules.twoKickHeights : rules.tallWallHeights;
@@ -434,6 +445,11 @@ function placeThings(level, random) {
           after = Math.max(after, landing + rules.landingReactTime * speed);
         }
         things.push(thing);
+        if (intro.length) {
+          intro.shift();
+          after = Math.max(after, rules.introSpacingTime * speed); // plenty of room after each new kind
+          introRoomUntil = x + width + after;
+        }
         x += width + after;
       } else {
         x += (rules.thingSpacingTime * speed) / 2; // skip ahead a little and maybe try again

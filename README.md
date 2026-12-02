@@ -21,13 +21,14 @@ Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 
 - **Dodge:** jump over robots, slide under drones. Jump near low walls to vault them, and slide under pipes and signs.
 - **Wall-jumps (levels 2 and 3):** press jump when you touch a tall wall to kick up it. The tallest walls need a second kick.
-- **Data chips:** each level hides 7 glowing chips in tricky spots on the rooftops (high above a gap, just above a low wall, under a pipe, on top of a tall wall), and 3 more in its secret room. Each chip counts once, ever.
-- **Runner style:** chips unlock new runner colours (at 3, 6, 10, 14, 18, 22 and 28 chips). Choose one with **Style** on the title screen.
-- **Secret rooms:** each level has a glowing hatch in one rooftop. Slide into it, break in, and run through a secret room with 3 more chips (jump at the arrows, and jump on the bounce pad for a super jump). Or just run past.
+- **Data chips:** levels 2 and 3 each hide 7 glowing chips in tricky spots on the rooftops (high above a gap, just above a low wall, under a pipe, on top of a tall wall), and 3 more in a secret room. Level 1 has 3. Each chip counts once, ever.
+- **Runner style:** chips unlock new runner colours (at 2, 4, 7, 10, 13, 17 and 21 chips). Choose one with **Style** on the title screen.
+- **Secret rooms:** levels 2 and 3 each have a glowing hatch in one rooftop. Slide into it, break in, and run through a secret room with 3 more chips (jump at the arrows, and jump on the bounce pad for a super jump). Or just run past.
 - **3 hearts:** hitting something costs one. Falling or losing all your hearts means you're down.
 - **Revive:** once per section, answer a question to get back up. Otherwise you go back to the last checkpoint.
-- **Each level:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 3 minutes).
-- **3 levels:** Dusk, Midnight and Almost dawn. Finishing one unlocks the next, and progress is saved in the browser.
+- **Level 1 is the tutorial:** run → checkpoint → run → break-in → run → safehouse (about 1½ minutes). The moves come one at a time: jump a gap, slide under a pipe, vault a wall, jump a robot, slide under a drone.
+- **Levels 2 and 3:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 3 minutes).
+- **3 levels:** Learn the moves, Midnight and Almost dawn. Finishing one unlocks the next, and progress is saved in the browser.
 
 ## Tuning after playtesting
 
@@ -36,7 +37,7 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | If… | Change | Where |
 |---|---|---|
 | It's too fast / too slow | `runSpeed` for that level (300 = level 1) | `src/levels.js` |
-| Levels are too long / too short | `SECTION_TIME` (seconds of running between stops; 33 makes a level about 3 minutes) | `src/levels.js` |
+| Levels are too long / too short | `SECTION_TIME` (seconds of running between stops; 33 makes a level about 3 minutes), or a level's own `sectionTime` | `src/levels.js` |
 | A level has too few robots or too many walls | try another `seed` for that level, then check it with the tests | `src/levels.js` |
 | Gaps are too wide | `gapMax` for that level | `src/levels.js` (default in `src/levelgen.js`) |
 | Too many / too few obstacles and enemies | `thingChance` (0 to 1) and `thingSpacingTime` (seconds between them) | `src/levels.js` |
@@ -51,6 +52,7 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | Too many / too few tall buildings | `tallBuildingChance` (levels 2 and 3) | `src/levels.js` |
 | Wall-jumps start too early in a level | `tallBuildingFrom` (pixels from the start) | `src/levelgen.js` |
 | More / fewer chips, or closer together | `chipsOnRoute`, `chipSpacing` | `src/levelgen.js` |
+| The tutorial: which obstacles come first, and the room after each | `thingOrder`, `introSpacingTime` | `src/levels.js`, `src/levelgen.js` |
 | Runner colours, or how many chips unlock them | `RUNNER_STYLES` | `src/styles.js` |
 | Where the secret hatch can go | `hatchFrom`, `hatchClearBefore`, `hatchClearAfter` | `src/levelgen.js` |
 | The secret room's size, speed and bounce pad | `ROOM` | `src/scenes/SecretRoomScene.js` |

@@ -91,7 +91,7 @@ for (const extra of ruleSets) {
     const level = generateLevel(Object.assign({ seed }, extra));
     const r = level.rules;
     const speed = r.runSpeed;
-    check(level.things.length > 10, `seed ${seed}: too few obstacles`);
+    check(level.things.length > Math.min(10, level.end / 4000), `seed ${seed}: too few obstacles`); // (the short tutorial has fewer)
     level.things.forEach((t, i) => {
       const b = level.buildings[t.building];
       check(THING_TYPES[t.type] && t.move === THING_TYPES[t.type].move, `seed ${seed}: bad obstacle type`);
@@ -105,10 +105,12 @@ for (const extra of ruleSets) {
         check(t.x - landing >= r.landingReactTime * speed - 1e-9, `seed ${seed}: obstacle too soon after a late landing`);
       }
       check(t.x + t.width <= b.x + b.width - r.edgeClearTime * speed + 1e-9, `seed ${seed}: obstacle too near an edge`);
-      // Enough time to react between two obstacles.
+      // Enough time to react between two obstacles (and more after each new kind, in the tutorial).
       if (i > 0) {
         const prev = level.things[i - 1];
-        check(t.x - (prev.x + prev.width) >= r.thingSpacingTime * speed - 1e-9, `seed ${seed}: obstacles too close`);
+        const intro = r.thingOrder && i <= r.thingOrder.length;
+        const spacing = intro ? Math.max(r.thingSpacingTime, r.introSpacingTime) : r.thingSpacingTime;
+        check(t.x - (prev.x + prev.width) >= spacing * speed - 1e-9, `seed ${seed}: obstacles too close`);
       }
     });
     const again = generateLevel(Object.assign({ seed }, extra));
@@ -259,13 +261,14 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
   console.log(`Chips: ${chips} checked, all reachable.`);
 }
 
-// The secret hatch: one in every level, on an ordinary roof away from the stops, with clear
+// The secret hatch: one in every level (except the tutorial), on an ordinary roof away from the stops, with clear
 // roof before it (to see it and slide in) and after it (to pop back out safely).
 {
   const { LEVELS: L, levelRules: rulesFor } = require('../src/levels.js');
   const { latestLanding: landingOf, kickAirTime: airOf, chipTotal } = require('../src/levelgen.js');
   let hatches = 0;
   L.forEach((level, i) => {
+    if (rulesFor(i).secretRoom === false) return; // the tutorial has none (checked below)
     for (let seed = 1; seed <= 300; seed++) {
       const lv = generateLevel(Object.assign(rulesFor(i), { seed }));
       const r = lv.rules;
@@ -293,4 +296,26 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
     }
   });
   console.log(`Secret hatches: ${hatches} checked, all clear.`);
+}
+
+// The tutorial (level 1): shorter, 3 chips, no secret room, and the first obstacles
+// come one kind at a time, in order, after the first gap.
+{
+  const { LEVELS: L, levelRules: rulesFor } = require('../src/levels.js');
+  const { chipTotal } = require('../src/levelgen.js');
+  for (let seed = 1; seed <= 300; seed++) {
+    const lv = generateLevel(Object.assign(rulesFor(0), { seed }));
+    const r = lv.rules;
+    const where = `Tutorial seed ${seed}`;
+    assert.deepStrictEqual(lv.stops.map((s) => s.type), ['checkpoint', 'breakin', 'safehouse'], `${where}: stops`);
+    assert.ok(lv.hatch === null && lv.secretChips.length === 0, `${where}: has a secret room`);
+    assert.ok(lv.chips.length === 3 && chipTotal(lv) === 3, `${where}: chips`);
+    assert.deepStrictEqual(lv.things.slice(0, r.thingOrder.length).map((t) => t.type), r.thingOrder, `${where}: obstacles out of order`);
+    assert.ok(lv.things.every((t) => t.building > 0), `${where}: obstacle on the first roof`);
+  }
+  const real = generateLevel(rulesFor(0));
+  const minutes = real.end / real.rules.runSpeed / 60;
+  assert.ok(minutes > 1 && minutes < 1.6, `Tutorial: ${minutes.toFixed(2)} minutes of running`);
+  assert.ok(real.things[3].x < real.stops[0].x, 'Tutorial: the new obstacles should all come before the checkpoint');
+  console.log(`Tutorial: 300 checked; level 1 has ${minutes.toFixed(2)} minutes of running.`);
 }

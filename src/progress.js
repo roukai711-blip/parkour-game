@@ -62,9 +62,9 @@ function rememberChip(levelIndex, seed, id) {
 }
 
 // All the chips you've ever found, in every level (this unlocks runner colours).
+// Only the levels as they are now count (if a level changes, its old chips don't).
 function totalChipsFound() {
-  const found = loadProgress().chips || {};
-  return Object.values(found).reduce((sum, list) => sum + list.length, 0);
+  return LEVELS.reduce((sum, level, i) => sum + chipsFound(i, level.seed).length, 0);
 }
 
 // Secret rooms: the tip ("Slide into it!") shows until you've found one.
