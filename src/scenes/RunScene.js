@@ -29,6 +29,9 @@ class RunScene extends Phaser.Scene {
     this.tries = data.tries || 1;
     this.levelIndex = data.levelIndex || 0;
     this.lastCheckpoint = data.checkpoint === undefined ? -1 : data.checkpoint;
+    // How the whole run is going (kept when going back to a checkpoint), for the
+    // "Level complete!" screen.
+    this.stats = data.stats || { startTime: Date.now(), questionsRight: 0, questionsAsked: 0, timesDown: 0 };
 
     // Build the level from its seed and rules (see levelgen.js and levels.js).
     this.level = generateLevel(levelRules(this.levelIndex), runnerPhysics());
@@ -190,7 +193,7 @@ class RunScene extends Phaser.Scene {
   updateStopMarks() {
     this.stopMarks.forEach((mark, i) => {
       const reached = i <= this.lastCheckpoint;
-      const colors = { checkpoint: 0x4ff3ff, breakin: 0xff4fd8, end: 0xffe14f };
+      const colors = { checkpoint: 0x4ff3ff, breakin: 0xff4fd8, safehouse: 0xffe14f };
       mark.setFillStyle(reached ? 0x4fff8a : colors[this.level.stops[i].type]);
     });
   }
@@ -252,7 +255,7 @@ class RunScene extends Phaser.Scene {
   arriveAtStop(stop) {
     this.currentSpeed = 0;
     this.nextStop++;
-    if (stop.type === 'end') {
+    if (stop.type === 'safehouse') {
       this.finish();
       return;
     }
@@ -324,7 +327,13 @@ class RunScene extends Phaser.Scene {
     });
   }
 
+  countAnswer(result) {
+    this.stats.questionsAsked++;
+    if (result.correct) this.stats.questionsRight++;
+  }
+
   afterQuestion(result) {
+    this.countAnswer(result);
     if (result.reward === 'heart') {
       this.hearts = Math.min(TUNING.hearts, this.hearts + 1);
       this.updateHearts();
@@ -417,6 +426,7 @@ class RunScene extends Phaser.Scene {
   // section's revive hasn't been used yet. Otherwise go back to the last checkpoint.
   crash(words, tip) {
     this.state = 'fallen';
+    this.stats.timesDown++;
     this.runner.loseControl();
     this.currentSpeed = 0;
     // Freeze the runner where it is while you answer (unless it's already fallen off the screen).
@@ -445,7 +455,11 @@ class RunScene extends Phaser.Scene {
       bank: this.registry.get('questionBank'),
       hearts: this.hearts,
       hasShield: this.runner.hasShield,
-      onDone: (result) => (result.correct ? this.revive() : this.backToCheckpoint()),
+      onDone: (result) => {
+        this.countAnswer(result);
+        if (result.correct) this.revive();
+        else this.backToCheckpoint();
+      },
     });
   }
 
@@ -480,15 +494,26 @@ class RunScene extends Phaser.Scene {
   }
 
   backToCheckpoint() {
-    this.scene.restart({ tries: this.tries + 1, levelIndex: this.levelIndex, checkpoint: this.lastCheckpoint });
+    this.scene.restart({
+      tries: this.tries + 1,
+      levelIndex: this.levelIndex,
+      checkpoint: this.lastCheckpoint,
+      stats: this.stats,
+    });
   }
 
-  // Reached the end. (Later this becomes the safehouse and a "Level complete!" screen.)
+  // Reached the safehouse: walk inside, then show the "Level complete!" screen.
   finish() {
     this.state = 'finished';
     this.runner.body.setVelocity(0, 0);
-    this.bigMessage('You made it to the end!', COLORS.neonYellow);
-    this.time.delayedCall(3000, () => this.scene.restart({ tries: 1, levelIndex: this.levelIndex }));
+    this.runner.body.setAllowGravity(false);
+    this.runner.bubble.setVisible(false);
+    const picture = this.runner.picture;
+    this.tweens.add({ targets: picture, x: picture.x + 44, duration: 500 });
+    this.tweens.add({ targets: picture, alpha: 0, delay: 250, duration: 350 });
+    this.time.delayedCall(900, () => {
+      this.scene.launch('LevelCompleteScene', { levelIndex: this.levelIndex, stats: this.stats });
+    });
   }
 
   smallMessage(words, y = 40, color = COLORS.white) {
