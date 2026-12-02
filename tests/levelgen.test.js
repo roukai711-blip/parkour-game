@@ -142,3 +142,23 @@ for (let seed = 1; seed <= 40; seed++) {
 }
 
 console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
+
+// Wall-jump walls: only in levels that have wall-jumps, and clearly one-kick or two-kick.
+{
+  const { LEVELS: L, levelRules: rulesFor } = require('../src/levels.js');
+  let walls = 0;
+  L.forEach((level, i) => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const lv = generateLevel(Object.assign(rulesFor(i), { seed }));
+      for (const t of lv.things.filter((x) => x.type === 'tallWall')) {
+        walls++;
+        assert.ok(lv.rules.wallJumps, `${level.name}: tall wall but no wall-jumps`);
+        const one = t.height >= lv.rules.tallWallHeights[0] && t.height <= lv.rules.tallWallHeights[1];
+        const two = t.height >= lv.rules.twoKickHeights[0] && t.height <= lv.rules.twoKickHeights[1];
+        assert.ok(one || two, `${level.name}: wall height ${t.height} in between`);
+        assert.ok(t.height > 150, 'tall walls must be too high for a normal jump');
+      }
+    }
+  });
+  console.log(`Tall walls: ${walls} checked across all levels.`);
+}

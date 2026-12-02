@@ -64,6 +64,12 @@ const TUNING = {
   hearts: 3,
   safeTimeAfterHit: 1.5, // seconds
 
+  // Wall-jumps (levels 2 and 3): press jump while touching a tall wall to kick up it.
+  wallKickSpeed: 900, // how hard each kick pushes up (about 200 pixels high: higher than a normal jump)
+  wallKicks: 2, // kicks allowed on one wall (landing on the ground gives them back)
+  wallSlideSpeed: 110, // touching a wall, you slide down no faster than this
+  wallMissTime: 0.6, // seconds at a wall without kicking before it counts as a miss
+
   // How far from the left of the screen the runner stays while the world scrolls.
   playerScreenX: 220,
 };

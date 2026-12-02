@@ -1,6 +1,6 @@
 // Neon Rooftops: the runner.
 // Everything about the runner lives here: its body, its picture, and its moves
-// (running, jumping, sliding and vaulting).
+// (running, jumping, sliding, vaulting and wall-jumping).
 //
 // The picture comes from the runner sprite sheet (assets/sprites/runner.png),
 // a strip of 20 frames, each 80 x 80 pixels. Which frame shows when:
@@ -71,6 +71,12 @@ class Runner {
     // fills these in (the runner itself doesn't know where the obstacles are).
     this.findVaultTarget = () => null; // is there a low wall just ahead?
     this.isCeilingAbove = () => false; // is something hanging overhead?
+    this.onMissWall = () => {}; // called when you stay at a wall too long without kicking
+
+    // Wall-jumps (only in levels that have them).
+    this.canWallJump = false;
+    this.kicksLeft = TUNING.wallKicks;
+    this.wallTime = 0; // how long we've been at a wall without kicking
   }
 
   // ----- Where the runner is -----
@@ -154,6 +160,45 @@ class Runner {
     playSound(this.scene, 'vault', 0.6);
     this.squash(1.1, 0.9, 120);
     this.puffOfDust(4);
+  }
+
+  // ----- Wall-jumps -----
+  // Pressing against a wall (a building's side, or a tall rooftop wall)?
+  isTouchingWall() {
+    return this.canWallJump && this.body.blocked.right;
+  }
+
+  // A kick up the wall. You get up to two on one wall; landing gives them back.
+  doWallKick() {
+    if (this.isSliding()) this.stopSlide();
+    this.kicksLeft--;
+    this.body.setVelocityY(-TUNING.wallKickSpeed);
+    this.jumpBufferTimer = 0;
+    this.coyoteTimer = 0;
+    this.wallTime = 0;
+    this.jumpCount++;
+    this.kickCount = (this.kickCount || 0) + 1;
+    this.squash(0.9, 1.1, 120);
+    this.wallDust();
+    playSound(this.scene, 'jump', 0.6);
+  }
+
+  // A little puff of dust against the wall, where the foot pushes off.
+  wallDust() {
+    const scene = this.scene;
+    const x = this.body.right;
+    const y = this.feetY - 10;
+    for (let i = 0; i < 5; i++) {
+      const dot = scene.add.circle(x, y, Phaser.Math.Between(2, 4), 0xffffff, 0.6).setDepth(DEPTH.effects);
+      scene.tweens.add({
+        targets: dot,
+        x: x - Phaser.Math.Between(4, 20),
+        y: y + Phaser.Math.Between(-12, 12),
+        alpha: 0,
+        duration: Phaser.Math.Between(250, 400),
+        onComplete: () => dot.destroy(),
+      });
+    }
   }
 
   // Is something overhead stopping us from standing up?
@@ -279,12 +324,30 @@ class Runner {
     else this.coyoteTimer -= dt;
     this.jumpBufferTimer -= dt;
 
-    if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
+    // Wall-jumps: against a wall, slide down slowly, and pressing jump kicks up it.
+    const touchingWall = this.isTouchingWall();
+    if (onGround) this.kicksLeft = TUNING.wallKicks;
+    if (touchingWall && !onGround && body.velocity.y > TUNING.wallSlideSpeed) body.setVelocityY(TUNING.wallSlideSpeed);
+
+    if (this.jumpBufferTimer > 0 && touchingWall && this.kicksLeft > 0 && this.inControl) {
+      this.doWallKick();
+    } else if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
       this.doJump();
     } else if (onGround && !this.wasOnGround) {
       this.onLand();
     }
     this.wasOnGround = onGround;
+
+    // Stuck at a wall (standing at its foot, or sliding down it) without kicking? That's a miss.
+    if (touchingWall && this.inControl && body.velocity.y >= 0) {
+      this.wallTime += dt;
+      if (this.wallTime > TUNING.wallMissTime) {
+        this.wallTime = 0;
+        this.onMissWall();
+      }
+    } else {
+      this.wallTime = 0;
+    }
 
     // Count down the slide, then stand back up (unless something is overhead).
     if (this.isSliding()) {

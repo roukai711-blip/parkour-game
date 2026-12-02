@@ -12,7 +12,7 @@ level has a break-in puzzle. See [docs/game-design.md](docs/game-design.md) for 
 
 | | Phone (held sideways) | Computer |
 |---|---|---|
-| Jump (and vault low walls) | Swipe up, or the ▲ button | Space, ↑ or W |
+| Jump (and vault low walls, and wall-jump up tall walls) | Swipe up, or the ▲ button | Space, ↑ or W |
 | Slide | Swipe down, or the ▼ button | ↓ or S |
 | Answer questions, menus | Tap | Click, or 1 / 2 / 3, or arrow keys + Enter |
 | Pause | II button (top right) | Esc or P |
@@ -20,6 +20,7 @@ level has a break-in puzzle. See [docs/game-design.md](docs/game-design.md) for 
 Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 
 - **Dodge:** jump over robots, slide under drones. Jump near low walls to vault them, and slide under pipes and signs.
+- **Wall-jumps (levels 2 and 3):** press jump when you touch a tall wall to kick up it. The tallest walls need a second kick.
 - **3 hearts:** hitting something costs one. Falling or losing all your hearts means you're down.
 - **Revive:** once per section, answer a question to get back up. Otherwise you go back to the last checkpoint.
 - **Each level:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 3 minutes).
@@ -42,6 +43,8 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | Slides end too soon | `slideTime` | `src/config.js` |
 | Vaulting is too fussy | `vaultReach` (how close to a wall a jump becomes a vault) | `src/config.js` |
 | Getting hit feels unfair | `safeTimeAfterHit` (seconds of flashing) | `src/config.js` |
+| Wall-jumps are too hard / too easy | `wallKickSpeed` (how high a kick goes), `wallMissTime` (seconds at a wall before it counts as a miss), `wallSlideSpeed` | `src/config.js` |
+| Too many / too few tall walls, or too many two-kick walls | `tallWall` in `thingWeights`, `twoKickChance` (levels 2 and 3) | `src/levels.js` |
 | A question is wrong or unsuitable | edit, add or remove it | `src/knowledge.js` |
 | A sound is annoying | change its seed or settings, then remake the sounds (see below) | `tools/make-sounds.js` |
 
