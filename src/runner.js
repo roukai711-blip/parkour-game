@@ -193,8 +193,12 @@ class Runner {
 
   // ----- Getting hit -----
   // Flash for a moment, and can't be hit again straight away.
-  makeSafe() {
-    this.safeUntil = this.scene.time.now + TUNING.safeTimeAfterHit * 1000;
+  // seconds: how long to stay safe (normally the time in config.js).
+  // hurt: show the hurt pose and flash red (not when getting back up after a revive).
+  makeSafe(seconds = TUNING.safeTimeAfterHit, hurt = true) {
+    this.safeUntil = this.scene.time.now + seconds * 1000;
+    if (!hurt) return;
+    this.hitAt = this.scene.time.now;
     this.picture.setTint(0xff5a7a);
     this.scene.time.delayedCall(180, () => this.picture.clearTint());
     // A little hop, so you can feel the bump.
@@ -242,6 +246,17 @@ class Runner {
 
   regainControl() {
     this.inControl = true;
+  }
+
+  // Put the runner back on its feet at x, standing on a roof at height feetY
+  // (used when reviving after a fall).
+  respawnAt(x, feetY) {
+    if (this.isSliding()) this.stopSlide();
+    this.body.reset(x, feetY - TUNING.playerHeight / 2);
+    this.body.setVelocity(0, 0);
+    this.vaultStartedAt = null;
+    this.slideOnLanding = false;
+    this.wasOnGround = true;
   }
 
   // ----- Every frame -----
@@ -296,8 +311,7 @@ class Runner {
   pickFrame(time, onGround) {
     const F = RUNNER_FRAMES;
     // Just hit: the hurt pose for a moment.
-    const hitAgo = time - (this.safeUntil - TUNING.safeTimeAfterHit * 1000);
-    if (this.isSafe() && hitAgo < 250) return F.hurt;
+    if (this.hitAt !== undefined && time - this.hitAt < 250) return F.hurt;
     // Vaulting: play the forward flip, timed to last exactly as long as the hop.
     if (this.vaultStartedAt !== null) {
       const vaultTime = (2 * TUNING.vaultSpeed) / TUNING.gravity; // seconds in the air

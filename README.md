@@ -49,3 +49,4 @@ To try a different level layout in the browser, add `?seed=` and a number to the
 - [x] Step 7: Make it look good
 - [x] Step 8: Checkpoints and maths questions
 - [x] Step 9: General-knowledge questions
+- [x] Step 10: Revive
