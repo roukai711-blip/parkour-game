@@ -700,3 +700,27 @@ After playing the first two add-ons: level 1 should be a short tutorial level.
    - Cracked roofs have a **pulsing orange edge**, so they stand out.
    - In levels 2 and 3, if you do fall into a hole, you slide down its far side, so you can
      wall-kick out (just like falling short at a gap).
+
+## Version 2, add-on 5: Levels 4 and 5
+
+**Decisions** ✅
+
+- **Steadily harder.** Level 4, **"Sunrise"**: a bit faster and busier than level 3 (speed 385).
+  Level 5, **"Neon Storm"**: the hardest (speed 410), with the most hazards, more two-kick walls
+  and tighter jumps. Every jump, wall and hazard still follows the same fairness rules (checked
+  automatically).
+- **The look:** level 4 has a golden-orange sky with the sun coming up. Level 5 has a dark stormy
+  sky with **rain and lightning flashes** (new effects).
+- **Chips and secret rooms** like levels 2 and 3: 7 chips + a secret room with 3 more in each,
+  so **43 chips** in the game. **Two new runner colours** to unlock with the extra chips.
+- The level select screen fits 5 levels.
+
+**Build steps**
+
+1. **Two new levels.** Rules, seeds, skies, the level select screen for 5 levels, and two new
+   runner colours.
+   *Test:* every jump, wall and hazard in levels 4 and 5 is fair; robot players finish both; the
+   new colours unlock at the right totals.
+2. **The storm.** Rain and lightning flashes in level 5.
+   *Test:* the storm shows only in level 5, never hides an obstacle for long, and runs smoothly on
+   a phone.

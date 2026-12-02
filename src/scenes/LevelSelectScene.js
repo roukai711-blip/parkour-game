@@ -20,9 +20,10 @@ class LevelSelectScene extends Phaser.Scene {
 
     const progress = loadProgress();
     this.buttons = new ButtonGroup(this);
-    const width = 250;
-    const gap = 30;
-    const left = GAME_WIDTH / 2 - width - gap;
+    // One card per level, side by side.
+    const gap = 14;
+    const width = Math.min(250, Math.floor((GAME_WIDTH - 60 - gap * (LEVELS.length - 1)) / LEVELS.length));
+    const left = GAME_WIDTH / 2 - ((LEVELS.length - 1) * (width + gap)) / 2;
 
     LEVELS.forEach((level, i) => {
       const x = left + i * (width + gap);
@@ -33,7 +34,7 @@ class LevelSelectScene extends Phaser.Scene {
 
       // A little picture of the level's sky.
       const swatchKey = `swatch-${i}`;
-      makeGradientTexture(this, swatchKey, width - 40, 90, [
+      makeGradientTexture(this, swatchKey, width - 24, 90, [
         [0, level.sky.top, 1],
         [1, level.sky.bottom, 1],
       ]);
@@ -41,14 +42,14 @@ class LevelSelectScene extends Phaser.Scene {
       const status = !unlocked ? '🔒 Locked' : done ? `✓ Best time ${formatTime(best)}` : 'Not finished yet';
       const button = this.buttons.add(x, y, width, 290, '', () => this.play(i), { enabled: unlocked });
       const swatch = this.add.image(x, y - 70, swatchKey);
-      const moon = this.add.circle(x + 70, y - 90, 12, level.sky.moon);
-      const name = this.add.text(x, y + 30, level.name, uiFont(32)).setOrigin(0.5);
-      const subtitle = this.add.text(x, y + 68, level.subtitle, uiFont(22, '#c8b6e8', false)).setOrigin(0.5);
-      const note = this.add.text(x, y + 102, status, uiFont(17, done ? '#4fff8a' : '#c8d8e0', false)).setOrigin(0.5);
+      const moon = this.add.circle(x + width / 2 - 40, y - 90, 12, level.sky.sun || level.sky.moon || 0x8fa3c8).setAlpha(level.sky.sun || level.sky.moon ? 1 : 0);
+      const name = this.add.text(x, y + 30, level.name, uiFont(28)).setOrigin(0.5);
+      const subtitle = this.add.text(x, y + 66, level.subtitle, uiFont(18, '#c8b6e8', false)).setOrigin(0.5);
+      const note = this.add.text(x, y + 100, status, uiFont(15, done ? '#4fff8a' : '#c8d8e0', false)).setOrigin(0.5);
       // Data chips found in this level (each counts once, ever).
       const levelData = generateLevel(levelRules(i), runnerPhysics());
       const found = chipsFound(i, levelData.rules.seed).length;
-      const chips = this.add.text(x, y + 128, `◆ ${found} / ${chipTotal(levelData)} chips`, uiFont(16, '#ff9be9', false)).setOrigin(0.5);
+      const chips = this.add.text(x, y + 126, `◆ ${found} / ${chipTotal(levelData)} chips`, uiFont(15, '#ff9be9', false)).setOrigin(0.5);
       [swatch, moon, name, subtitle, note, chips].forEach((part) => part.setAlpha(unlocked ? 1 : 0.4));
     });
 
