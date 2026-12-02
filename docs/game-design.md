@@ -3,7 +3,7 @@
 This document records every design decision for the game, and why it was made.
 It's written in plain language so anyone can follow it.
 
-**Status:** Version 1 is built (all 16 steps). Next: playtest with 8–10 year olds and tune.
+**Status:** Version 1 is built and has had its first playtest (see the end of this document). Next: version 2 add-ons, starting with wall-jumps.
 
 ## At a glance
 
@@ -72,8 +72,7 @@ and the game is built with **Phaser** and hosted free on **GitHub Pages**.
 - **Why:** this gives the game its "sprint, then breathe" rhythm. It's fair to kids who
   read slowly, works for both maths and general knowledge, and is the easiest option to build.
 - *Other options considered:* choosing between a high and a low path to pick an answer
-  (could be added later as an occasional bonus), and collecting floating answer tokens
-  while running.
+  (decided against, see Topic 5), and collecting floating answer tokens while running.
 - *Notes for later:*
   - The puzzle is **picked at random from a list of puzzle types** (see "Break-in puzzles" in Topic 5).
   - We still need to decide **how many times** you can recover by answering (Topic 4).
@@ -226,8 +225,9 @@ In rough order:
 6. Slopes and stairs
 7. Rooftop hazards, such as crumbling roofs and electric puddles
 8. Big cinematic moves
-9. Answer paths: choosing a high or low route to pick an answer
-10. A swooping drone enemy that dives down
+
+*Removed after the first playtest:* answer paths (choosing a high or low route to pick an
+answer) and a swooping drone that dives down. The designer decided against both.
 
 **Why:** a small version 1 means a finished, playable game sooner, and we can check that
 the core rhythm (run, breathe, break in, run) is fun before adding more.
@@ -310,7 +310,7 @@ START → run (~30 s) → ✅ Checkpoint + question
 - Touching either one costs **1 heart**. You never fight them, you only dodge.
 - **Why:** it's clear and fair, because kids quickly learn that a robot means jump and a
   drone means slide. Robots and drones (rather than people) keep it kid-friendly.
-- *Idea for later:* a swooping drone that dives down (Topic 5's "saved for later" list).
+- *Decided against (after the first playtest):* a swooping drone that dives down.
 
 ### 7C. Obstacles
 
@@ -505,3 +505,14 @@ phone and a computer. We don't move to the next step until the current one works
 
 **Version 1 is done when all 16 steps work.** After that, start on the "Saved for later"
 list in Topic 5, beginning with wall-jumps.
+
+## First playtest (after version 1)
+
+- **Everything worked well** on phone and computer, including the sounds and the lockpick
+  vibration.
+- Changed straight away: levels were too long, so they're now **about 3 minutes** instead
+  of 5, and the end screen now counts **every** question (a wrong answer then a right one
+  is "1 of 2").
+- **It's a little boring so far.** The plan is to fix that with the version 2 add-ons
+  from the "Saved for later" list, starting with wall-jumps.
+- Two ideas were removed from the list: answer paths, and the swooping drone.
