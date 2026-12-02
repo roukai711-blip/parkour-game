@@ -26,6 +26,7 @@ const config = {
     RunScene,
     QuestionScene,
     BreakInScene,
+    SecretRoomScene,
     LevelCompleteScene,
     SettingsScene,
     StyleScene,

@@ -48,7 +48,7 @@ class LevelSelectScene extends Phaser.Scene {
       // Data chips found in this level (each counts once, ever).
       const levelData = generateLevel(levelRules(i), runnerPhysics());
       const found = chipsFound(i, levelData.rules.seed).length;
-      const chips = this.add.text(x, y + 128, `◆ ${found} / ${levelData.chips.length} chips`, uiFont(16, '#ff9be9', false)).setOrigin(0.5);
+      const chips = this.add.text(x, y + 128, `◆ ${found} / ${chipTotal(levelData)} chips`, uiFont(16, '#ff9be9', false)).setOrigin(0.5);
       [swatch, moon, name, subtitle, note, chips].forEach((part) => part.setAlpha(unlocked ? 1 : 0.4));
     });
 

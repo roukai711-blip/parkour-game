@@ -605,3 +605,10 @@ list in Topic 5, beginning with wall-jumps.
 3. **Secret rooms.** A glowing hatch in each level: slide into it, solve a puzzle, run through a
    short bonus room with 3 chips, and carry on. Running past skips it.
    *Test:* the room is easy to skip, its chips count, and you always come back out safely.
+   *How it's built:* the hatch sits on an ordinary roof, away from the stops, with clear roof
+   before it (from where you land: 0.7 s to see it and slide) and after it (1 s, to pop back out
+   safely). Until you've found your first secret room, a tip points it out. Sliding into it starts
+   a break-in puzzle; then you drop into a safe data vault (no gaps, nothing that hurts) with
+   3 chips: one needs a jump at a glowing arrow, one needs a super jump from a bounce pad, and one
+   needs another jump. The exit door puts you back on the roof just past the hatch. One visit per
+   run; on a replay you can go in again, but chips still only count once.

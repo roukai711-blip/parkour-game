@@ -258,3 +258,39 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
   });
   console.log(`Chips: ${chips} checked, all reachable.`);
 }
+
+// The secret hatch: one in every level, on an ordinary roof away from the stops, with clear
+// roof before it (to see it and slide in) and after it (to pop back out safely).
+{
+  const { LEVELS: L, levelRules: rulesFor } = require('../src/levels.js');
+  const { latestLanding: landingOf, kickAirTime: airOf, chipTotal } = require('../src/levelgen.js');
+  let hatches = 0;
+  L.forEach((level, i) => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const lv = generateLevel(Object.assign(rulesFor(i), { seed }));
+      const r = lv.rules;
+      const h = lv.hatch;
+      const where = `${level.name} seed ${seed}`;
+      assert.ok(h, `${where}: no hatch`);
+      hatches++;
+      const b = lv.buildings[h.building];
+      assert.ok(!b.stop && !b.tall, `${where}: hatch on a stop or tall building`);
+      const before = r.hatchClearBefore * r.runSpeed;
+      const after = r.hatchClearAfter * r.runSpeed;
+      // On the roof: you've landed well before it, and the roof carries on well after it.
+      assert.ok(h.x - before >= landingOf(lv.buildings[h.building - 1], b, r.runSpeed, lv.physics) - 1, `${where}: hatch too near the landing`);
+      assert.ok(h.x + h.width + after <= b.x + b.width, `${where}: hatch too near the roof's end`);
+      assert.ok(lv.stops.every((s) => Math.abs(s.x - h.x) >= r.stopWidth), `${where}: hatch too near a stop`);
+      // Nothing in the way (after a tall wall you land well past it).
+      lv.things.forEach((t) => {
+        if (t.building !== h.building) return;
+        const end = t.x + t.width + (t.type === 'tallWall' ? airOf(t, r, lv.physics) * r.runSpeed : 0);
+        assert.ok(end < h.x - before || t.x > h.x + h.width + after, `${where}: ${t.type} in the way of the hatch`);
+      });
+      // The secret room's chips come after the route's chips.
+      assert.deepStrictEqual(lv.secretChips.map((c) => c.id), [7, 8, 9], `${where}: secret chip ids`);
+      assert.strictEqual(chipTotal(lv), 10);
+    }
+  });
+  console.log(`Secret hatches: ${hatches} checked, all clear.`);
+}
