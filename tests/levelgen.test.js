@@ -374,3 +374,51 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
   });
   console.log(`Puddles: ${puddles} checked, the shortest moment to jump is ${narrowest.toFixed(2)}s.`);
 }
+
+// Crumbling roofs (levels 2 and 3): cracked landings leave room for the quick hop, and
+// crumbling edges always leave a fair jump.
+{
+  const { LEVELS: L, levelRules: rulesFor } = require('../src/levels.js');
+  let counts = { landing: 0, edge: 0 };
+  L.forEach((level, i) => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const lv = generateLevel(Object.assign(rulesFor(i), { seed }));
+      const r = lv.rules;
+      const speed = r.runSpeed;
+      const p = lv.physics;
+      const where = `${level.name} seed ${seed}`;
+      if (!r.landingCracks && !r.edgeCracks) {
+        assert.strictEqual(lv.cracks.length, 0, `${where}: cracks in a level without them`);
+        continue;
+      }
+      lv.cracks.forEach((c, k) => {
+        counts[c.kind]++;
+        const b = lv.buildings[c.building];
+        assert.ok(!b.stop && !b.tall && c.x >= r.hazardsFrom, `${where}: crack ${k} in a bad place`);
+        if (k > 0) assert.ok(c.x - lv.cracks[k - 1].x >= r.crackSpacing && c.building - lv.cracks[k - 1].building >= 2, `${where}: cracks too close`);
+        const others = [...lv.things, ...lv.puddles].filter((t) => t.building === c.building);
+        if (c.kind === 'landing') {
+          assert.strictEqual(c.x, b.x, `${where}: landing cracks start the roof`);
+          assert.ok(b.jump.needsJump && !lv.chips.some((ch) => ch.kind === 'gap' && ch.building === c.building), `${where}: landing cracks after no gap, or under a chip`);
+          // A hop from anywhere on the cracks lands, with time to react, before anything else.
+          const hopClear = c.x + c.width + (2 * p.jumpSpeed / p.gravity + r.hopReactTime) * speed;
+          assert.ok(others.every((t) => t.x >= hopClear), `${where}: something in the way of the hop`);
+          assert.ok(hopClear <= b.x + b.width - r.edgeClearTime * speed, `${where}: hop lands too near the roof's end`);
+          // The hop is a fair moment: the jump buffer + the time before it breaks + coyote time.
+          assert.ok(0.15 + r.crackBreakTime + 0.1 >= r.minJumpWindow, `${where}: the hop is too quick`);
+        } else {
+          assert.strictEqual(c.x + c.width, b.x + b.width, `${where}: edge cracks end the roof`);
+          const next = lv.buildings[c.building + 1];
+          assert.ok(!next.stop && !next.tall && !lv.chips.some((ch) => ch.kind === 'gap' && ch.building === c.building + 1), `${where}: edge cracks before a stop, tall building or chip`);
+          // The wider gap is still a fair jump...
+          const w = jumpWindow({ x: b.x, width: b.width - c.width, top: b.top }, next, speed, p);
+          assert.ok(w && w.needsJump && (w.end - w.start) / speed >= r.minJumpWindow - 1e-9, `${where}: crumbling edge makes an unfair jump`);
+          // ...with time to react after the last thing before it, and it falls away well before you get there.
+          assert.ok(others.every((t) => w.start - (t.x + t.width) >= r.landingReactTime * speed - 1), `${where}: no time to react before a crumbling edge`);
+          assert.ok(r.edgeCollapse * speed > c.x - w.start + r.landingReactTime * speed, `${where}: the edge falls too late to react`);
+        }
+      });
+    }
+  });
+  console.log(`Crumbling roofs: ${counts.landing} cracked landings and ${counts.edge} crumbling edges checked.`);
+}

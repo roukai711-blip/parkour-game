@@ -72,6 +72,10 @@ class RunScene extends Phaser.Scene {
     // Electric puddles (levels 2 and 3): touching one is a hit, like an obstacle.
     this.puddles = new Puddles(this, this.level, this.obstacles.dangerZones);
     this.puddleTipShown = false;
+    // Crumbling roofs (levels 2 and 3): cracked stretches are separate pieces of roof that can break.
+    this.crumble = new Crumble(this, this.level);
+    this.physics.add.collider(this.runner.box, this.crumble.solids);
+    this.fellThrough = null;
     // Data chips: the ones already collected this run don't come back after a restart.
     this.chips = new Chips(this, this.level, this.stats.chips, (chip) => this.collectChip(chip));
     // The secret hatch (closed for good once you've been in, this run).
@@ -129,6 +133,7 @@ class RunScene extends Phaser.Scene {
     this.city.update(left);
     this.obstacles.update(left);
     this.puddles.update(left);
+    if (this.state === 'running' || this.state === 'braking') this.crumble.update(left, this.runner, this.time.now);
     if (this.state === 'running' || this.state === 'braking') this.chips.update(left, this.runner.body);
     const touching = this.enemies.update(left, this.time.now, this.runner.body);
     if (touching && this.state === 'running' && !this.runner.isSafe()) this.hitSomething(touching);
@@ -631,9 +636,16 @@ class RunScene extends Phaser.Scene {
     }
   }
 
-  // Fell into a gap.
+  // Fell into a gap (or through a crumbling roof).
   fall() {
-    this.crash('Oops!', 'Jump the gaps between buildings');
+    this.fellThrough = this.crumble.brokenAt(this.runner.x);
+    const crack = this.fellThrough;
+    const tip = !crack
+      ? 'Jump the gaps between buildings'
+      : crack.kind === 'landing'
+        ? 'Cracked roofs break: jump again quickly!'
+        : 'Crumbling edge: jump a little earlier!';
+    this.crash('Oops!', tip);
   }
 
   // Hit an obstacle or enemy: lose a heart (unless a shield blocks it).
@@ -754,8 +766,14 @@ class RunScene extends Phaser.Scene {
     }
     // Fell, or went down over a gap? Land safely on the far side of the gap.
     // (The start of every rooftop is kept clear of obstacles.)
+    // Through a cracked landing? Back up just past the cracks.
     const fellOff = runner.feetY > this.roofUnderTop(runner.x) + 2;
-    if (fellOff || !this.roofUnder(runner.x)) {
+    const crack = this.fellThrough;
+    this.fellThrough = null;
+    if (crack && crack.kind === 'landing') {
+      runner.respawnAt(crack.x + crack.width + 40, crack.top);
+      this.roofIndex = crack.building;
+    } else if (fellOff || !this.roofUnder(runner.x)) {
       const next = this.level.buildings[Math.min(this.roofIndex + 1, this.level.buildings.length - 1)];
       runner.respawnAt(next.x + 90, next.top);
       this.roofIndex = this.level.buildings.indexOf(next);

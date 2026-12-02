@@ -688,3 +688,15 @@ After playing the first two add-ons: level 1 should be a short tutorial level.
    edges crumbling behind you. Falling through means you're down.
    *Test:* every cracked roof can be cleared by jumping late or by a quick double hop; collapsing
    roofs always leave a fair jump; robot players finish levels 2 and 3.
+   *What changed while building it:*
+   - **"Collapse ahead" became "crumbling edges".** The levels are busy, and a hole in the middle of
+     a roof needs a long empty stretch around it, which hardly ever exists. The end of a roof (before
+     a gap) is always kept clear, so instead **the roof edge crumbles away as you get close**: the
+     gap gets wider and you jump a little earlier. Same idea, and it fits fairly in many places.
+   - **The quick hop is the fair way off a cracked landing.** You can press jump a little before
+     landing (the jump buffer), any time in the quarter second before the cracks break, or just after
+     (coyote time). That's about half a second, longer than the shortest "when to jump" moment. The
+     roof after the cracks is kept clear, so the hop always lands safely.
+   - Cracked roofs have a **pulsing orange edge**, so they stand out.
+   - In levels 2 and 3, if you do fall into a hole, you slide down its far side, so you can
+     wall-kick out (just like falling short at a gap).

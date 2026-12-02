@@ -87,9 +87,15 @@ class City {
     }
 
     // What you stand on: an invisible solid block the same shape as the building.
-    const solid = scene.add.rectangle(b.x, b.top, b.width, height).setOrigin(0, 0);
-    this.roofs.add(solid);
-    parts.push(solid);
+    // A cracked stretch (see crumble.js) is left out: it's a separate piece that can break.
+    const crack = (this.level.cracks || []).find((c) => c.x >= b.x && c.x < b.x + b.width);
+    const pieces = crack ? [[b.x, crack.x], [crack.x + crack.width, b.x + b.width]] : [[b.x, b.x + b.width]];
+    pieces.forEach(([from, to]) => {
+      if (to - from < 1) return;
+      const solid = scene.add.rectangle(from, b.top, to - from, height).setOrigin(0, 0);
+      this.roofs.add(solid);
+      parts.push(solid);
+    });
     return parts;
   }
 
