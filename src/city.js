@@ -78,6 +78,14 @@ class City {
 
     if (b.stop) parts.push(...this.makeStopMarker(b.stop));
 
+    // A tall building (wall-jump up it): yellow arrows up its side, like the tall rooftop walls.
+    if (b.tall) {
+      const arrows = scene.add.graphics().setDepth(DEPTH.buildings);
+      arrows.fillStyle(COLORS.roofEdge, 0.9);
+      for (let y = b.top + 30; y < GAME_HEIGHT; y += 34) arrows.fillTriangle(b.x + 14, y - 12, b.x + 23, y, b.x + 5, y);
+      parts.push(arrows);
+    }
+
     // What you stand on: an invisible solid block the same shape as the building.
     const solid = scene.add.rectangle(b.x, b.top, b.width, height).setOrigin(0, 0);
     this.roofs.add(solid);
