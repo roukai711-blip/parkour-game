@@ -86,10 +86,13 @@ class RunScene extends Phaser.Scene {
     this.hearts = TUNING.hearts;
     this.reviveUsed = false; // one revive per section
     this.helpTarget = null; // a tall wall to help the runner over after a revive
+    // (The same screen is reused for every level and restart, so reset these each time.)
+    this.hintFading = false;
+    this.currentTip = null;
     this.roofIndex = 0; // which building the runner last stood on
 
     this.createHud();
-    this.startedAt = this.time.now;
+    this.startedAt = null; // set on the first frame (the clock isn't up to date yet during a restart)
     // 'running', 'braking' (slowing down for a stop), 'question', 'fallen' or 'finished'
     this.state = 'running';
 
@@ -482,6 +485,7 @@ class RunScene extends Phaser.Scene {
     // or after 15 seconds, or at the first stop.
     const r = this.runner;
     const tried = r.jumpCount >= 2 && r.slideCount >= 2;
+    if (this.startedAt === null) this.startedAt = this.time.now;
     const late = this.time.now - this.startedAt > 15000 || this.state !== 'running';
     if (this.hintText.visible && !this.hintFading && (tried || late)) {
       this.hintFading = true;
