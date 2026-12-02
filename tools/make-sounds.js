@@ -46,6 +46,7 @@ const SOUNDS = {
   tick: { preset: 'click', seed: 8, maxLength: 0.03, loudness: 0.5 },
   unlock: { preset: 'powerUp', seed: 11, minLength: 0.25, maxLength: 0.55, loudness: 0.85 },
   complete: { preset: 'powerUp', seed: 4, minLength: 0.5, maxLength: 1.0, loudness: 0.9, tweak: { p_env_sustain: 0.5, p_env_decay: 0.4, p_repeat_speed: 0 } },
+  chip: { preset: 'pickupCoin', seed: 21, minLength: 0.15, maxLength: 0.35, loudness: 0.8, tweak: { p_base_freq: 0.55 } },
   kick: { preset: 'jump', seed: 12, minLength: 0.12, maxLength: 0.22, loudness: 0.85, tweak: { p_base_freq: 0.5, p_freq_ramp: 0.3 } },
   click: { preset: 'blipSelect', seed: 1, maxLength: 0.06, loudness: 0.55 },
 };

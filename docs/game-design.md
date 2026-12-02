@@ -566,3 +566,41 @@ list in Topic 5, beginning with wall-jumps.
   always land before the roof ends.
 
 **Status:** Version 1 is built and playtested. Version 2: wall-jumps are done (see the end of this document).
+
+---
+
+## Version 2, add-on 2: Collectibles and secret rooms
+
+**Decisions** ✅
+
+- **Data chips, only a few, each one a small challenge:** about **10 per level**: 7 in tricky
+  spots along the run, and 3 inside the level's secret room. Tricky spots include:
+  - **high above a gap:** jump at the right moment
+  - **just above a low wall:** the vault catches it
+  - **under a pipe or sign:** slide to grab it
+  - **on top of a tall wall** (levels 2 and 3): kick up to get it
+- **Every chip can always be reached** with the right move, at the right moment.
+- **Chips unlock runner colours.** Each chip counts **once, ever** (collecting it again on a replay
+  doesn't count twice). Your total chips, saved in the browser, unlock new colour styles for the
+  runner, chosen in a new **Style** menu. Each level shows the chips you've found, like "6 / 10".
+- **Secret rooms: an optional secret door** in every level. Somewhere is a small glowing **hatch**
+  in a rooftop. **Slide into it** to stop and break in (one of the three puzzles). Inside is a
+  short, **safe bonus room** with the level's last 3 chips. Then you pop back out and carry on.
+  To skip it, just run past.
+- **All three levels** get chips and a secret room.
+- *Why:* chips give a reason to replay and to take small risks. Colours are a reward kids can see.
+  The secret door adds a "should I?" choice, without making anyone do an extra puzzle.
+
+**Build steps**
+
+1. **Chips.** The level generator places 7 chips in tricky spots, each checked to be reachable.
+   Collecting them, a chip counter while running, and chips found per level (on the
+   "Level complete!" and level select screens).
+   *Test:* every chip can be reached, and each chip only counts once.
+2. **Runner colours.** A Style menu on the title screen with colour styles, unlocked by
+   total chips found.
+   *Test:* styles unlock at the right totals, and the chosen style shows in the game and is
+   remembered.
+3. **Secret rooms.** A glowing hatch in each level: slide into it, solve a puzzle, run through a
+   short bonus room with 3 chips, and carry on. Running past skips it.
+   *Test:* the room is easy to skip, its chips count, and you always come back out safely.

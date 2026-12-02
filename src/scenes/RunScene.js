@@ -31,7 +31,7 @@ class RunScene extends Phaser.Scene {
     this.lastCheckpoint = data.checkpoint === undefined ? -1 : data.checkpoint;
     // How the whole run is going (kept when going back to a checkpoint), for the
     // "Level complete!" screen.
-    this.stats = data.stats || { startTime: Date.now(), questionsRight: 0, questionsAsked: 0, timesDown: 0 };
+    this.stats = data.stats || { startTime: Date.now(), questionsRight: 0, questionsAsked: 0, timesDown: 0, chips: [] };
 
     // Build the level from its seed and rules (see levelgen.js and levels.js).
     this.level = generateLevel(levelRules(this.levelIndex), runnerPhysics());
@@ -66,6 +66,8 @@ class RunScene extends Phaser.Scene {
       (box, zone) => this.state === 'running' && !zone.thing.vaulted && !this.runner.isSafe()
     );
     this.enemies = new Enemies(this, this.level);
+    // Data chips: the ones already collected this run don't come back after a restart.
+    this.chips = new Chips(this, this.level, this.stats.chips, (chip) => this.collectChip(chip));
     // Tall rooftop walls are solid: the runner bumps into them (and can wall-jump up them).
     this.physics.add.collider(this.runner.box, this.obstacles.solids);
     this.runner.canWallJump = !!this.level.rules.wallJumps;
@@ -113,6 +115,7 @@ class RunScene extends Phaser.Scene {
     const left = this.cameras.main.scrollX;
     this.city.update(left);
     this.obstacles.update(left);
+    if (this.state === 'running' || this.state === 'braking') this.chips.update(left, this.runner.body);
     const touching = this.enemies.update(left, this.time.now, this.runner.body);
     if (touching && this.state === 'running' && !this.runner.isSafe()) this.hitSomething(touching);
   }
@@ -135,6 +138,14 @@ class RunScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(DEPTH.hud);
     this.updateReviveText();
+
+    // Data chips collected this run, out of how many are in the level.
+    this.chipIcon = this.add.image(30, 112, 'chip').setScale(0.6).setScrollFactor(0).setDepth(DEPTH.hud);
+    this.chipText = this.add
+      .text(46, 102, '', { fontFamily: 'Arial, sans-serif', fontSize: '18px', color: '#ff9be9' })
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud);
+    this.updateChipText();
 
     // Which seed made this level, and how many tries so far.
     const small = { fontFamily: 'Arial, sans-serif', fontSize: '16px', color: '#c8b6e8' };
@@ -282,6 +293,20 @@ class RunScene extends Phaser.Scene {
     drawHeart(0xffffff, 0.18);
     g.generateTexture('heart-empty', 28, 28);
     g.destroy();
+  }
+
+  updateChipText() {
+    this.chipText.setText(`${this.stats.chips.length} / ${this.level.chips.length}`);
+  }
+
+  // Touched a chip: count it for this run, and remember it forever (each chip counts once).
+  collectChip(chip) {
+    this.stats.chips.push(chip.id);
+    const firstTime = rememberChip(this.levelIndex, this.level.rules.seed, chip.id);
+    this.updateChipText();
+    this.tweens.add({ targets: this.chipIcon, scale: 1, duration: 120, yoyo: true });
+    playSound(this, 'chip', 0.8);
+    if (firstTime && totalChipsFound() === 1) this.floatingTip('You found a data chip!', '#ff9be9');
   }
 
   updateReviveText() {
@@ -682,7 +707,12 @@ class RunScene extends Phaser.Scene {
     this.tweens.add({ targets: picture, x: picture.x + 44, duration: 500 });
     this.tweens.add({ targets: picture, alpha: 0, delay: 250, duration: 350 });
     this.time.delayedCall(900, () => {
-      this.scene.launch('LevelCompleteScene', { levelIndex: this.levelIndex, stats: this.stats });
+      this.scene.launch('LevelCompleteScene', {
+        levelIndex: this.levelIndex,
+        stats: this.stats,
+        chipsInLevel: this.level.chips.length,
+        seed: this.level.rules.seed,
+      });
     });
   }
 

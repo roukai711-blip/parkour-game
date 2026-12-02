@@ -6,10 +6,12 @@ class LevelCompleteScene extends Phaser.Scene {
     super('LevelCompleteScene');
   }
 
-  // data: { levelIndex, stats: { startTime, questionsRight, questionsAsked, timesDown } }
+  // data: { levelIndex, stats: { startTime, questionsRight, questionsAsked, timesDown, chips }, chipsInLevel, seed }
   init(data) {
     this.levelIndex = data.levelIndex || 0;
     this.stats = data.stats;
+    this.chipsInLevel = data.chipsInLevel || 0;
+    this.seed = data.seed;
   }
 
   create() {
@@ -33,9 +35,11 @@ class LevelCompleteScene extends Phaser.Scene {
       ['Time', time],
       ['Questions answered right', `${s.questionsRight} of ${s.questionsAsked}`],
       ['Times down', String(s.timesDown)],
+      // Chips: this run, and found altogether in this level (each counts once, ever).
+      ['Data chips', `${s.chips.length} this run  ·  ${chipsFound(this.levelIndex, this.seed).length} / ${this.chipsInLevel} found`],
     ];
     lines.forEach(([label, value], i) => {
-      const y = 220 + i * 44;
+      const y = 205 + i * 38;
       this.add.text(GAME_WIDTH / 2 - 20, y, label, uiFont(24, COLORS.white, false)).setOrigin(1, 0.5);
       this.add.text(GAME_WIDTH / 2 + 20, y, value, uiFont(26, COLORS.neonCyan)).setOrigin(0, 0.5);
     });

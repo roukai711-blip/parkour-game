@@ -18,7 +18,7 @@ const FADE_TIME = 1200; // milliseconds
 // The sound effects (made by tools/make-sounds.js).
 const SOUND_EFFECTS = [
   'jump', 'vault', 'slide', 'land', 'hit', 'shieldOn', 'shieldPop', 'reward', 'robot', 'drone',
-  'right', 'wrong', 'flip', 'match', 'beep', 'buzz', 'tick', 'unlock', 'complete', 'click', 'kick',
+  'right', 'wrong', 'flip', 'match', 'beep', 'buzz', 'tick', 'unlock', 'complete', 'click', 'kick', 'chip',
 ];
 
 // Play a sound effect, if it has loaded.

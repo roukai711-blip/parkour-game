@@ -188,3 +188,73 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
   });
   console.log(`Tall walls: ${walls} checked across all levels.`);
 }
+
+// Data chips: 7 per level, spread out, and every one can be reached with the right move.
+{
+  const { LEVELS: L, levelRules: rulesFor } = require('../src/levels.js');
+  const { CHIP_RADIUS: R } = require('../src/levelgen.js');
+  // Does the runner's body (front edge x, feet y; 32 wide, 56 tall) touch the chip?
+  const touches = (front, feet, chip, height = 56) =>
+    front > chip.x - R && front - 32 < chip.x + R && feet > chip.y - R && feet - height < chip.y + R;
+  // Fly from (front, feet) with upward speed vy, forward at `speed`. Did we touch the chip?
+  function flight(front, feet, vy, speed, g, chip, landY) {
+    const dt = 1 / 60;
+    for (let i = 0; i < 300; i++) {
+      vy += g * dt;
+      front += speed * dt;
+      feet += vy * dt;
+      if (touches(front, feet, chip)) return true;
+      if (vy > 0 && feet >= landY) return false;
+    }
+    return false;
+  }
+  let chips = 0;
+  L.forEach((level, i) => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const lv = generateLevel(Object.assign(rulesFor(i), { seed }));
+      const r = lv.rules;
+      const p = lv.physics;
+      assert.ok(lv.chips.length === r.chipsOnRoute, `${level.name} seed ${seed}: ${lv.chips.length} chips`);
+      lv.chips.forEach((c, k) => {
+        chips++;
+        assert.strictEqual(c.id, k);
+        if (k > 0) assert.ok(c.x - lv.chips[k - 1].x >= r.chipSpacing, `${level.name} seed ${seed}: chips too close`);
+        const b = lv.buildings[c.building];
+        if (c.kind === 'gap') {
+          const a = lv.buildings[c.building - 1];
+          const w = b.jump;
+          // A jump in the middle of the window catches it; so do jumps a bit early or late.
+          for (const f of [0.35, 0.5, 0.65]) {
+            assert.ok(flight(w.start + (w.end - w.start) * f, a.top, -p.jumpSpeed, r.runSpeed, p.gravity, c, Math.min(a.top, b.top)),
+              `${level.name} seed ${seed}: gap chip ${k} missed by a jump at ${f * 100}% of the window`);
+          }
+        } else if (c.kind === 'vault') {
+          const t = lv.things[c.of];
+          // The vault hop, pressing jump from half the vault reach away.
+          assert.ok(flight(t.x - 85, t.top, -560, r.runSpeed, p.gravity, c, t.top), `${level.name} seed ${seed}: vault chip ${k} missed`);
+        } else if (c.kind === 'slide') {
+          assert.ok(touches(c.x + 10, b.top, c, 28), `${level.name} seed ${seed}: slide chip ${k} missed by a slide`);
+        } else if (c.kind === 'wall') {
+          const t = lv.things[c.of];
+          // Kick up the wall (twice for a two-kick wall), then over the top.
+          const dt = 1 / 60;
+          let front = t.x;
+          let feet = t.top;
+          let vy = -p.wallKickSpeed;
+          let kicks = t.height > r.tallWallHeights[1] ? 1 : 0;
+          let got = false;
+          for (let s = 0; s < 400 && !got; s++) {
+            vy += p.gravity * dt;
+            feet += vy * dt;
+            if (feet < t.top - t.height) front += r.runSpeed * dt; // above the wall: moving forward again
+            if (vy > 0 && kicks > 0 && front <= t.x) { vy = -p.wallKickSpeed; kicks--; }
+            got = touches(front, feet, c);
+            if (vy > 0 && feet >= t.top) break;
+          }
+          assert.ok(got, `${level.name} seed ${seed}: wall chip ${k} missed`);
+        }
+      });
+    }
+  });
+  console.log(`Chips: ${chips} checked, all reachable.`);
+}
