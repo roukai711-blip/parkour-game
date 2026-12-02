@@ -3,7 +3,7 @@
 //
 // At a checkpoint (mode 'checkpoint'):
 //   Right answer: choose a reward (+1 Heart or Shield).
-//   Wrong answer: one more try, with a different question.
+//   Wrong answer: the right answer is shown; press "Next question" for one more try.
 //   Wrong again: the right answer is shown, no reward, and the game carries on.
 //
 // When you're down (mode 'revive'): just one question.
@@ -58,7 +58,7 @@ class QuestionScene extends Phaser.Scene {
     this.question = this.bank.next();
     this.asked++;
 
-    const heading = this.attempt === 1 ? this.title : "Not quite! Here's another one:";
+    const heading = this.attempt === 1 ? this.title : "Here's another one:";
     this.addText(GAME_WIDTH / 2, 100, heading, 30, this.attempt === 1 ? COLORS.neonYellow : COLORS.neonPink);
     // Longer questions get smaller letters, so they still fit.
     const length = this.question.text.length;
@@ -96,11 +96,17 @@ class QuestionScene extends Phaser.Scene {
     this.colourOption(index, 0x9b1d3a);
     this.shake(this.options[index].parts);
     if (this.attempt === 1 && this.mode === 'checkpoint') {
-      // One more try, with a different question.
-      this.feedback.setText('Not quite…');
-      this.time.delayedCall(1100, () => {
-        this.attempt = 2;
-        this.askQuestion();
+      // Show the right answer, then one more try with a different question
+      // when you press "Next question".
+      this.colourOption(right, 0x1f8a4c);
+      this.feedback.setText(`Not quite! The answer is ${this.question.choices[right]}.`);
+      this.time.delayedCall(900, () => {
+        this.options = [];
+        this.addOption(GAME_WIDTH / 2, 466, 260, 54, 'Next question', null, () => {
+          this.attempt = 2;
+          this.askQuestion();
+        });
+        this.lockBriefly();
       });
     } else {
       // Show the right answer, so you still learn something.
@@ -207,7 +213,7 @@ class QuestionScene extends Phaser.Scene {
 
   press(option) {
     if (this.locked || !option.enabled) return;
-    if (option.text.text === 'Continue' || option.parts.length > 3) playSound(this, 'click', 0.6);
+    if (option.text.text === 'Continue' || option.text.text === 'Next question' || option.parts.length > 3) playSound(this, 'click', 0.6);
     option.onPress();
   }
 
