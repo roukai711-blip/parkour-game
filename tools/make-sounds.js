@@ -46,6 +46,7 @@ const SOUNDS = {
   tick: { preset: 'click', seed: 8, maxLength: 0.03, loudness: 0.5 },
   unlock: { preset: 'powerUp', seed: 11, minLength: 0.25, maxLength: 0.55, loudness: 0.85 },
   complete: { preset: 'powerUp', seed: 4, minLength: 0.5, maxLength: 1.0, loudness: 0.9, tweak: { p_env_sustain: 0.5, p_env_decay: 0.4, p_repeat_speed: 0 } },
+  kick: { preset: 'jump', seed: 12, minLength: 0.12, maxLength: 0.22, loudness: 0.85, tweak: { p_base_freq: 0.5, p_freq_ramp: 0.3 } },
   click: { preset: 'blipSelect', seed: 1, maxLength: 0.06, loudness: 0.55 },
 };
 
@@ -62,12 +63,14 @@ function seededRandom(seed) {
 
 // Ask jsfxr for a sound, and return its samples as numbers from -1 to 1.
 function makeSamples(recipe) {
+  // jsfxr uses Math.random, both to pick a preset's settings and to make "noise"
+  // sounds, so swap in fixed random numbers while it works.
   const realRandom = Math.random;
-  Math.random = seededRandom(recipe.seed); // jsfxr's presets use Math.random
+  Math.random = seededRandom(recipe.seed);
   const params = sfxr.generate(recipe.preset);
-  Math.random = realRandom;
   Object.assign(params, recipe.tweak || {}, { sample_rate: RATE, sample_size: 16, sound_vol: 0.5 });
   const bytes = sfxr.toBuffer(params); // 16-bit sound, 2 bytes per sample
+  Math.random = realRandom;
   const samples = new Float32Array(bytes.length / 2);
   for (let i = 0; i < samples.length; i++) {
     let v = bytes[i * 2] | (bytes[i * 2 + 1] << 8);

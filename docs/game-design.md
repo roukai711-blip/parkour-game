@@ -3,7 +3,7 @@
 This document records every design decision for the game, and why it was made.
 It's written in plain language so anyone can follow it.
 
-**Status:** Version 1 is built and has had its first playtest (see the end of this document). Next: version 2 add-ons, starting with wall-jumps.
+**Status:** Version 1 is built and playtested. Version 2: wall-jumps are done (see the end of this document).
 
 ## At a glance
 
@@ -556,3 +556,13 @@ list in Topic 5, beginning with wall-jumps.
 3. **Teaching and polish.** The "Jump when you touch the wall!" tip, dust where the runner
    kicks, a kick sound (made with jsfxr), and robot-player checks of levels 2 and 3.
    *Test:* a kid can work out wall-jumps from the tip alone.
+
+**Added while building** (found by testing)
+- No wall-jumps in the **first stretch of a level** (about 9 seconds), so you can get going first.
+- The tip ("⬆ Tall wall! Jump when you touch it!") shows before **every** wall-jump until you've
+  kicked up 3 walls. After that it stops, and it's remembered in the browser.
+- Only one tip shows at a time, and the start-of-level hint makes way for it.
+- Obstacles are always kept clear of where you land after a wall-jump, plus time to react, and you
+  always land before the roof ends.
+
+**Status:** Version 1 is built and playtested. Version 2: wall-jumps are done (see the end of this document).

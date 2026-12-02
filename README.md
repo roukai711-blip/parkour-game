@@ -45,6 +45,9 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | Getting hit feels unfair | `safeTimeAfterHit` (seconds of flashing) | `src/config.js` |
 | Wall-jumps are too hard / too easy | `wallKickSpeed` (how high a kick goes), `wallMissTime` (seconds at a wall before it counts as a miss), `wallSlideSpeed` | `src/config.js` |
 | Too many / too few tall walls, or too many two-kick walls | `tallWall` in `thingWeights`, `twoKickChance` (levels 2 and 3) | `src/levels.js` |
+| Too many / too few tall buildings | `tallBuildingChance` (levels 2 and 3) | `src/levels.js` |
+| Wall-jumps start too early in a level | `tallBuildingFrom` (pixels from the start) | `src/levelgen.js` |
+| The wall-jump tip shows for too long / too short | `WALL_KICKS_TO_LEARN` | `src/progress.js` |
 | A question is wrong or unsuitable | edit, add or remove it | `src/knowledge.js` |
 | A sound is annoying | change its seed or settings, then remake the sounds (see below) | `tools/make-sounds.js` |
 

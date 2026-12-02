@@ -57,6 +57,7 @@ for (const extra of ruleSets) {
         check(gap >= r.tallBuildingGap[0] && gap <= r.tallBuildingGap[1], `seed ${seed}: tall building gap ${gap}`);
         check(b.top >= r.tallBuildingHighest, `seed ${seed}: tall building off the top of the screen`);
         check(!b.stop && !a.tall, `seed ${seed}: tall building next to a stop or another tall building`);
+        check(b.x >= r.tallBuildingFrom, `seed ${seed}: tall building too near the start`);
         // Room to land after kicking up it, and time to react, before any obstacle on it.
         const firstOnIt = level.things.find((th) => th.building === i);
         const kickTime = (2 * level.physics.wallKickSpeed) / level.physics.gravity;
@@ -173,6 +174,7 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
         const two = t.height >= lv.rules.twoKickHeights[0] && t.height <= lv.rules.twoKickHeights[1];
         assert.ok(one || two, `${level.name}: wall height ${t.height} in between`);
         assert.ok(t.height > 150, 'tall walls must be too high for a normal jump');
+        assert.ok(t.x >= lv.rules.tallBuildingFrom, `${level.name} seed ${seed}: tall wall too near the start`);
         // Room for the whole wall-jump: land before the roof ends, and time to react before the next obstacle.
         const landing = kickAirTime(t, lv.rules, lv.physics) * lv.rules.runSpeed;
         const b = lv.buildings[t.building];

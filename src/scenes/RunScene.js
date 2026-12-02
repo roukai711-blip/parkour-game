@@ -70,6 +70,13 @@ class RunScene extends Phaser.Scene {
     this.physics.add.collider(this.runner.box, this.obstacles.solids);
     this.runner.canWallJump = !!this.level.rules.wallJumps;
     this.runner.onMissWall = () => this.missedWall();
+    this.runner.onWallKick = () => countWallKick();
+    // Where the wall-jumps are (tall rooftop walls and tall buildings), for the teaching tip.
+    this.wallJumpSpots = this.level.rules.wallJumps
+      ? this.level.things.filter((t) => t.type === 'tallWall').map((t) => t.x)
+          .concat(this.level.buildings.filter((b) => b.tall).map((b) => b.x))
+          .sort((a, b) => a - b)
+      : [];
 
     // Answer the runner's questions about the world around it.
     this.runner.findVaultTarget = (front) => this.obstacles.vaultTarget(front);
@@ -205,7 +212,8 @@ class RunScene extends Phaser.Scene {
     const buttons = loadSettings().controls === 'buttons';
     const jump = buttons ? 'Jump: ▲ button' : 'Jump: swipe up';
     const slide = buttons ? 'Slide: ▼ button' : 'Slide: swipe down';
-    return `${jump}  or  Space / ↑ / W\n${slide}  or  ↓ / S\nJump over robots, slide under drones`;
+    const extra = this.level.rules.wallJumps ? '\nTall walls: jump when you touch them!' : '';
+    return `${jump}  or  Space / ↑ / W\n${slide}  or  ↓ / S\nJump over robots, slide under drones${extra}`;
   }
 
   // A round, see-through button that stays on the screen.
@@ -299,6 +307,7 @@ class RunScene extends Phaser.Scene {
     this.runner.update(this.currentSpeed, dt, time);
 
     if (this.state !== 'fallen') {
+      this.wallJumpTip();
       this.rememberRoof();
       this.moveCamera();
       this.updateHud();
@@ -306,6 +315,19 @@ class RunScene extends Phaser.Scene {
       if (this.runner.feetY > GAME_HEIGHT + 60) this.fall();
     }
     this.updateWorld();
+  }
+
+  // Until you've done a few wall-jumps, a tip pops up just before each one.
+  wallJumpTip() {
+    const next = this.wallJumpSpots[0];
+    if (next === undefined) return;
+    const distance = next - this.runner.front;
+    if (distance < 0) {
+      this.wallJumpSpots.shift(); // passed it
+    } else if (distance < 450 && this.state === 'running') {
+      this.wallJumpSpots.shift();
+      if (!wallJumpsLearned()) this.floatingTip('⬆ Tall wall! Jump when you touch it!', COLORS.neonYellow);
+    }
   }
 
   // Keep track of which building the runner is standing on (for reviving after a fall).
@@ -508,7 +530,13 @@ class RunScene extends Phaser.Scene {
   }
 
   // A short message that floats up and fades.
+  // Only one at a time: a new one replaces the last, and the start hint gets out of the way.
   floatingTip(words, color = COLORS.neonPink) {
+    if (this.currentTip && this.currentTip.active) this.currentTip.destroy();
+    if (this.hintText && this.hintText.visible && !this.hintFading) {
+      this.hintFading = true;
+      this.tweens.add({ targets: this.hintText, alpha: 0, duration: 200 });
+    }
     const text = this.add
       .text(GAME_WIDTH / 2, 150, words, {
         fontFamily: 'Arial, sans-serif',
@@ -521,6 +549,7 @@ class RunScene extends Phaser.Scene {
       .setDepth(DEPTH.overlay)
       .setShadow(0, 0, color, 10, true, true);
     this.tweens.add({ targets: text, y: 120, alpha: 0, delay: 1200, duration: 500, onComplete: () => text.destroy() });
+    this.currentTip = text;
   }
 
   // Down (fell, or out of hearts). Answer a question to get back up, if this

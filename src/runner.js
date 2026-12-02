@@ -72,6 +72,7 @@ class Runner {
     this.findVaultTarget = () => null; // is there a low wall just ahead?
     this.isCeilingAbove = () => false; // is something hanging overhead?
     this.onMissWall = () => {}; // called when you stay at a wall too long without kicking
+    this.onWallKick = () => {}; // called after each wall kick
 
     // Wall-jumps (only in levels that have them).
     this.canWallJump = false;
@@ -180,15 +181,16 @@ class Runner {
     this.kickCount = (this.kickCount || 0) + 1;
     this.squash(0.9, 1.1, 120);
     this.wallDust();
-    playSound(this.scene, 'jump', 0.6);
+    playSound(this.scene, 'kick', 0.7);
+    this.onWallKick();
   }
 
   // A little puff of dust against the wall, where the foot pushes off.
-  wallDust() {
+  wallDust(count = 5) {
     const scene = this.scene;
     const x = this.body.right;
     const y = this.feetY - 10;
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < count; i++) {
       const dot = scene.add.circle(x, y, Phaser.Math.Between(2, 4), 0xffffff, 0.6).setDepth(DEPTH.effects);
       scene.tweens.add({
         targets: dot,
@@ -328,6 +330,8 @@ class Runner {
     const touchingWall = this.isTouchingWall();
     if (onGround) this.kicksLeft = TUNING.wallKicks;
     if (touchingWall && !onGround && body.velocity.y > TUNING.wallSlideSpeed) body.setVelocityY(TUNING.wallSlideSpeed);
+    // Sliding down a wall: a few specks of dust where the hands and feet scrape.
+    if (touchingWall && !onGround && body.velocity.y > 0 && Math.random() < 0.3) this.wallDust(1);
 
     if (this.jumpBufferTimer > 0 && touchingWall && this.kicksLeft > 0 && this.inControl) {
       this.doWallKick();

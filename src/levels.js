@@ -14,7 +14,7 @@ const LEVELS = [
   {
     name: 'Level 2',
     subtitle: 'Midnight',
-    seed: 346, // every obstacle type, 10 robots and drones, 4 wall-jumps
+    seed: 314, // every obstacle type, 11 robots and drones, 4 wall-jumps
     // A bit faster, wider gaps, bigger steps up, more obstacles closer together.
     rules: {
       runSpeed: 330,
@@ -34,7 +34,7 @@ const LEVELS = [
   {
     name: 'Level 3',
     subtitle: 'Almost dawn',
-    seed: 194, // every obstacle type, 13 robots and drones, 7 wall-jumps (two need two kicks)
+    seed: 914, // every obstacle type, 14 robots and drones, 8 wall-jumps (two need two kicks)
     // Faster again, and busier still.
     rules: {
       runSpeed: 360,
