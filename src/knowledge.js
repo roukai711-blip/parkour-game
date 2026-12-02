@@ -1,0 +1,86 @@
+// Neon Rooftops: general-knowledge questions, for ages 8 to 10.
+// Each one has the right answer first, then two wrong answers.
+// (The game shuffles the order of the buttons, so the right answer isn't always first.)
+//
+// To add a question, copy a line and change the words. Keep answers short, so they
+// fit on the buttons.
+
+const KNOWLEDGE_QUESTIONS = [
+  // ----- Space -----
+  { topic: 'Space', q: 'What is the biggest planet in our solar system?', a: ['Jupiter', 'Saturn', 'Earth'] },
+  { topic: 'Space', q: 'Which planet is called the Red Planet?', a: ['Mars', 'Venus', 'Mercury'] },
+  { topic: 'Space', q: 'What is the closest star to Earth?', a: ['The Sun', 'The North Star', 'Sirius'] },
+  { topic: 'Space', q: 'How many planets are in our solar system?', a: ['8', '9', '7'] },
+  { topic: 'Space', q: 'Which planet is closest to the Sun?', a: ['Mercury', 'Venus', 'Mars'] },
+  { topic: 'Space', q: 'What do we call a group of stars that makes a picture in the sky?', a: ['A constellation', 'A galaxy', 'A comet'] },
+  { topic: 'Space', q: 'Which planet is famous for its big, bright rings?', a: ['Saturn', 'Mars', 'Mercury'] },
+  { topic: 'Space', q: 'What is the name of our galaxy?', a: ['The Milky Way', 'Andromeda', 'The Big Dipper'] },
+  { topic: 'Space', q: 'Who was the first person to walk on the Moon?', a: ['Neil Armstrong', 'Yuri Gagarin', 'Buzz Lightyear'] },
+  { topic: 'Space', q: 'How long does it take Earth to travel once around the Sun?', a: ['About a year', 'About a month', 'About a day'] },
+
+  // ----- Animals -----
+  { topic: 'Animals', q: 'What is the biggest animal that has ever lived?', a: ['The blue whale', 'The elephant', 'T. rex'] },
+  { topic: 'Animals', q: 'What is the fastest land animal?', a: ['The cheetah', 'The lion', 'The horse'] },
+  { topic: 'Animals', q: 'How many legs does a spider have?', a: ['8', '6', '10'] },
+  { topic: 'Animals', q: 'How many legs does an insect have?', a: ['6', '8', '4'] },
+  { topic: 'Animals', q: 'What is a baby kangaroo called?', a: ['A joey', 'A cub', 'A foal'] },
+  { topic: 'Animals', q: 'What is the tallest animal in the world?', a: ['The giraffe', 'The elephant', 'The ostrich'] },
+  { topic: 'Animals', q: 'What does a caterpillar turn into?', a: ['A butterfly or moth', 'A beetle', 'A grasshopper'] },
+  { topic: 'Animals', q: 'Which of these animals is a mammal?', a: ['The dolphin', 'The shark', 'The octopus'] },
+  { topic: 'Animals', q: 'What sweet food do bees make?', a: ['Honey', 'Jam', 'Chocolate'] },
+  { topic: 'Animals', q: 'Which of these birds cannot fly?', a: ['The penguin', 'The eagle', 'The parrot'] },
+  { topic: 'Animals', q: 'Where do polar bears live in the wild?', a: ['The Arctic', 'Antarctica', 'The Sahara'] },
+  { topic: 'Animals', q: 'What is a group of lions called?', a: ['A pride', 'A pack', 'A flock'] },
+  { topic: 'Animals', q: 'How many hearts does an octopus have?', a: ['3', '1', '2'] },
+  { topic: 'Animals', q: 'Which lizard is famous for changing colour?', a: ['The chameleon', 'The iguana', 'The Komodo dragon'] },
+  { topic: 'Animals', q: 'What is a baby frog called before it grows legs?', a: ['A tadpole', 'A kitten', 'A chick'] },
+
+  // ----- Our planet -----
+  { topic: 'Geography', q: 'What is the biggest ocean on Earth?', a: ['The Pacific', 'The Atlantic', 'The Indian'] },
+  { topic: 'Geography', q: 'Which is the biggest continent?', a: ['Asia', 'Africa', 'Europe'] },
+  { topic: 'Geography', q: 'How many continents are there?', a: ['7', '5', '9'] },
+  { topic: 'Geography', q: 'What is the capital city of France?', a: ['Paris', 'Rome', 'Madrid'] },
+  { topic: 'Geography', q: 'What is the longest river in Africa?', a: ['The Nile', 'The Congo', 'The Zambezi'] },
+  { topic: 'Geography', q: 'What is the highest mountain in the world?', a: ['Mount Everest', 'Kilimanjaro', 'Mont Blanc'] },
+  { topic: 'Geography', q: 'What is the biggest hot desert in the world?', a: ['The Sahara', 'The Gobi', 'The Kalahari'] },
+  { topic: 'Geography', q: 'Which country is shaped like a boot?', a: ['Italy', 'Spain', 'Greece'] },
+  { topic: 'Geography', q: 'What is the capital city of Japan?', a: ['Tokyo', 'Beijing', 'Seoul'] },
+  { topic: 'Geography', q: 'Which is the coldest continent?', a: ['Antarctica', 'Europe', 'Asia'] },
+  { topic: 'Geography', q: 'In which country are the Pyramids of Giza?', a: ['Egypt', 'Mexico', 'India'] },
+  { topic: 'Geography', q: 'What is the capital city of Australia?', a: ['Canberra', 'Sydney', 'Melbourne'] },
+
+  // ----- Science and nature -----
+  { topic: 'Science', q: 'Which gas do plants take in from the air to make their food?', a: ['Carbon dioxide', 'Oxygen', 'Helium'] },
+  { topic: 'Science', q: 'What does water turn into when it freezes?', a: ['Ice', 'Steam', 'Sand'] },
+  { topic: 'Science', q: 'At what temperature does water freeze?', a: ['0 °C', '10 °C', '100 °C'] },
+  { topic: 'Science', q: 'What do we call animals that eat only plants?', a: ['Herbivores', 'Carnivores', 'Omnivores'] },
+  { topic: 'Science', q: 'What pulls things down towards the ground?', a: ['Gravity', 'Magnets', 'Wind'] },
+  { topic: 'Science', q: 'What is the hardest natural material?', a: ['Diamond', 'Gold', 'Iron'] },
+  { topic: 'Science', q: 'What does a thermometer measure?', a: ['Temperature', 'Weight', 'Time'] },
+  { topic: 'Science', q: 'Which part of a plant takes in water from the soil?', a: ['The roots', 'The petals', 'The leaves'] },
+  { topic: 'Science', q: 'What do we call a scientist who studies dinosaur fossils?', a: ['A palaeontologist', 'An astronaut', 'A vet'] },
+  { topic: 'Science', q: 'Which gas do we need to breathe in to stay alive?', a: ['Oxygen', 'Helium', 'Carbon dioxide'] },
+  { topic: 'Science', q: 'In which direction does the Sun rise?', a: ['The east', 'The west', 'The north'] },
+  { topic: 'Science', q: 'Which of these is a liquid at room temperature?', a: ['Water', 'Ice', 'Wood'] },
+  { topic: 'Science', q: 'What do magnets pull towards them?', a: ['Some metals', 'Wood', 'Plastic'] },
+
+  // ----- The human body -----
+  { topic: 'Body', q: 'How many bones are in an adult human body?', a: ['206', '106', '306'] },
+  { topic: 'Body', q: 'Which organ pumps blood around your body?', a: ['The heart', 'The lungs', 'The stomach'] },
+  { topic: 'Body', q: 'What is the biggest organ of the human body?', a: ['The skin', 'The heart', 'The brain'] },
+  { topic: 'Body', q: 'How many baby teeth do children usually have?', a: ['20', '32', '12'] },
+  { topic: 'Body', q: 'Which part of your body do you use to smell?', a: ['Your nose', 'Your ears', 'Your elbows'] },
+  { topic: 'Body', q: 'What do your lungs help you do?', a: ['Breathe', 'See', 'Hear'] },
+
+  // ----- Everyday knowledge -----
+  { topic: 'Everyday', q: 'How many days are in a leap year?', a: ['366', '365', '364'] },
+  { topic: 'Everyday', q: 'How many sides does a hexagon have?', a: ['6', '8', '5'] },
+  { topic: 'Everyday', q: 'Which three colours of paint can be mixed to make most other colours?', a: ['Red, yellow, blue', 'Pink, green, grey', 'Black, white, brown'] },
+  { topic: 'Everyday', q: 'How many minutes are in an hour?', a: ['60', '100', '30'] },
+  { topic: 'Everyday', q: 'Which instrument has black and white keys?', a: ['The piano', 'The violin', 'The drum'] },
+];
+
+// Let Node.js (used for the tests) load this file too. Browsers ignore this.
+if (typeof module !== 'undefined') {
+  module.exports = { KNOWLEDGE_QUESTIONS };
+}

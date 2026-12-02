@@ -49,7 +49,10 @@ class QuestionScene extends Phaser.Scene {
 
     const heading = this.attempt === 1 ? this.title : "Not quite! Here's another one:";
     this.addText(GAME_WIDTH / 2, 100, heading, 30, this.attempt === 1 ? COLORS.neonYellow : COLORS.neonPink);
-    this.addText(GAME_WIDTH / 2, 190, this.question.text, 46, COLORS.white);
+    // Longer questions get smaller letters, so they still fit.
+    const length = this.question.text.length;
+    const size = length <= 28 ? 46 : length <= 48 ? 38 : 32;
+    this.addText(GAME_WIDTH / 2, 195, this.question.text, size, COLORS.white);
 
     const width = 210;
     const gap = 30;
@@ -147,7 +150,10 @@ class QuestionScene extends Phaser.Scene {
   // so small fingers don't miss.
   addOption(x, y, w, h, label, keyName, onPress, enabled = true) {
     const box = this.add.graphics();
-    const text = this.add.text(x, y, label, this.font(label.length > 6 ? 30 : 40, COLORS.white, true)).setOrigin(0.5);
+    // Short answers get big letters; long ones get smaller letters and can wrap onto two lines.
+    const size = label.length <= 4 ? 40 : label.length <= 8 ? 32 : label.length <= 13 ? 26 : 22;
+    const text = this.add.text(x, y, label, this.font(size, COLORS.white, true)).setOrigin(0.5);
+    text.setWordWrapWidth(w - 24);
     const hit = this.add.zone(x, y, w + 20, h + 20).setInteractive({ useHandCursor: enabled });
     const parts = [box, text];
     if (keyName) {

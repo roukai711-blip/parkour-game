@@ -59,3 +59,35 @@ for (let i = 0; i < 25; i++) asked.push(bank.next().text);
 assert.strictEqual(new Set(asked).size, asked.length, 'the bank repeated a recent question');
 
 console.log(`All ${checks} checks passed. Question shapes seen: ${[...seenKinds].join(' | ')}`);
+
+// ----- General-knowledge questions -----
+const { KNOWLEDGE_QUESTIONS } = require('../src/knowledge.js');
+const { makeKnowledgeQuestion } = require('../src/questions.js');
+assert.ok(KNOWLEDGE_QUESTIONS.length >= 55, 'about 60 general-knowledge questions');
+const texts = new Set();
+for (const entry of KNOWLEDGE_QUESTIONS) {
+  assert.ok(entry.q.endsWith('?'), `"${entry.q}" should end with a question mark`);
+  assert.ok(entry.q.length <= 75, `"${entry.q}" is too long to read quickly`);
+  assert.ok(!texts.has(entry.q), `"${entry.q}" appears twice`);
+  texts.add(entry.q);
+  assert.strictEqual(entry.a.length, 3, `"${entry.q}" needs exactly 3 answers`);
+  assert.strictEqual(new Set(entry.a).size, 3, `"${entry.q}" has two answers the same`);
+  for (const answer of entry.a) assert.ok(answer.length <= 20, `"${answer}" is too long for a button`);
+  // Shuffled buttons still mark the right answer.
+  for (let i = 0; i < 20; i++) {
+    const q = makeKnowledgeQuestion(Math.random, entry);
+    assert.strictEqual(q.choices[q.answer], entry.a[0]);
+  }
+}
+// The bank mixes both kinds about half and half, and deals every knowledge question before repeating one.
+const mixed = new QuestionBank(Math.random, KNOWLEDGE_QUESTIONS);
+const kinds = { maths: 0, knowledge: 0 };
+const dealt = [];
+for (let i = 0; i < 4000; i++) {
+  const q = mixed.next();
+  kinds[q.kind]++;
+  if (q.kind === 'knowledge' && dealt.length < KNOWLEDGE_QUESTIONS.length) dealt.push(q.text);
+}
+assert.ok(kinds.knowledge > 1700 && kinds.maths > 1700, 'roughly half and half: ' + JSON.stringify(kinds));
+assert.strictEqual(new Set(dealt).size, KNOWLEDGE_QUESTIONS.length, 'a knowledge question came round again too soon');
+console.log(`General knowledge: ${KNOWLEDGE_QUESTIONS.length} questions checked; mix over 4000 questions: ${JSON.stringify(kinds)}`);
