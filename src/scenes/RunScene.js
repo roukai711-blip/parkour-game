@@ -73,6 +73,7 @@ class RunScene extends Phaser.Scene {
     this.roofIndex = 0; // which building the runner last stood on
 
     this.createHud();
+    this.startedAt = this.time.now;
     // 'running', 'braking' (slowing down for a stop), 'question', 'fallen' or 'finished'
     this.state = 'running';
 
@@ -189,7 +190,8 @@ class RunScene extends Phaser.Scene {
   updateStopMarks() {
     this.stopMarks.forEach((mark, i) => {
       const reached = i <= this.lastCheckpoint;
-      mark.setFillStyle(reached ? 0x4fff8a : this.level.stops[i].type === 'end' ? 0xffe14f : 0x4ff3ff);
+      const colors = { checkpoint: 0x4ff3ff, breakin: 0xff4fd8, end: 0xffe14f };
+      mark.setFillStyle(reached ? 0x4fff8a : colors[this.level.stops[i].type]);
     });
   }
 
@@ -232,6 +234,9 @@ class RunScene extends Phaser.Scene {
     if (!stop) return;
     const remaining = stop.x - this.runner.x;
 
+    // Close to a stop, the controls switch off, so a last-moment jump can't carry
+    // the runner past the stop (stop rooftops have no obstacles anyway).
+    if (this.state === 'running' && remaining <= 450) this.runner.loseControl();
     if (this.state === 'running' && remaining <= BRAKE_DISTANCE && this.runner.isOnGround()) {
       this.state = 'braking';
       this.runner.loseControl();
@@ -251,6 +256,10 @@ class RunScene extends Phaser.Scene {
       this.finish();
       return;
     }
+    if (stop.type === 'breakin') {
+      this.startBreakIn(stop);
+      return;
+    }
     // A checkpoint: remember it, light it up, and ask a question.
     this.state = 'question';
     this.lastCheckpoint = stop.index;
@@ -259,6 +268,50 @@ class RunScene extends Phaser.Scene {
     this.city.lightBeacon(stop.index);
     this.updateStopMarks();
     this.time.delayedCall(500, () => this.askQuestion());
+  }
+
+  // A locked gate: kneel at the lock and solve a puzzle to open it.
+  startBreakIn(stop) {
+    this.state = 'puzzle';
+    this.runner.hacking = true;
+    // Little sparks fly from the lock while the runner works on it.
+    const gate = this.city.gates[stop.index];
+    this.hackSparks = this.time.addEvent({
+      delay: 140,
+      loop: true,
+      callback: () => {
+        if (!gate) return;
+        const color = Phaser.Utils.Array.GetRandom([0x4ff3ff, 0xffe14f, 0x4fff8a]);
+        const spark = this.add.circle(gate.lockX, gate.lockY, 2, color).setDepth(DEPTH.effects);
+        this.tweens.add({
+          targets: spark,
+          x: gate.lockX - Phaser.Math.Between(4, 26),
+          y: gate.lockY + Phaser.Math.Between(-18, 10),
+          alpha: 0,
+          duration: 300,
+          onComplete: () => spark.destroy(),
+        });
+      },
+    });
+    this.time.delayedCall(400, () => {
+      this.scene.launch('BreakInScene', { onDone: () => this.afterBreakIn(stop) });
+    });
+  }
+
+  afterBreakIn(stop) {
+    this.hackSparks.remove();
+    this.runner.hacking = false;
+    this.city.openGate(stop.index);
+    // The break-in also saves your place, like a checkpoint.
+    this.lastCheckpoint = stop.index;
+    this.reviveUsed = false;
+    this.updateReviveText();
+    this.updateStopMarks();
+    this.floatingTip('Unlocked! Go!', '#4fff8a');
+    this.time.delayedCall(600, () => {
+      this.state = 'running'; // currentSpeed is 0: checkStops() speeds us back up
+      this.runner.regainControl();
+    });
   }
 
   askQuestion() {
@@ -295,9 +348,12 @@ class RunScene extends Phaser.Scene {
     this.distanceText.setText(Math.max(0, Math.floor(distance / 50)) + ' m');
     this.progressBar.width = Math.max(1, this.progressBarWidth * Phaser.Math.Clamp(this.runner.x / this.level.end, 0, 1));
 
-    // Fade the hint away once the player has tried both moves a couple of times.
+    // Fade the hint away once the player has tried both moves a couple of times,
+    // or after 15 seconds, or at the first stop.
     const r = this.runner;
-    if (this.hintText.visible && !this.hintFading && r.jumpCount >= 2 && r.slideCount >= 2) {
+    const tried = r.jumpCount >= 2 && r.slideCount >= 2;
+    const late = this.time.now - this.startedAt > 15000 || this.state !== 'running';
+    if (this.hintText.visible && !this.hintFading && (tried || late)) {
       this.hintFading = true;
       this.tweens.add({ targets: this.hintText, alpha: 0, duration: 600 });
     }
