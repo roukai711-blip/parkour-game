@@ -3,7 +3,7 @@
 This document records every design decision for the game, and why it was made.
 It's written in plain language so anyone can follow it.
 
-**Status:** Design complete for version 1. Building: step 15 done.
+**Status:** Version 1 is built (all 16 steps). Next: playtest with 8–10 year olds and tune.
 
 ## At a glance
 

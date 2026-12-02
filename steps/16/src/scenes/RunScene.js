@@ -1,0 +1,644 @@
+// Neon Rooftops: the running screen.
+// The runner runs across rooftops made by the level generator.
+// You jump the gaps, vault low walls, slide under pipes and signs, and dodge
+// robots (jump) and drones (slide). Hitting something costs a heart.
+//
+// Every minute or so there's a calm checkpoint rooftop: the runner stops and a
+// question appears. A right answer earns a reward (+1 Heart or a Shield).
+//
+// Falling into a gap, or losing all 3 hearts, means you're "down". Once per section
+// (the part between two checkpoints) you can answer a question to get back up
+// with full hearts ("revive"). A wrong answer, or going down again in the same
+// section, sends you back to the last checkpoint (or the start).
+
+// How far before a stop the runner starts braking, in pixels.
+const BRAKE_DISTANCE = 160;
+// How long it takes to get back up to full speed after a stop, in seconds.
+const SPEED_UP_TIME = 0.6;
+
+class RunScene extends Phaser.Scene {
+  constructor() {
+    super('RunScene');
+  }
+
+  // create() runs when the screen starts (and again on every restart).
+  // `data` is information passed in: how many tries you've had, and which
+  // checkpoint to start from (-1 = the start of the level).
+  create(data) {
+    data = data || {};
+    this.tries = data.tries || 1;
+    this.levelIndex = data.levelIndex || 0;
+    this.lastCheckpoint = data.checkpoint === undefined ? -1 : data.checkpoint;
+    // How the whole run is going (kept when going back to a checkpoint), for the
+    // "Level complete!" screen.
+    this.stats = data.stats || { startTime: Date.now(), questionsRight: 0, questionsAsked: 0, timesDown: 0 };
+
+    // Build the level from its seed and rules (see levelgen.js and levels.js).
+    this.level = generateLevel(levelRules(this.levelIndex), runnerPhysics());
+    this.speed = this.level.rules.runSpeed; // full running speed
+    this.currentSpeed = this.speed; // speed right now (lower while braking or speeding up)
+
+    // The questions are kept between restarts, so recent ones aren't repeated.
+    if (!this.registry.get('questionBank')) this.registry.set('questionBank', new QuestionBank());
+
+    const sky = LEVELS[this.levelIndex].sky;
+    drawNightSky(this, sky);
+    this.skyline = drawSkyline(this, sky);
+    this.city = new City(this, this.level, (index) => index <= this.lastCheckpoint);
+
+    // Start at the beginning, or at the last checkpoint reached.
+    const checkpoint = this.level.stops[this.lastCheckpoint];
+    const startX = checkpoint ? checkpoint.x : TUNING.playerScreenX + 60;
+    const startTop = checkpoint ? checkpoint.top : this.level.buildings[0].top;
+    this.nextStop = this.lastCheckpoint + 1; // the next stop to reach
+    if (checkpoint) this.currentSpeed = 0; // start from standing still
+
+    this.runner = new Runner(this, startX, startTop);
+    this.physics.add.collider(this.runner.box, this.city.roofs);
+
+    // Obstacles: touching a danger zone is a hit (unless you're vaulting that wall,
+    // or still flashing from the last hit).
+    this.obstacles = new Obstacles(this, this.level);
+    this.physics.add.overlap(
+      this.runner.box,
+      this.obstacles.dangerZones,
+      (box, zone) => this.hitSomething(zone.thing),
+      (box, zone) => this.state === 'running' && !zone.thing.vaulted && !this.runner.isSafe()
+    );
+    this.enemies = new Enemies(this, this.level);
+
+    // Answer the runner's questions about the world around it.
+    this.runner.findVaultTarget = (front) => this.obstacles.vaultTarget(front);
+    this.runner.isCeilingAbove = (left, right) =>
+      this.obstacles.ceilingAbove(left, right) || this.enemies.droneAbove(left, right);
+
+    this.hearts = TUNING.hearts;
+    this.reviveUsed = false; // one revive per section
+    this.roofIndex = 0; // which building the runner last stood on
+
+    this.createHud();
+    this.startedAt = this.time.now;
+    // 'running', 'braking' (slowing down for a stop), 'question', 'fallen' or 'finished'
+    this.state = 'running';
+
+    // Connect the controls (keys and swipes) to what the runner does.
+    this.controls = new Controls(this, {
+      jump: () => this.runner.requestJump(),
+      slide: () => this.runner.requestSlide(),
+    });
+
+    setMusicMood(this, 'run');
+    this.moveCamera();
+    this.updateWorld();
+    if (checkpoint) this.floatingTip('Back to the checkpoint. Go!', COLORS.neonCyan);
+  }
+
+  // Make the buildings and obstacles near the screen, and remove ones far behind.
+  updateWorld() {
+    const left = this.cameras.main.scrollX;
+    this.city.update(left);
+    this.obstacles.update(left);
+    const touching = this.enemies.update(left, this.time.now, this.runner.body);
+    if (touching && this.state === 'running' && !this.runner.isSafe()) this.hitSomething(touching);
+  }
+
+  createHud() {
+    // "HUD" = the information drawn on top of the game (it doesn't scroll).
+    // Hearts, top left.
+    this.makeHeartTextures();
+    this.heartIcons = [];
+    for (let i = 0; i < TUNING.hearts; i++) {
+      this.heartIcons.push(this.add.image(36 + i * 36, 30, 'heart').setScrollFactor(0).setDepth(DEPTH.hud));
+    }
+
+    const style = { fontFamily: 'Arial, sans-serif', fontSize: '20px', color: COLORS.neonCyan };
+    this.distanceText = this.add.text(20, 52, '0 m', style).setScrollFactor(0).setDepth(DEPTH.hud);
+
+    // Whether you can still revive in this section.
+    this.reviveText = this.add
+      .text(20, 78, '', { fontFamily: 'Arial, sans-serif', fontSize: '16px' })
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud);
+    this.updateReviveText();
+
+    // Which seed made this level, and how many tries so far.
+    const small = { fontFamily: 'Arial, sans-serif', fontSize: '16px', color: '#c8b6e8' };
+    this.add
+      .text(
+        GAME_WIDTH - 130,
+        12,
+        `${LEVELS[this.levelIndex].name}: ${LEVELS[this.levelIndex].subtitle}\n${this.testingSeed() ? `Seed ${this.level.rules.seed}   ·   ` : ''}Try ${this.tries}`,
+        Object.assign({ align: 'right', lineSpacing: 4 }, small)
+      )
+      .setOrigin(1, 0)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud);
+
+    // A progress bar along the top: how far through the level you are,
+    // with a little marker for each stop.
+    const barWidth = 320;
+    const barX = (GAME_WIDTH - barWidth) / 2;
+    this.add.rectangle(barX, 24, barWidth, 6, 0xffffff, 0.15).setOrigin(0, 0.5).setScrollFactor(0).setDepth(DEPTH.hud);
+    this.progressBar = this.add
+      .rectangle(barX, 24, 1, 6, COLORS.roofEdge, 1)
+      .setOrigin(0, 0.5)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud);
+    this.progressBarWidth = barWidth;
+    this.stopMarks = this.level.stops.map((stop) =>
+      this.add
+        .rectangle(barX + (barWidth * stop.x) / this.level.end, 24, 8, 8, 0x4ff3ff, 1)
+        .setAngle(45)
+        .setScrollFactor(0)
+        .setDepth(DEPTH.hud)
+    );
+    this.updateStopMarks();
+
+    // Pause and sound buttons, always available (top right).
+    this.makeHudButton(GAME_WIDTH - 36, 32, 46, 'II', () => this.pause());
+    this.soundButton = this.makeHudButton(GAME_WIDTH - 92, 32, 46, '', () => this.toggleSound());
+    this.updateSoundButton();
+    if (this.input.keyboard) {
+      this.input.keyboard.on('keydown-ESC', () => this.pause());
+      this.input.keyboard.on('keydown-P', () => this.pause());
+    }
+
+    // The optional on-screen buttons (chosen in Settings): jump on top, slide below,
+    // on the right where your thumb is. Their tap areas are bigger than the drawn buttons.
+    this.jumpButton = this.makeHudButton(GAME_WIDTH - 62, 352, 64, '▲', () => this.runner.requestJump(), 96);
+    this.slideButton = this.makeHudButton(GAME_WIDTH - 62, 452, 64, '▼', () => this.runner.requestSlide(), 96);
+    this.updateControlButtons();
+    // Settings can change while paused: check them again when the game carries on.
+    this.events.on('resume', () => {
+      this.updateControlButtons();
+      this.updateSoundButton();
+    });
+
+    // The controls hint, only at the very start.
+    this.hintText = this.add
+      .text(GAME_WIDTH / 2, 130, this.hintWords(), {
+        fontFamily: 'Arial, sans-serif',
+        fontSize: '26px',
+        color: COLORS.neonPink,
+        align: 'center',
+        lineSpacing: 10,
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud)
+      .setShadow(0, 0, COLORS.neonPink, 10, true, true)
+      .setVisible(this.tries === 1 && this.lastCheckpoint < 0);
+  }
+
+  // The seed is only shown when testing a different seed (with ?seed= in the address).
+  testingSeed() {
+    return new URLSearchParams(window.location.search).has('seed');
+  }
+
+  // The controls hint matches the controls chosen in Settings.
+  hintWords() {
+    const buttons = loadSettings().controls === 'buttons';
+    const jump = buttons ? 'Jump: ▲ button' : 'Jump: swipe up';
+    const slide = buttons ? 'Slide: ▼ button' : 'Slide: swipe down';
+    return `${jump}  or  Space / ↑ / W\n${slide}  or  ↓ / S\nJump over robots, slide under drones`;
+  }
+
+  // A round, see-through button that stays on the screen.
+  // size: how big it's drawn. hitSize: how big the area you can tap is.
+  makeHudButton(x, y, size, label, onPress, hitSize = size + 16) {
+    const circle = this.add.circle(x, y, size / 2, 0x1a0d33, 0.55).setStrokeStyle(2, 0x4ff3ff, 0.8);
+    const text = this.add.text(x, y, label, uiFont(Math.round(size * 0.42), COLORS.white)).setOrigin(0.5);
+    const hit = this.add.zone(x, y, hitSize, hitSize).setInteractive();
+    hit.isHudButton = true;
+    hit.on('pointerdown', () => {
+      circle.setFillStyle(0x4ff3ff, 0.5);
+      this.time.delayedCall(120, () => circle.setFillStyle(0x1a0d33, 0.55));
+      onPress();
+    });
+    const parts = [circle, text, hit];
+    parts.forEach((p) => p.setScrollFactor(0).setDepth(DEPTH.hud));
+    return { circle, text, hit, parts, setVisible: (on) => parts.forEach((p) => p.setVisible(on)) };
+  }
+
+  updateControlButtons() {
+    const show = loadSettings().controls === 'buttons';
+    this.jumpButton.setVisible(show);
+    this.slideButton.setVisible(show);
+    this.jumpButton.hit.input.enabled = show;
+    this.slideButton.hit.input.enabled = show;
+  }
+
+  updateSoundButton() {
+    this.soundButton.text.setText(loadSettings().muted ? '🔇' : '🔊');
+  }
+
+  toggleSound() {
+    changeSetting(this.game, 'muted', !loadSettings().muted);
+    this.updateSoundButton();
+  }
+
+  // Pause: everything stops until you press Resume. (Not while a question or puzzle is open.)
+  pause() {
+    if (this.state !== 'running' && this.state !== 'braking') return;
+    const pausedAt = Date.now();
+    this.events.once('resume', () => {
+      this.stats.startTime += Date.now() - pausedAt; // paused time doesn't count
+      setMusicMood(this, 'run');
+    });
+    setMusicMood(this, 'calm');
+    this.scene.launch('PauseScene');
+    this.scene.pause();
+  }
+
+  // A full heart and an empty one, drawn once.
+  makeHeartTextures() {
+    if (this.textures.exists('heart')) return;
+    const g = this.make.graphics({ add: false });
+    const drawHeart = (color, alpha) => {
+      g.fillStyle(color, alpha);
+      g.fillCircle(8, 9, 8).fillCircle(20, 9, 8);
+      g.fillTriangle(0.5, 12, 27.5, 12, 14, 26);
+    };
+    drawHeart(COLORS.heart, 1);
+    g.fillStyle(0xffffff, 0.5).fillCircle(7, 7, 3);
+    g.generateTexture('heart', 28, 28);
+    g.clear();
+    drawHeart(0xffffff, 0.18);
+    g.generateTexture('heart-empty', 28, 28);
+    g.destroy();
+  }
+
+  updateReviveText() {
+    if (this.reviveUsed) this.reviveText.setText('Revive used').setColor('#8f7fb8');
+    else this.reviveText.setText('♥ Revive ready').setColor(COLORS.neonCyan);
+  }
+
+  updateHearts() {
+    this.heartIcons.forEach((icon, i) => icon.setTexture(i < this.hearts ? 'heart' : 'heart-empty'));
+  }
+
+  updateStopMarks() {
+    this.stopMarks.forEach((mark, i) => {
+      const reached = i <= this.lastCheckpoint;
+      const colors = { checkpoint: 0x4ff3ff, breakin: 0xff4fd8, safehouse: 0xffe14f };
+      mark.setFillStyle(reached ? 0x4fff8a : colors[this.level.stops[i].type]);
+    });
+  }
+
+  // update() runs about 60 times a second.
+  update(time, deltaMs) {
+    const dt = Math.min(deltaMs, 50) / 1000;
+    if (this.state === 'finished') return;
+
+    if (this.state === 'running' || this.state === 'braking') this.checkStops(dt);
+    this.runner.update(this.currentSpeed, dt, time);
+
+    if (this.state !== 'fallen') {
+      this.rememberRoof();
+      this.moveCamera();
+      this.updateHud();
+      // Fell below the bottom of the screen?
+      if (this.runner.feetY > GAME_HEIGHT + 60) this.fall();
+    }
+    this.updateWorld();
+  }
+
+  // Keep track of which building the runner is standing on (for reviving after a fall).
+  rememberRoof() {
+    if (!this.runner.isOnGround()) return;
+    const buildings = this.level.buildings;
+    while (this.roofIndex < buildings.length - 1 && buildings[this.roofIndex + 1].x <= this.runner.x) this.roofIndex++;
+  }
+
+  // Is there a roof under x? Returns the building, or null over a gap.
+  roofUnder(x) {
+    return this.level.buildings.find((b) => b.x <= x && x <= b.x + b.width) || null;
+  }
+
+  // Slow down smoothly for the next stop, and speed back up afterwards.
+  checkStops(dt) {
+    if (this.state === 'running' && this.currentSpeed < this.speed) {
+      this.currentSpeed = Math.min(this.speed, this.currentSpeed + (this.speed / SPEED_UP_TIME) * dt);
+    }
+    const stop = this.level.stops[this.nextStop];
+    if (!stop) return;
+    const remaining = stop.x - this.runner.x;
+
+    // Close to a stop, the controls switch off, so a last-moment jump can't carry
+    // the runner past the stop (stop rooftops have no obstacles anyway).
+    if (this.state === 'running' && remaining <= 450) this.runner.loseControl();
+    if (this.state === 'running' && remaining <= BRAKE_DISTANCE && this.runner.isOnGround()) {
+      this.state = 'braking';
+      this.runner.loseControl();
+    }
+    if (this.state === 'braking') {
+      // The speed that stops us exactly at the marker, slowing down evenly.
+      const braking = (this.speed * this.speed) / (2 * BRAKE_DISTANCE);
+      this.currentSpeed = Math.sqrt(2 * braking * Math.max(0, remaining));
+      if (remaining <= 3 || this.currentSpeed < 20) this.arriveAtStop(stop);
+    }
+  }
+
+  arriveAtStop(stop) {
+    this.currentSpeed = 0;
+    this.nextStop++;
+    if (stop.type === 'safehouse') {
+      this.finish();
+      return;
+    }
+    if (stop.type === 'breakin') {
+      this.startBreakIn(stop);
+      return;
+    }
+    // A checkpoint: remember it, light it up, and ask a question.
+    this.state = 'question';
+    this.lastCheckpoint = stop.index;
+    this.reviveUsed = false; // a new section: a new revive
+    this.updateReviveText();
+    this.city.lightBeacon(stop.index);
+    this.updateStopMarks();
+    this.time.delayedCall(500, () => this.askQuestion());
+  }
+
+  // A locked gate: kneel at the lock and solve a puzzle to open it.
+  startBreakIn(stop) {
+    this.state = 'puzzle';
+    setMusicMood(this, 'calm');
+    this.runner.hacking = true;
+    // Little sparks fly from the lock while the runner works on it.
+    const gate = this.city.gates[stop.index];
+    this.hackSparks = this.time.addEvent({
+      delay: 140,
+      loop: true,
+      callback: () => {
+        if (!gate) return;
+        const color = Phaser.Utils.Array.GetRandom([0x4ff3ff, 0xffe14f, 0x4fff8a]);
+        const spark = this.add.circle(gate.lockX, gate.lockY, 2, color).setDepth(DEPTH.effects);
+        this.tweens.add({
+          targets: spark,
+          x: gate.lockX - Phaser.Math.Between(4, 26),
+          y: gate.lockY + Phaser.Math.Between(-18, 10),
+          alpha: 0,
+          duration: 300,
+          onComplete: () => spark.destroy(),
+        });
+      },
+    });
+    this.time.delayedCall(400, () => {
+      this.scene.launch('BreakInScene', { onDone: () => this.afterBreakIn(stop) });
+    });
+  }
+
+  afterBreakIn(stop) {
+    this.hackSparks.remove();
+    this.runner.hacking = false;
+    this.city.openGate(stop.index);
+    playSound(this, 'unlock', 0.7);
+    setMusicMood(this, 'run');
+    // The break-in also saves your place, like a checkpoint.
+    this.lastCheckpoint = stop.index;
+    this.reviveUsed = false;
+    this.updateReviveText();
+    this.updateStopMarks();
+    this.floatingTip('Unlocked! Go!', '#4fff8a');
+    this.time.delayedCall(600, () => {
+      this.state = 'running'; // currentSpeed is 0: checkStops() speeds us back up
+      this.runner.regainControl();
+    });
+  }
+
+  askQuestion() {
+    setMusicMood(this, 'calm');
+    this.scene.launch('QuestionScene', {
+      mode: 'checkpoint',
+      bank: this.registry.get('questionBank'),
+      hearts: this.hearts,
+      hasShield: this.runner.hasShield,
+      onDone: (result) => this.afterQuestion(result),
+    });
+  }
+
+  countAnswer(result) {
+    this.stats.questionsAsked++;
+    if (result.correct) this.stats.questionsRight++;
+  }
+
+  afterQuestion(result) {
+    this.countAnswer(result);
+    setMusicMood(this, 'run');
+    if (result.reward === 'heart') {
+      playSound(this, 'reward', 0.7);
+      this.hearts = Math.min(TUNING.hearts, this.hearts + 1);
+      this.updateHearts();
+      this.tweens.add({ targets: this.heartIcons[this.hearts - 1], scale: 1.6, duration: 150, yoyo: true });
+    } else if (result.reward === 'shield') {
+      this.runner.setShield(true);
+    }
+    this.state = 'running'; // currentSpeed is 0: checkStops() speeds us back up
+    this.runner.regainControl();
+  }
+
+  // The camera slides along with the runner, so the runner stays near the left
+  // of the screen and the world scrolls past.
+  moveCamera() {
+    this.cameras.main.scrollX = this.runner.x - TUNING.playerScreenX;
+    scrollSkyline(this.skyline, this.cameras.main.scrollX);
+  }
+
+  updateHud() {
+    const distance = this.runner.x - TUNING.playerScreenX;
+    this.distanceText.setText(Math.max(0, Math.floor(distance / 50)) + ' m');
+    this.progressBar.width = Math.max(1, this.progressBarWidth * Phaser.Math.Clamp(this.runner.x / this.level.end, 0, 1));
+
+    // Fade the hint away once the player has tried both moves a couple of times,
+    // or after 15 seconds, or at the first stop.
+    const r = this.runner;
+    const tried = r.jumpCount >= 2 && r.slideCount >= 2;
+    const late = this.time.now - this.startedAt > 15000 || this.state !== 'running';
+    if (this.hintText.visible && !this.hintFading && (tried || late)) {
+      this.hintFading = true;
+      this.tweens.add({ targets: this.hintText, alpha: 0, duration: 600 });
+    }
+  }
+
+  // Fell into a gap.
+  fall() {
+    this.crash('Oops!', 'Jump the gaps between buildings');
+  }
+
+  // Hit an obstacle or enemy: lose a heart (unless a shield blocks it).
+  // The tip reminds you which move gets past it.
+  hitSomething(thing) {
+    const tips = {
+      lowWall: 'Jump near a wall to vault over it',
+      acUnit: 'Jump near an air-conditioning unit to vault it',
+      pipe: 'Slide under pipes',
+      sign: 'Slide under signs',
+      robot: 'Jump over robots',
+      drone: 'Slide under drones',
+    };
+    const tip = tips[thing.type];
+
+    if (this.runner.hasShield) {
+      this.runner.popShield();
+      this.runner.makeSafe();
+      this.floatingTip('Your shield blocked it!', COLORS.neonCyan);
+      return;
+    }
+
+    playSound(this, 'hit', 0.7);
+    this.hearts--;
+    this.updateHearts();
+    this.tweens.add({ targets: this.heartIcons[this.hearts], scale: 1.6, duration: 120, yoyo: true });
+
+    if (this.hearts <= 0) {
+      this.crash('Out of hearts!', tip);
+      return;
+    }
+    this.cameras.main.shake(150, 0.005);
+    this.runner.makeSafe();
+    this.floatingTip(tip);
+  }
+
+  // A short message that floats up and fades.
+  floatingTip(words, color = COLORS.neonPink) {
+    const text = this.add
+      .text(GAME_WIDTH / 2, 150, words, {
+        fontFamily: 'Arial, sans-serif',
+        fontSize: '28px',
+        fontStyle: 'bold',
+        color,
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.overlay)
+      .setShadow(0, 0, color, 10, true, true);
+    this.tweens.add({ targets: text, y: 120, alpha: 0, delay: 1200, duration: 500, onComplete: () => text.destroy() });
+  }
+
+  // Down (fell, or out of hearts). Answer a question to get back up, if this
+  // section's revive hasn't been used yet. Otherwise go back to the last checkpoint.
+  crash(words, tip) {
+    this.state = 'fallen';
+    this.stats.timesDown++;
+    this.runner.loseControl();
+    this.currentSpeed = 0;
+    // Freeze the runner where it is while you answer (unless it's already fallen off the screen).
+    this.runner.body.setVelocity(0, 0);
+    this.runner.body.setAllowGravity(false);
+    this.cameras.main.shake(200, 0.006);
+    this.downMessages = [this.bigMessage(words, COLORS.neonPink), this.smallMessage(tip)];
+
+    if (!this.reviveUsed) {
+      this.downMessages.push(this.smallMessage('Answer a question to get back up!', 85, COLORS.neonCyan));
+      this.time.delayedCall(1300, () => this.askRevive());
+    } else {
+      this.downMessages.push(this.smallMessage(this.backToText(), 85, '#c8b6e8'));
+      this.time.delayedCall(1600, () => this.backToCheckpoint());
+    }
+  }
+
+  backToText() {
+    return this.lastCheckpoint >= 0 ? 'Back to the last checkpoint…' : 'Back to the start…';
+  }
+
+  askRevive() {
+    setMusicMood(this, 'calm');
+    this.downMessages.forEach((text) => text.setVisible(false));
+    this.scene.launch('QuestionScene', {
+      mode: 'revive',
+      bank: this.registry.get('questionBank'),
+      hearts: this.hearts,
+      hasShield: this.runner.hasShield,
+      onDone: (result) => {
+        this.countAnswer(result);
+        if (result.correct) this.revive();
+        else this.backToCheckpoint();
+      },
+    });
+  }
+
+  // Right answer: back up with full hearts, right where you went down.
+  revive() {
+    setMusicMood(this, 'run');
+    this.reviveUsed = true;
+    this.updateReviveText();
+    this.downMessages.forEach((text) => text.destroy());
+    this.hearts = TUNING.hearts;
+    this.updateHearts();
+
+    const runner = this.runner;
+    runner.body.setAllowGravity(true);
+    // Fell, or went down over a gap? Land safely on the far side of the gap.
+    // (The start of every rooftop is kept clear of obstacles.)
+    const fellOff = runner.feetY > this.roofUnderTop(runner.x) + 2;
+    if (fellOff || !this.roofUnder(runner.x)) {
+      const next = this.level.buildings[Math.min(this.roofIndex + 1, this.level.buildings.length - 1)];
+      runner.respawnAt(next.x + 90, next.top);
+      this.roofIndex = this.level.buildings.indexOf(next);
+    }
+    runner.makeSafe(2.5, false); // a moment to get going without being hit
+    runner.regainControl();
+    this.state = 'running'; // currentSpeed is 0: checkStops() speeds us back up
+    this.floatingTip("You're back up!", COLORS.neonCyan);
+  }
+
+  // The height of the roof under x (or below the screen, over a gap).
+  roofUnderTop(x) {
+    const roof = this.roofUnder(x);
+    return roof ? roof.top : GAME_HEIGHT * 2;
+  }
+
+  backToCheckpoint() {
+    this.scene.restart({
+      tries: this.tries + 1,
+      levelIndex: this.levelIndex,
+      checkpoint: this.lastCheckpoint,
+      stats: this.stats,
+    });
+  }
+
+  // Reached the safehouse: walk inside, then show the "Level complete!" screen.
+  finish() {
+    this.state = 'finished';
+    playSound(this, 'complete', 0.7);
+    setMusicMood(this, 'calm');
+    this.runner.body.setVelocity(0, 0);
+    this.runner.body.setAllowGravity(false);
+    this.runner.bubble.setVisible(false);
+    const picture = this.runner.picture;
+    this.tweens.add({ targets: picture, x: picture.x + 44, duration: 500 });
+    this.tweens.add({ targets: picture, alpha: 0, delay: 250, duration: 350 });
+    this.time.delayedCall(900, () => {
+      this.scene.launch('LevelCompleteScene', { levelIndex: this.levelIndex, stats: this.stats });
+    });
+  }
+
+  smallMessage(words, y = 40, color = COLORS.white) {
+    return this.add
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + y, words, {
+        fontFamily: 'Arial, sans-serif',
+        fontSize: '26px',
+        color,
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.overlay)
+      .setShadow(0, 2, '#000000', 6, true, true);
+  }
+
+  // Big glowing words in the middle of the screen.
+  bigMessage(words, color) {
+    return this.add
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 20, words, {
+        fontFamily: 'Arial, sans-serif',
+        fontSize: '52px',
+        fontStyle: 'bold',
+        color,
+      })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.overlay)
+      .setShadow(0, 0, color, 16, true, true);
+  }
+}

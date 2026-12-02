@@ -1,27 +1,86 @@
 # Neon Rooftops (parkour-game)
 
 A 2D side-view parkour runner for kids aged 8–10, built with [Phaser](https://phaser.io).
-See [docs/game-design.md](docs/game-design.md) for the full design.
+A free-runner sprints across the rooftops of a neon night city, dodging security robots
+and drones. Calm rooftop checkpoints ask maths and general-knowledge questions, and each
+level has a break-in puzzle. See [docs/game-design.md](docs/game-design.md) for the full design.
+
+- **Play:** https://roukai711-blip.github.io/parkour-game/
+- **Every build step, playable:** https://roukai711-blip.github.io/parkour-game/steps/
+
+## How to play
+
+| | Phone (held sideways) | Computer |
+|---|---|---|
+| Jump (and vault low walls) | Swipe up, or the ▲ button | Space, ↑ or W |
+| Slide | Swipe down, or the ▼ button | ↓ or S |
+| Answer questions, menus | Tap | Click, or 1 / 2 / 3, or arrow keys + Enter |
+| Pause | II button (top right) | Esc or P |
+
+Swipe or on-screen buttons are chosen in **Settings** on the title screen.
+
+- **Dodge:** jump over robots, slide under drones. Jump near low walls to vault them, and slide under pipes and signs.
+- **3 hearts:** hitting something costs one. Falling or losing all your hearts means you're down.
+- **Revive:** once per section, answer a question to get back up. Otherwise you go back to the last checkpoint.
+- **Each level:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 5 minutes).
+- **3 levels:** Dusk, Midnight and Almost dawn. Finishing one unlocks the next, and progress is saved in the browser.
+
+## Tuning after playtesting
+
+When you watch kids play, these are the main numbers to change. All are in plain JavaScript files.
+
+| If… | Change | Where |
+|---|---|---|
+| It's too fast / too slow | `runSpeed` for that level (300 = level 1) | `src/levels.js` |
+| Gaps are too wide | `gapMax` for that level | `src/levels.js` (default in `src/levelgen.js`) |
+| Too many / too few obstacles and enemies | `thingChance` (0 to 1) and `thingSpacingTime` (seconds between them) | `src/levels.js` |
+| Too many robots or drones compared with walls and pipes | `thingWeights` | `src/levels.js` (default in `src/levelgen.js`) |
+| Jumps need more reaction time | `minJumpWindow` (seconds) | `src/levels.js` / `src/levelgen.js` |
+| The jump is too high / floaty | `jumpSpeed`, `gravity` | `src/config.js` |
+| Slides end too soon | `slideTime` | `src/config.js` |
+| Vaulting is too fussy | `vaultReach` (how close to a wall a jump becomes a vault) | `src/config.js` |
+| Getting hit feels unfair | `safeTimeAfterHit` (seconds of flashing) | `src/config.js` |
+| A question is wrong or unsuitable | edit, add or remove it | `src/knowledge.js` |
+| A sound is annoying | edit its recipe, then run `node tools/make-sounds.js` | `tools/make-sounds.js` |
+
+After changing level rules, run `node tests/levelgen.test.js` to check every jump is still possible.
 
 ## Project layout
 
 | File / folder | What it is |
 |---|---|
-| `index.html` | The web page. It loads Phaser and then our game code. |
-| `src/` | Our game code. `config.js` holds the settings, `levelgen.js` builds levels from a seed, `levels.js` lists the levels, `progress.js` saves which levels are unlocked, `settings.js` saves the settings, `audio.js` plays the music and sounds, `runner.js` is the runner, `city.js` draws the rooftops, `obstacles.js` the obstacles, `enemies.js` the robots and drones, `puzzles/` holds the break-in puzzles, `questions.js` makes the maths questions and mixes in the general-knowledge ones from `knowledge.js`, `input.js` reads the controls, `ui.js` has the shared buttons, `scenes/` holds the screens, and `main.js` starts the game. |
-| `tests/` | Automatic checks, run with Node.js. |
+| `index.html` | The web page. It loads Phaser and then the game code. |
+| `src/` | The game code (see below). |
+| `src/scenes/` | The screens: loading, title, level select, running, questions, break-ins, level complete, settings, pause, credits, and an invisible one that plays the music. |
+| `src/puzzles/` | The break-in puzzles (memory match, arrow code, lockpick) and the random picker. |
 | `assets/` | Art, music and sound effects. `assets/CREDITS.md` lists where each one comes from. |
-| `lib/phaser.min.js` | A copy of the Phaser toolkit (version 3.90.0, MIT licence, see `lib/phaser-LICENSE.md`). |
-| `manifest.webmanifest` | "Install" settings: name, icon, full screen and landscape when added to a phone's home screen. |
-| `icons/` | The home screen icon in three sizes. |
-| `docs/` | Design documents. |
+| `tests/` | Automatic checks, run with Node.js. |
+| `tools/` | `make-sounds.js` makes the sound effects, and `snapshot.js` saves a step's copy into `steps/`. |
 | `steps/` | A playable copy of the game after each build step, plus a page listing them all. |
-| `tools/make-sounds.js` | Makes the sound effects (`node tools/make-sounds.js`). |
-| `tools/snapshot.js` | Saves a step's copy into `steps/` (`node tools/snapshot.js 02`). |
+| `lib/phaser.min.js` | The Phaser toolkit (version 3.90.0, MIT licence, see `lib/phaser-LICENSE.md`). |
+| `manifest.webmanifest`, `icons/` | Lets phones install the game, opening full screen and sideways. |
+| `.github/workflows/tag-steps.yml` | Tags each build step (`step-01`, `step-02`, …) when it's merged. |
+| `docs/` | The design document. |
 
-## Playing it on your computer
+**Inside `src/`:**
+- `config.js`: the settings (speeds, sizes, colours).
+- `levelgen.js` and `levels.js`: build levels from a seed and list the 3 levels.
+- `runner.js`, `city.js`, `obstacles.js`, `enemies.js`: the runner, rooftops, obstacles, robots and drones.
+- `questions.js` and `knowledge.js`: the maths and general-knowledge questions.
+- `progress.js` and `settings.js`: save progress and settings.
+- `audio.js`: the music and sound effects.
+- `input.js` and `ui.js`: the controls and the menu buttons.
+- `main.js`: starts the game.
 
-Open `index.html` in a web browser (double-click it).
+## Running it on your own computer
+
+Browsers won't load the game's pictures and sounds from a page opened straight from your files, so use a tiny local web server. With [Python](https://www.python.org) installed, in the project folder run:
+
+```
+python3 -m http.server 8000
+```
+
+then open http://localhost:8000 in your browser.
 
 ## Testing
 
@@ -32,14 +91,9 @@ node tests/levelgen.test.js
 node tests/questions.test.js
 ```
 
-To try a different level layout in the browser, add `?seed=` and a number to the address, for example `index.html?seed=7`.
+To try a different level layout in the browser, add `?seed=` and a number to the address, for example `…/parkour-game/?seed=7`. The seed is then shown in the top right.
 
-## Links
-
-- Play: https://roukai711-blip.github.io/parkour-game/
-- Every build step: https://roukai711-blip.github.io/parkour-game/steps/
-
-## Build progress
+## Build progress (version 1)
 
 - [x] Step 1: Hello, neon city
 - [x] Step 2: A box that runs and jumps
@@ -58,3 +112,6 @@ To try a different level layout in the browser, add `?seed=` and a number to the
 - [x] Step 13: Three levels and level select
 - [x] Step 14: Menus and settings
 - [x] Step 15: Music and sound
+- [x] Step 16: Credits and final polish
+
+**Next:** playtest with 8–10 year olds and tune (see above), then the "Saved for later" list in the design, starting with wall-jumps.
