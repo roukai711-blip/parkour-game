@@ -8,30 +8,10 @@
 
 const PUZZLES = {
   memory: { make: (scene, area, solved) => new MemoryPuzzle(scene, area, solved), title: 'Match the pairs to hack the lock' },
+  arrows: { make: (scene, area, solved) => new ArrowPuzzle(scene, area, solved), title: 'Enter the arrow codes: swipe, or use the arrow keys' },
 };
 
-// Pick a puzzle type at random, but not the same as last time (if there's a choice).
-function pickPuzzle(types, last, random = Math.random) {
-  const choices = types.length > 1 ? types.filter((t) => t !== last) : types;
-  return choices[Math.floor(random() * choices.length)];
-}
-
-// The last puzzle type is remembered in the browser, so it isn't repeated even
-// after closing the game. (If the browser won't let us save, that's fine too.)
-function lastPuzzleType() {
-  try {
-    return localStorage.getItem('neonRooftops.lastPuzzle');
-  } catch (e) {
-    return null;
-  }
-}
-function rememberPuzzleType(type) {
-  try {
-    localStorage.setItem('neonRooftops.lastPuzzle', type);
-  } catch (e) {
-    // Not saved: the game still works.
-  }
-}
+// (pickPuzzle, lastPuzzleType and rememberPuzzleType are in puzzles/picker.js.)
 
 class BreakInScene extends Phaser.Scene {
   constructor() {

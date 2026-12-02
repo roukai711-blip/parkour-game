@@ -91,3 +91,17 @@ for (let i = 0; i < 4000; i++) {
 assert.ok(kinds.knowledge > 1700 && kinds.maths > 1700, 'roughly half and half: ' + JSON.stringify(kinds));
 assert.strictEqual(new Set(dealt).size, KNOWLEDGE_QUESTIONS.length, 'a knowledge question came round again too soon');
 console.log(`General knowledge: ${KNOWLEDGE_QUESTIONS.length} questions checked; mix over 4000 questions: ${JSON.stringify(kinds)}`);
+
+// ----- The break-in puzzle picker -----
+const { pickPuzzle } = require('../src/puzzles/picker.js');
+let last = null;
+const counts = {};
+for (let i = 0; i < 3000; i++) {
+  const type = pickPuzzle(['memory', 'arrows', 'lockpick'], last);
+  assert.notStrictEqual(type, last, 'the same puzzle type was picked twice in a row');
+  counts[type] = (counts[type] || 0) + 1;
+  last = type;
+}
+assert.strictEqual(Object.keys(counts).length, 3, 'every puzzle type gets picked');
+assert.strictEqual(pickPuzzle(['memory'], 'memory'), 'memory', 'with only one type, it is always picked');
+console.log('Puzzle picker: never the same twice in a row; picks over 3000 break-ins:', JSON.stringify(counts));

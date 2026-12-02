@@ -24,7 +24,7 @@ Open `index.html` in a web browser (double-click it).
 
 ## Testing
 
-The level generator and the questions have automatic checks. With [Node.js](https://nodejs.org) installed, run:
+The level generator, the questions and the puzzle picker have automatic checks. With [Node.js](https://nodejs.org) installed, run:
 
 ```
 node tests/levelgen.test.js
@@ -51,3 +51,4 @@ To try a different level layout in the browser, add `?seed=` and a number to the
 - [x] Step 9: General-knowledge questions
 - [x] Step 10: Revive
 - [x] Step 11a: Break-in: memory match
+- [x] Step 11b: Break-in: arrow code
