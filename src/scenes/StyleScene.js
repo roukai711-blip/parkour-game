@@ -24,19 +24,19 @@ class StyleScene extends Phaser.Scene {
     const more = allOpen ? 'Every colour unlocked!' : 'More chips unlock more colours!';
     this.add.text(GAME_WIDTH / 2, 96, `◆ You've found ${total} data chip${total === 1 ? '' : 's'}. ${more}`, uiFont(18, '#ff9be9', false)).setOrigin(0.5);
 
-    // Eight cards, in two rows of four.
+    // The cards, in two rows of five.
     this.buttons = new ButtonGroup(this);
     this.previews = [];
     RUNNER_STYLES.forEach((style, i) => {
-      const x = GAME_WIDTH / 2 + ((i % 4) - 1.5) * 165;
-      const y = 200 + Math.floor(i / 4) * 160;
+      const x = GAME_WIDTH / 2 + ((i % 5) - 2) * 140;
+      const y = 200 + Math.floor(i / 5) * 160;
       const open = styleUnlocked(style, total);
       const key = runnerTextureFor(style);
       const selected = key === chosen;
 
-      this.buttons.add(x, y, 150, 148, '', () => this.choose(style), { enabled: open, color: selected ? 0x4fff8a : 0x4ff3ff });
+      this.buttons.add(x, y, 130, 148, '', () => this.choose(style), { enabled: open, color: selected ? 0x4fff8a : 0x4ff3ff });
       const runner = this.add.sprite(x, y + 34, key, 0).setOrigin(0.5, 1).setScale(1.25);
-      const name = this.add.text(x, y + 50, (selected ? '✓ ' : '') + style.name, uiFont(18, selected ? '#4fff8a' : COLORS.white)).setOrigin(0.5);
+      const name = this.add.text(x, y + 50, (selected ? '✓ ' : '') + style.name, uiFont(16, selected ? '#4fff8a' : COLORS.white)).setOrigin(0.5);
       if (!open) {
         // Locked: a dark shape of the runner, and how many chips you need.
         runner.setTintFill(0x0b0618).setAlpha(0.85);

@@ -62,7 +62,8 @@ const SKYLINE_LAYERS = [
 const SKYLINE_WIDTH = 1536; // each layer repeats after this many pixels
 
 function drawSkyline(scene, sky = { moon: 0xff9be9, moonY: 110 }) {
-  drawMoon(scene, sky);
+  if (sky.sun) drawSun(scene, sky);
+  else if (sky.moon) drawMoon(scene, sky); // (a stormy sky has neither)
   return SKYLINE_LAYERS.map((layer, index) => {
     if (!scene.textures.exists(layer.key)) makeSkylineTexture(scene, layer, index);
     const height = layer.maxH + 40;
@@ -95,6 +96,19 @@ function drawMoon(scene, sky) {
     moon.destroy();
   }
   scene.add.image(GAME_WIDTH * 0.78, sky.moonY, 'moon').setTint(sky.moon).setScrollFactor(0).setDepth(DEPTH.sky);
+}
+
+// The sun coming up: a big golden disc with a wide soft glow, low behind the city.
+function drawSun(scene, sky) {
+  if (!scene.textures.exists('sun')) {
+    const sun = scene.make.graphics({ add: false });
+    const c = 130;
+    for (let r = 130; r > 60; r -= 7) sun.fillStyle(0xffffff, 0.045).fillCircle(c, c, r); // the glow
+    sun.fillStyle(0xffffff, 1).fillCircle(c, c, 58);
+    sun.generateTexture('sun', 260, 260);
+    sun.destroy();
+  }
+  scene.add.image(GAME_WIDTH * 0.72, sky.moonY, 'sun').setTint(sky.sun).setScrollFactor(0).setDepth(DEPTH.sky);
 }
 
 function makeSkylineTexture(scene, layer, index) {

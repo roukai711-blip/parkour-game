@@ -25,6 +25,8 @@ const RUNNER_STYLES = [
   { id: 'toxic', name: 'Toxic', chips: 13, hair: [[90, 255, 120], [30, 170, 70]], trousers: [[65, 65, 90], [38, 38, 55]], top: [[190, 255, 200]] },
   { id: 'shadow', name: 'Shadow', chips: 17, hair: [[95, 70, 140], [55, 35, 95]], trousers: [[60, 50, 95], [35, 25, 60]], top: [[255, 90, 200]] },
   { id: 'gold', name: 'Neon Gold', chips: 21, hair: [[255, 225, 90], [215, 155, 25]], trousers: [[255, 205, 70], [205, 145, 20]], top: [[255, 245, 185]] },
+  { id: 'sunrise', name: 'Sunrise', chips: 28, hair: [[255, 120, 60], [215, 60, 40]], trousers: [[255, 215, 90], [225, 160, 40]], top: [[255, 230, 200]] },
+  { id: 'storm', name: 'Storm', chips: 36, hair: [[200, 240, 255], [110, 170, 255]], trousers: [[70, 85, 120], [45, 55, 85]], top: [[120, 230, 255]] },
 ];
 
 function styleUnlocked(style, total = totalChipsFound()) {

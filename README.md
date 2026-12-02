@@ -20,18 +20,18 @@ level has a break-in puzzle. See [docs/game-design.md](docs/game-design.md) for 
 Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 
 - **Dodge:** jump over robots, slide under drones. Jump near low walls to vault them, and slide under pipes and signs.
-- **Wall-jumps (levels 2 and 3):** press jump when you touch a tall wall to kick up it. The tallest walls need a second kick.
-- **Data chips:** levels 2 and 3 each hide 7 glowing chips in tricky spots on the rooftops (high above a gap, just above a low wall, under a pipe, on top of a tall wall), and 3 more in a secret room. Level 1 has 3. Each chip counts once, ever.
-- **Runner style:** chips unlock new runner colours (at 2, 4, 7, 10, 13, 17 and 21 chips). Choose one with **Style** on the title screen.
-- **Slide under** pipes (on stands), neon signs (on archways) and, in levels 2 and 3, red laser fences.
-- **Electric puddles** (levels 2 and 3): glowing, crackling patches on the roof. Jump over them, or lose a heart.
-- **Crumbling roofs** (levels 2 and 3): cracked roofs (with a pulsing orange edge) just past a gap break a moment after you land, so jump again quickly. Some roof edges shake and crumble away as you get close, so jump a little earlier. Falling through is like falling into a gap. And sometimes the roof crumbles behind you, just for drama.
-- **Secret rooms:** levels 2 and 3 each have a glowing hatch in one rooftop. Slide into it, break in, and run through a secret room with 3 more chips (jump at the arrows, and jump on the bounce pad for a super jump). Or just run past.
+- **Wall-jumps (levels 2 to 5):** press jump when you touch a tall wall to kick up it. The tallest walls need a second kick.
+- **Data chips:** levels 2 to 5 each hide 7 glowing chips in tricky spots on the rooftops (high above a gap, just above a low wall, under a pipe, on top of a tall wall), and 3 more in a secret room. Level 1 has 3. Each chip counts once, ever.
+- **Runner style:** chips unlock new runner colours (at 2, 4, 7, 10, 13, 17, 21, 28 and 36 chips). Choose one with **Style** on the title screen.
+- **Slide under** pipes (on stands), neon signs (on archways) and, in levels 2 to 5, red laser fences.
+- **Electric puddles** (levels 2 to 5): glowing, crackling patches on the roof. Jump over them, or lose a heart.
+- **Crumbling roofs** (levels 2 to 5): cracked roofs (with a pulsing orange edge) just past a gap break a moment after you land, so jump again quickly. Some roof edges shake and crumble away as you get close, so jump a little earlier. Falling through is like falling into a gap. And sometimes the roof crumbles behind you, just for drama.
+- **Secret rooms:** levels 2 to 5 each have a glowing hatch in one rooftop. Slide into it, break in, and run through a secret room with 3 more chips (jump at the arrows, and jump on the bounce pad for a super jump). Or just run past.
 - **3 hearts:** hitting something costs one. Falling or losing all your hearts means you're down.
 - **Revive:** once per section, answer a question to get back up. Otherwise you go back to the last checkpoint.
 - **Level 1 is the tutorial:** run → checkpoint → run → break-in → run → safehouse (about 1½ minutes). The moves come one at a time: jump a gap, slide under a pipe, vault a wall, jump a robot, slide under a drone. The first of each comes with a slow-motion prompt ("Swipe up to jump!", or "Tap ▲ to jump!" with the on-screen buttons). The game waits at the last safe moment until you do it.
-- **Levels 2 and 3:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 3 minutes).
-- **3 levels:** Learn the moves, Midnight and Almost dawn. Finishing one unlocks the next, and progress is saved in the browser.
+- **Levels 2 to 5:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 3 minutes).
+- **5 levels:** Learn the moves, Midnight, Almost dawn, Sunrise and Neon Storm, each faster and busier than the last. Finishing one unlocks the next, and progress is saved in the browser.
 
 ## Tuning after playtesting
 
@@ -51,8 +51,8 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | Vaulting is too fussy | `vaultReach` (how close to a wall a jump becomes a vault) | `src/config.js` |
 | Getting hit feels unfair | `safeTimeAfterHit` (seconds of flashing) | `src/config.js` |
 | Wall-jumps are too hard / too easy | `wallKickSpeed` (how high a kick goes), `wallMissTime` (seconds at a wall before it counts as a miss), `wallSlideSpeed` | `src/config.js` |
-| Too many / too few tall walls, or too many two-kick walls | `tallWall` in `thingWeights`, `twoKickChance` (levels 2 and 3) | `src/levels.js` |
-| Too many / too few tall buildings | `tallBuildingChance` (levels 2 and 3) | `src/levels.js` |
+| Too many / too few tall walls, or too many two-kick walls | `tallWall` in `thingWeights`, `twoKickChance` (levels 2 to 5) | `src/levels.js` |
+| Too many / too few tall buildings | `tallBuildingChance` (levels 2 to 5) | `src/levels.js` |
 | Wall-jumps start too early in a level | `tallBuildingFrom` (pixels from the start) | `src/levelgen.js` |
 | More / fewer chips, or closer together | `chipsOnRoute`, `chipSpacing` | `src/levelgen.js` |
 | The tutorial: which obstacles come first, and the room after each | `thingOrder`, `introSpacingTime` | `src/levels.js`, `src/levelgen.js` |
@@ -87,7 +87,7 @@ After changing level rules, run `node tests/levelgen.test.js` to check every jum
 
 **Inside `src/`:**
 - `config.js`: the settings (speeds, sizes, colours).
-- `levelgen.js` and `levels.js`: build levels from a seed and list the 3 levels.
+- `levelgen.js` and `levels.js`: build levels from a seed and list the 5 levels.
 - `runner.js`, `city.js`, `obstacles.js`, `enemies.js`: the runner, rooftops, obstacles, robots and drones.
 - `questions.js` and `knowledge.js`: the maths and general-knowledge questions.
 - `progress.js` and `settings.js`: save progress and settings.

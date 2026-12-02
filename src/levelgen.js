@@ -422,7 +422,7 @@ function placePuddles(level, random) {
       const width = random.between(rules.puddleWidth[0], rules.puddleWidth[1]);
       if (x + width > last) break;
       if (taken.some(([from, to]) => x + width > from && x < to)) continue;
-      spots.push({ type: 'puddle', move: 'jump', x: Math.round(x), width, top: b.top, building: i });
+      spots.push({ type: 'puddle', move: 'jump', x, width, top: b.top, building: i });
     }
   });
   // Pick some, spread out along the level.

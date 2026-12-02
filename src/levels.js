@@ -73,6 +73,60 @@ const LEVELS = [
     },
     sky: { top: 0x24124a, bottom: 0xff8a5c, moon: 0xffd1e8, moonY: 190, stars: 30 },
   },
+  {
+    name: 'Level 4',
+    subtitle: 'Sunrise',
+    seed: 1293, // every obstacle type, 18 robots and drones, 4 tall walls (one two-kick), 9 crumbling roofs, 6 puddles
+    // Faster and busier again.
+    rules: {
+      runSpeed: 385,
+      gapMax: 225,
+      stepUpMax: 95,
+      thingChance: 0.9,
+      thingSpacingTime: 0.92,
+      landingClearTime: 0.72,
+      edgeClearTime: 0.72,
+      minJumpWindow: 0.25,
+      thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 4, drone: 4, tallWall: 6 },
+      wallJumps: true,
+      lasers: true,
+      puddles: 10,
+      landingCracks: 5,
+      edgeCracks: 5,
+      crumbleBehind: true,
+      twoKickChance: 0.55,
+      tallBuildingChance: 0.28,
+      buildingMax: 1350,
+    },
+    sky: { top: 0x3a1e5c, bottom: 0xffa24f, sun: 0xffc04f, moonY: 300, stars: 8 },
+  },
+  {
+    name: 'Level 5',
+    subtitle: 'Neon Storm',
+    seed: 430, // every obstacle type, 17 robots and drones, 5 tall walls (one two-kick), 6 tall buildings, 9 crumbling roofs
+    // The hardest: the fastest, with the most hazards and robots, and more two-kick walls.
+    rules: {
+      runSpeed: 410,
+      gapMax: 235,
+      stepUpMax: 95,
+      thingChance: 0.95,
+      thingSpacingTime: 0.9,
+      landingClearTime: 0.7,
+      edgeClearTime: 0.7,
+      minJumpWindow: 0.24,
+      thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 5, drone: 5, tallWall: 7 },
+      wallJumps: true,
+      lasers: true,
+      puddles: 12,
+      landingCracks: 6,
+      edgeCracks: 6,
+      crumbleBehind: true,
+      twoKickChance: 0.6,
+      tallBuildingChance: 0.3,
+      buildingMax: 1400,
+    },
+    sky: { top: 0x05060f, bottom: 0x1d2a3a, moon: null, moonY: 0, stars: 0, storm: true },
+  },
 ];
 
 // How many seconds of running each section has (there are 4 sections in a level).
