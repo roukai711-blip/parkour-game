@@ -21,7 +21,7 @@ class TitleScene extends Phaser.Scene {
     this.roof = this.add.tileSprite(0, roofY, GAME_WIDTH, GAME_HEIGHT - roofY, 'facade').setOrigin(0, 0);
     this.add.rectangle(0, roofY - 3, GAME_WIDTH, 6, COLORS.roofEdge, 0.25).setOrigin(0, 0);
     this.add.rectangle(0, roofY, GAME_WIDTH, 3, COLORS.roofEdge, 1).setOrigin(0, 0);
-    this.runner = this.add.sprite(150, roofY, 'runner', 0).setOrigin(0.5, 1).setScale(1.4);
+    this.runner = this.add.sprite(150, roofY, currentRunnerTexture(), 0).setOrigin(0.5, 1).setScale(1.4);
     this.scroll = 0;
 
     // The name, in glowing neon letters.
@@ -37,8 +37,9 @@ class TitleScene extends Phaser.Scene {
 
     this.buttons = new ButtonGroup(this);
     this.buttons.add(GAME_WIDTH / 2, 280, 280, 76, 'Play', () => this.scene.start('LevelSelectScene'), { size: 34 });
-    this.buttons.add(GAME_WIDTH / 2 - 75, 368, 140, 58, 'Settings', () => this.openSettings());
-    this.buttons.add(GAME_WIDTH / 2 + 75, 368, 140, 58, 'Credits', () => this.openCredits());
+    this.buttons.add(GAME_WIDTH / 2 - 150, 368, 140, 58, 'Style', () => this.openStyle());
+    this.buttons.add(GAME_WIDTH / 2, 368, 140, 58, 'Settings', () => this.openSettings());
+    this.buttons.add(GAME_WIDTH / 2 + 150, 368, 140, 58, 'Credits', () => this.openCredits());
 
     this.add.text(GAME_WIDTH - 12, GAME_HEIGHT - 8, 'v1.0', uiFont(14, '#c8b6e8', false)).setOrigin(1, 1).setDepth(5);
   }
@@ -46,6 +47,17 @@ class TitleScene extends Phaser.Scene {
   openCredits() {
     this.buttons.enabled = false;
     this.scene.launch('CreditsScene', { onClose: () => (this.buttons.enabled = true) });
+  }
+
+  // Choose the runner's colours. The runner on the title screen changes to match.
+  openStyle() {
+    this.buttons.enabled = false;
+    this.scene.launch('StyleScene', {
+      onClose: () => {
+        this.buttons.enabled = true;
+        this.runner.setTexture(currentRunnerTexture());
+      },
+    });
   }
 
   openSettings() {

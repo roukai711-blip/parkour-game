@@ -28,6 +28,7 @@ const config = {
     BreakInScene,
     LevelCompleteScene,
     SettingsScene,
+    StyleScene,
     PauseScene,
     CreditsScene,
     MusicScene,
