@@ -419,8 +419,9 @@ class RunScene extends Phaser.Scene {
   }
 
   countAnswer(result) {
-    this.stats.questionsAsked++;
-    if (result.correct) this.stats.questionsRight++;
+    // Count every question shown: at a checkpoint, a wrong answer then a right one is "1 of 2".
+    this.stats.questionsAsked += result.asked;
+    this.stats.questionsRight += result.right;
   }
 
   afterQuestion(result) {

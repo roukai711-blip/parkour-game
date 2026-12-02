@@ -13,7 +13,7 @@ city**, jumping, sliding and vaulting to dodge **security robots and drones**. C
 **rooftop checkpoints** ask **maths and general-knowledge questions** (3 choices) and
 let you **pick a reward**. Each level has a **break-in puzzle** (picked at random) where the runner
 picks a lock or hacks a door. You have 3 hearts, and when you're down, you can **answer a
-question to get back up**. There are **3 rule-generated levels** of about 5 minutes each,
+question to get back up**. There are **3 rule-generated levels** of about 3 minutes each,
 and the game is built with **Phaser** and hosted free on **GitHub Pages**.
 
 ---
@@ -36,7 +36,7 @@ and the game is built with **Phaser** and hosted free on **GitHub Pages**.
   them as they come at you and keep running.
 - **Parkour is the heart of the game:** running, jumping, sliding, wall-jumping.
 - **Mood:** just below fast and intense, with short calm moments to catch your breath.
-- **Structure:** split into levels or areas, each about **5 minutes** long.
+- **Structure:** split into levels or areas, each about **3 minutes** long (changed from 5 after the first playtest).
 - **Learning:** includes **maths or general-knowledge** questions for **kids**.
 
 ### Decisions
@@ -142,7 +142,7 @@ and the game is built with **Phaser** and hosted free on **GitHub Pages**.
 
 **Decision: reach the safehouse to win, and use hearts for mistakes** ✅
 
-- **Winning a level:** reach the **safehouse** at the end, about 5 minutes in.
+- **Winning a level:** reach the **safehouse** at the end, about 3 minutes in.
 - **Progress:** finishing a level **unlocks the next one**.
 - **Hearts:** you have **3 hearts**.
   - Bumping into an enemy or obstacle costs **1 heart**. You then flash for a moment and
@@ -261,7 +261,7 @@ the core rhythm (run, breathe, break in, run) is fun before adding more.
 
 - All 3 are set in the neon city and get **harder** each time.
 - Each has a different **sky colour** for variety: dusk, then midnight, then almost-dawn.
-- About **15 minutes** of play in total.
+- About **9 minutes** of play in total.
 - **Why:** enough to feel like a complete game with a difficulty curve, but small enough to
   playtest properly. More levels are cheap to add later, because levels are generated.
 
@@ -270,13 +270,14 @@ the core rhythm (run, breathe, break in, run) is fun before adding more.
 **Decision: evenly spaced breaks** ✅
 
 ```
-START → run (~1 min) → ✅ Checkpoint + question
-      → run (~1 min) → 🔓 Break-in (random puzzle)
-      → run (~1 min) → ✅ Checkpoint + question
-      → run (~1 min) → 🏠 Safehouse (level complete!)
+START → run (~30 s) → ✅ Checkpoint + question
+      → run (~30 s) → 🔓 Break-in (random puzzle)
+      → run (~30 s) → ✅ Checkpoint + question
+      → run (~30 s) → 🏠 Safehouse (level complete!)
 ```
 
-- **2 questions and 1 puzzle per level**, with a calm moment about every minute.
+- **2 questions and 1 puzzle per level**, with a calm moment about every 30–40 seconds.
+- *Changed after the first playtest:* levels were about 5 minutes (1 minute of running per section) and felt too long, so each section is now about 33 seconds of running, making a level about 3 minutes.
 - **Why:** it matches the mood of "just under fast and intense, with breaks of calm".
 - There will also be a simple **level select screen** (a list of the 3 levels, with locked
   ones greyed out).
