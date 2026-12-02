@@ -8,7 +8,7 @@ See [docs/game-design.md](docs/game-design.md) for the full design.
 | File / folder | What it is |
 |---|---|
 | `index.html` | The web page. It loads Phaser and then our game code. |
-| `src/` | Our game code. `config.js` holds the settings, `levelgen.js` builds levels from a seed, `levels.js` lists the levels, `runner.js` is the runner, `city.js` draws the rooftops, `obstacles.js` the obstacles, `enemies.js` the robots and drones, `puzzles/` holds the break-in puzzles, `questions.js` makes the maths questions and mixes in the general-knowledge ones from `knowledge.js`, `input.js` reads the controls, `ui.js` has the shared buttons, `scenes/` holds the screens, and `main.js` starts the game. |
+| `src/` | Our game code. `config.js` holds the settings, `levelgen.js` builds levels from a seed, `levels.js` lists the levels, `progress.js` saves which levels are unlocked, `runner.js` is the runner, `city.js` draws the rooftops, `obstacles.js` the obstacles, `enemies.js` the robots and drones, `puzzles/` holds the break-in puzzles, `questions.js` makes the maths questions and mixes in the general-knowledge ones from `knowledge.js`, `input.js` reads the controls, `ui.js` has the shared buttons, `scenes/` holds the screens, and `main.js` starts the game. |
 | `tests/` | Automatic checks, run with Node.js. |
 | `assets/` | Downloaded art (and later sounds). `assets/CREDITS.md` lists where each one comes from. |
 | `lib/phaser.min.js` | A copy of the Phaser toolkit (version 3.90.0, MIT licence, see `lib/phaser-LICENSE.md`). |
@@ -54,3 +54,4 @@ To try a different level layout in the browser, add `?seed=` and a number to the
 - [x] Step 11b: Break-in: arrow code
 - [x] Step 11c: Break-in: vibrating lockpick
 - [x] Step 12: A complete level
+- [x] Step 13: Three levels and level select

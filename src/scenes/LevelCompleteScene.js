@@ -24,10 +24,11 @@ class LevelCompleteScene extends Phaser.Scene {
     this.tweens.add({ targets: title, scale: 1, duration: 450, ease: 'Back.easeOut' });
     this.add.text(GAME_WIDTH / 2, 160, LEVELS[this.levelIndex].name + ': you reached the safehouse', uiFont(22, '#c8d8e0', false)).setOrigin(0.5);
 
-    // How the run went.
+    // How the run went. Finishing saves your progress (and unlocks the next level).
     const s = this.stats;
     const seconds = Math.round((Date.now() - s.startTime) / 1000);
-    const time = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    const newBest = completeLevel(this.levelIndex, seconds);
+    const time = formatTime(seconds) + (newBest ? '  (best!)' : '');
     const lines = [
       ['Time', time],
       ['Questions answered right', `${s.questionsRight} of ${s.questionsAsked}`],
@@ -41,11 +42,27 @@ class LevelCompleteScene extends Phaser.Scene {
 
     // What next?
     this.buttons = new ButtonGroup(this);
-    this.buttons.add(GAME_WIDTH / 2, 420, 260, 70, 'Play again', () => this.playAgain());
+    const hasNext = this.levelIndex + 1 < LEVELS.length;
+    const choices = [];
+    if (hasNext) choices.push(['Next level', () => this.play(this.levelIndex + 1)]);
+    choices.push(['Play again', () => this.play(this.levelIndex)]);
+    choices.push(['Levels', () => this.toLevels()]);
+    if (!hasNext) {
+      this.add.text(GAME_WIDTH / 2, 362, 'You finished every level. Amazing!', uiFont(22, COLORS.neonPink)).setOrigin(0.5);
+    }
+    const width = 200;
+    const gap = 20;
+    const left = GAME_WIDTH / 2 - ((choices.length - 1) * (width + gap)) / 2;
+    choices.forEach(([label, action], i) => this.buttons.add(left + i * (width + gap), 425, width, 66, label, action));
   }
 
-  playAgain() {
+  play(levelIndex) {
     this.scene.stop();
-    this.scene.get('RunScene').scene.restart({ levelIndex: this.levelIndex });
+    this.scene.get('RunScene').scene.restart({ levelIndex });
+  }
+
+  toLevels() {
+    this.scene.stop('RunScene');
+    this.scene.start('LevelSelectScene');
   }
 }

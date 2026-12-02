@@ -41,8 +41,9 @@ class RunScene extends Phaser.Scene {
     // The questions are kept between restarts, so recent ones aren't repeated.
     if (!this.registry.get('questionBank')) this.registry.set('questionBank', new QuestionBank());
 
-    drawNightSky(this);
-    this.skyline = drawSkyline(this);
+    const sky = LEVELS[this.levelIndex].sky;
+    drawNightSky(this, sky);
+    this.skyline = drawSkyline(this, sky);
     this.city = new City(this, this.level, (index) => index <= this.lastCheckpoint);
 
     // Start at the beginning, or at the last checkpoint reached.
@@ -122,7 +123,12 @@ class RunScene extends Phaser.Scene {
     // Which seed made this level, and how many tries so far.
     const small = { fontFamily: 'Arial, sans-serif', fontSize: '16px', color: '#c8b6e8' };
     this.add
-      .text(GAME_WIDTH - 20, 18, `Seed ${this.level.rules.seed}   ·   Try ${this.tries}`, small)
+      .text(
+        GAME_WIDTH - 20,
+        12,
+        `${LEVELS[this.levelIndex].name}: ${LEVELS[this.levelIndex].subtitle}\nSeed ${this.level.rules.seed}   ·   Try ${this.tries}`,
+        Object.assign({ align: 'right', lineSpacing: 4 }, small)
+      )
       .setOrigin(1, 0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud);

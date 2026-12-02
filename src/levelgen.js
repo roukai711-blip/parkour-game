@@ -57,7 +57,8 @@ const DEFAULT_RULES = {
 
   // Obstacles on the rooftops ("things"). Times are in seconds of running.
   thingChance: 0.65, // how likely each free spot is to get an obstacle
-  landingClearTime: 0.9, // keep this much running space after landing on a roof
+  landingClearTime: 0.9, // keep this much running space after the start of a roof...
+  landingReactTime: 0.5, // ...and at least this much after the furthest place you could land
   edgeClearTime: 0.9, // ... and before the roof ends (to get ready for the next jump)
   thingSpacingTime: 1.3, // the least running time between two obstacles
   firstThingAt: 1000, // keep the start of the level clear, to get going
@@ -199,6 +200,17 @@ function generateLevel(rulesIn, physicsIn) {
 // Put obstacles on the rooftops, following the rules:
 //  - not too near where you land, or where the roof ends
 //  - always enough running time between two obstacles to react
+// The furthest along the next roof the runner could land: jumping at the very last
+// moment (even using the coyote-time trick). Obstacles must be well past this point.
+function latestLanding(from, to, speed, physics) {
+  const rise = from.top - to.top;
+  const J = physics.jumpSpeed;
+  const g = physics.gravity;
+  const lastTakeoff = from.x + from.width + physics.playerWidth + 0.1 * speed; // 0.1 s of coyote time
+  const timeInAir = (J + Math.sqrt(J * J - 2 * g * Math.min(rise, (J * J) / (2 * g)))) / g;
+  return lastTakeoff + speed * timeInAir;
+}
+
 function placeThings(level, random) {
   const rules = level.rules;
   const speed = rules.runSpeed;
@@ -218,6 +230,10 @@ function placeThings(level, random) {
   level.buildings.forEach((b, i) => {
     if (b.stop) return; // stop rooftops are kept clear
     let x = i === 0 ? rules.firstThingAt : b.x + rules.landingClearTime * speed;
+    if (i > 0) {
+      const landing = latestLanding(level.buildings[i - 1], b, speed, level.physics);
+      x = Math.max(x, landing + rules.landingReactTime * speed);
+    }
     const limit = b.x + b.width - rules.edgeClearTime * speed;
     while (true) {
       const type = pickType();
@@ -249,5 +265,5 @@ function isFair(window, minWindow) {
 
 // Let Node.js (used for the tests) load this file too. Browsers ignore this.
 if (typeof module !== 'undefined') {
-  module.exports = { makeRandom, generateLevel, jumpWindow, DEFAULT_RULES, DEFAULT_PHYSICS, THING_TYPES, OVERHEAD_CLEARANCE };
+  module.exports = { makeRandom, generateLevel, jumpWindow, latestLanding, DEFAULT_RULES, DEFAULT_PHYSICS, THING_TYPES, OVERHEAD_CLEARANCE };
 }

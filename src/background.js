@@ -17,17 +17,19 @@ function makeGradientTexture(scene, key, width, height, stops) {
   canvas.refresh();
 }
 
-function drawNightSky(scene) {
-  // A smooth colour fade from dark purple (top) to pink-purple (bottom).
+// sky: the level's sky settings (colours, moon, number of stars) from levels.js.
+function drawNightSky(scene, sky = { top: COLORS.skyTop, bottom: COLORS.skyBottom, stars: 70 }) {
+  // A smooth colour fade from the top colour to the bottom colour.
   // It's drawn once into a picture and reused, which is quicker than redrawing it every frame.
-  makeGradientTexture(scene, 'sky', GAME_WIDTH, GAME_HEIGHT, [
-    [0, COLORS.skyTop, 1],
-    [1, COLORS.skyBottom, 1],
+  const key = `sky-${sky.top}-${sky.bottom}`;
+  makeGradientTexture(scene, key, GAME_WIDTH, GAME_HEIGHT, [
+    [0, sky.top, 1],
+    [1, sky.bottom, 1],
   ]);
-  scene.add.image(0, 0, 'sky').setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.sky);
+  scene.add.image(0, 0, key).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.sky);
 
   // Little dots of light that gently twinkle.
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < sky.stars; i++) {
     const x = Phaser.Math.Between(0, GAME_WIDTH);
     const y = Phaser.Math.Between(0, GAME_HEIGHT * 0.6); // keep stars high up
     const star = scene.add.circle(x, y, Phaser.Math.FloatBetween(0.5, 1.8), COLORS.star);
@@ -59,8 +61,8 @@ const SKYLINE_LAYERS = [
 ];
 const SKYLINE_WIDTH = 1536; // each layer repeats after this many pixels
 
-function drawSkyline(scene) {
-  drawMoon(scene);
+function drawSkyline(scene, sky = { moon: 0xff9be9, moonY: 110 }) {
+  drawMoon(scene, sky);
   return SKYLINE_LAYERS.map((layer, index) => {
     if (!scene.textures.exists(layer.key)) makeSkylineTexture(scene, layer, index);
     const height = layer.maxH + 40;
@@ -80,18 +82,19 @@ function scrollSkyline(layers, cameraX) {
 
 // A big, soft pink moon, high in the sky. It doesn't move at all (it's very far away).
 // Drawn once into a picture, like the sky.
-function drawMoon(scene) {
+// Drawn in white, then coloured to suit each level's sky.
+function drawMoon(scene, sky) {
   if (!scene.textures.exists('moon')) {
     const moon = scene.make.graphics({ add: false });
     const c = 70; // the middle of the picture
-    for (let r = 70; r > 40; r -= 6) moon.fillStyle(0xff4fd8, 0.04).fillCircle(c, c, r); // the glow
-    moon.fillStyle(0xff9be9, 1).fillCircle(c, c, 38);
-    moon.fillStyle(0xffc4f2, 0.6).fillCircle(c - 10, c - 8, 12);
-    moon.fillStyle(0xe070c8, 0.5).fillCircle(c + 12, c + 10, 7);
+    for (let r = 70; r > 40; r -= 6) moon.fillStyle(0xffffff, 0.05).fillCircle(c, c, r); // the glow
+    moon.fillStyle(0xffffff, 1).fillCircle(c, c, 38);
+    moon.fillStyle(0xffffff, 0.6).fillCircle(c - 10, c - 8, 12);
+    moon.fillStyle(0xb0b0b0, 0.5).fillCircle(c + 12, c + 10, 7);
     moon.generateTexture('moon', 140, 140);
     moon.destroy();
   }
-  scene.add.image(GAME_WIDTH * 0.78, 110, 'moon').setScrollFactor(0).setDepth(DEPTH.sky);
+  scene.add.image(GAME_WIDTH * 0.78, sky.moonY, 'moon').setTint(sky.moon).setScrollFactor(0).setDepth(DEPTH.sky);
 }
 
 function makeSkylineTexture(scene, layer, index) {
