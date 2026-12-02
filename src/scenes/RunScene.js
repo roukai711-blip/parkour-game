@@ -100,6 +100,10 @@ class RunScene extends Phaser.Scene {
     this.roofIndex = 0; // which building the runner last stood on
 
     this.createHud();
+    // The tutorial's slow-motion lessons (only level 1 has any).
+    this.lessons = new Lessons(this, this.level);
+    this.lessons.skipBehind(startX);
+    this.gameSpeed = null; // (set on the first frame)
     this.startedAt = null; // set on the first frame (the clock isn't up to date yet during a restart)
     // 'running', 'braking' (slowing down for a stop), 'question', 'fallen' or 'finished'
     this.state = 'running';
@@ -219,7 +223,7 @@ class RunScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(DEPTH.hud)
       .setShadow(0, 0, COLORS.neonPink, 10, true, true)
-      .setVisible(this.tries === 1 && this.lastCheckpoint < 0);
+      .setVisible(this.tries === 1 && this.lastCheckpoint < 0 && !this.level.rules.thingOrder); // (the tutorial teaches as you go)
   }
 
   // The seed is only shown when testing a different seed (with ?seed= in the address).
@@ -408,8 +412,13 @@ class RunScene extends Phaser.Scene {
 
   // update() runs about 60 times a second.
   update(time, deltaMs) {
-    const dt = Math.min(deltaMs, 50) / 1000;
+    const realDt = Math.min(deltaMs, 50) / 1000;
     if (this.state === 'finished') return;
+
+    // Tutorial lessons can slow the game right down.
+    const slow = this.state === 'running' ? this.lessons.update(this.runner, realDt) : 1;
+    this.setGameSpeed(slow);
+    const dt = realDt * slow;
 
     if (this.state === 'running' || this.state === 'braking') this.checkStops(dt);
     if (this.state === 'running') this.checkHatch();
@@ -437,6 +446,14 @@ class RunScene extends Phaser.Scene {
       this.wallJumpSpots.shift();
       if (!wallJumpsLearned()) this.floatingTip('⬆ Tall wall! Jump when you touch it!', COLORS.neonYellow);
     }
+  }
+
+  // Slow motion: each physics step moves the world on by less time (speed 0.5 = half speed).
+  // (Phaser's own slow-motion setting skips frames, which looks jerky; this stays smooth.)
+  setGameSpeed(speed) {
+    if (speed === this.gameSpeed) return;
+    this.gameSpeed = speed;
+    this.physics.world._frameTime = speed / this.physics.world.fps;
   }
 
   // Keep track of which building the runner is standing on (for reviving after a fall).
