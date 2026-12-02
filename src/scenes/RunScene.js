@@ -47,6 +47,7 @@ class RunScene extends Phaser.Scene {
     const sky = LEVELS[this.levelIndex].sky;
     drawNightSky(this, sky);
     this.skyline = drawSkyline(this, sky);
+    if (sky.storm) this.storm = new Storm(this); // rain and lightning (level 5)
     this.city = new City(this, this.level, (index) => index <= this.lastCheckpoint);
 
     // Start at the beginning, or at the last checkpoint reached.
