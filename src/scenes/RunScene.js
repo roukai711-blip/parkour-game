@@ -124,7 +124,7 @@ class RunScene extends Phaser.Scene {
     const small = { fontFamily: 'Arial, sans-serif', fontSize: '16px', color: '#c8b6e8' };
     this.add
       .text(
-        GAME_WIDTH - 20,
+        GAME_WIDTH - 130,
         12,
         `${LEVELS[this.levelIndex].name}: ${LEVELS[this.levelIndex].subtitle}\nSeed ${this.level.rules.seed}   ·   Try ${this.tries}`,
         Object.assign({ align: 'right', lineSpacing: 4 }, small)
@@ -153,9 +153,29 @@ class RunScene extends Phaser.Scene {
     );
     this.updateStopMarks();
 
+    // Pause and sound buttons, always available (top right).
+    this.makeHudButton(GAME_WIDTH - 36, 32, 46, 'II', () => this.pause());
+    this.soundButton = this.makeHudButton(GAME_WIDTH - 92, 32, 46, '', () => this.toggleSound());
+    this.updateSoundButton();
+    if (this.input.keyboard) {
+      this.input.keyboard.on('keydown-ESC', () => this.pause());
+      this.input.keyboard.on('keydown-P', () => this.pause());
+    }
+
+    // The optional on-screen buttons (chosen in Settings): jump on top, slide below,
+    // on the right where your thumb is. Their tap areas are bigger than the drawn buttons.
+    this.jumpButton = this.makeHudButton(GAME_WIDTH - 62, 352, 64, '▲', () => this.runner.requestJump(), 96);
+    this.slideButton = this.makeHudButton(GAME_WIDTH - 62, 452, 64, '▼', () => this.runner.requestSlide(), 96);
+    this.updateControlButtons();
+    // Settings can change while paused: check them again when the game carries on.
+    this.events.on('resume', () => {
+      this.updateControlButtons();
+      this.updateSoundButton();
+    });
+
     // The controls hint, only at the very start.
     this.hintText = this.add
-      .text(GAME_WIDTH / 2, 130, 'Jump: swipe up  or  Space / ↑ / W\nSlide: swipe down  or  ↓ / S\nJump over robots, slide under drones', {
+      .text(GAME_WIDTH / 2, 130, this.hintWords(), {
         fontFamily: 'Arial, sans-serif',
         fontSize: '26px',
         color: COLORS.neonPink,
@@ -167,6 +187,57 @@ class RunScene extends Phaser.Scene {
       .setDepth(DEPTH.hud)
       .setShadow(0, 0, COLORS.neonPink, 10, true, true)
       .setVisible(this.tries === 1 && this.lastCheckpoint < 0);
+  }
+
+  // The controls hint matches the controls chosen in Settings.
+  hintWords() {
+    const buttons = loadSettings().controls === 'buttons';
+    const jump = buttons ? 'Jump: ▲ button' : 'Jump: swipe up';
+    const slide = buttons ? 'Slide: ▼ button' : 'Slide: swipe down';
+    return `${jump}  or  Space / ↑ / W\n${slide}  or  ↓ / S\nJump over robots, slide under drones`;
+  }
+
+  // A round, see-through button that stays on the screen.
+  // size: how big it's drawn. hitSize: how big the area you can tap is.
+  makeHudButton(x, y, size, label, onPress, hitSize = size + 16) {
+    const circle = this.add.circle(x, y, size / 2, 0x1a0d33, 0.55).setStrokeStyle(2, 0x4ff3ff, 0.8);
+    const text = this.add.text(x, y, label, uiFont(Math.round(size * 0.42), COLORS.white)).setOrigin(0.5);
+    const hit = this.add.zone(x, y, hitSize, hitSize).setInteractive();
+    hit.isHudButton = true;
+    hit.on('pointerdown', () => {
+      circle.setFillStyle(0x4ff3ff, 0.5);
+      this.time.delayedCall(120, () => circle.setFillStyle(0x1a0d33, 0.55));
+      onPress();
+    });
+    const parts = [circle, text, hit];
+    parts.forEach((p) => p.setScrollFactor(0).setDepth(DEPTH.hud));
+    return { circle, text, hit, parts, setVisible: (on) => parts.forEach((p) => p.setVisible(on)) };
+  }
+
+  updateControlButtons() {
+    const show = loadSettings().controls === 'buttons';
+    this.jumpButton.setVisible(show);
+    this.slideButton.setVisible(show);
+    this.jumpButton.hit.input.enabled = show;
+    this.slideButton.hit.input.enabled = show;
+  }
+
+  updateSoundButton() {
+    this.soundButton.text.setText(loadSettings().muted ? '🔇' : '🔊');
+  }
+
+  toggleSound() {
+    changeSetting(this.game, 'muted', !loadSettings().muted);
+    this.updateSoundButton();
+  }
+
+  // Pause: everything stops until you press Resume. (Not while a question or puzzle is open.)
+  pause() {
+    if (this.state !== 'running' && this.state !== 'braking') return;
+    const pausedAt = Date.now();
+    this.events.once('resume', () => (this.stats.startTime += Date.now() - pausedAt)); // paused time doesn't count
+    this.scene.launch('PauseScene');
+    this.scene.pause();
   }
 
   // A full heart and an empty one, drawn once.

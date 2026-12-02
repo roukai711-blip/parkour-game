@@ -51,7 +51,12 @@ class Controls {
     const input = this.scene.input;
     this.swipe = null;
 
-    input.on('pointerdown', (pointer) => {
+    input.on('pointerdown', (pointer, under) => {
+      // A touch that starts on an on-screen button (pause, sound, jump, slide) isn't a swipe.
+      if (under.some((thing) => thing.isHudButton)) {
+        this.swipe = null;
+        return;
+      }
       this.swipe = { x: pointer.x, y: pointer.y, time: pointer.downTime, lastAction: null };
     });
 

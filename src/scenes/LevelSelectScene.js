@@ -50,6 +50,10 @@ class LevelSelectScene extends Phaser.Scene {
     this.add
       .text(GAME_WIDTH / 2, GAME_HEIGHT - 40, 'Finish a level to unlock the next one', uiFont(18, '#c8b6e8', false))
       .setOrigin(0.5);
+
+    // Back to the title screen.
+    this.buttons.add(80, 50, 110, 50, '‹ Back', () => this.scene.start('TitleScene'), { size: 22 });
+    if (this.input.keyboard) this.input.keyboard.on('keydown-ESC', () => this.scene.start('TitleScene'));
   }
 
   play(levelIndex) {

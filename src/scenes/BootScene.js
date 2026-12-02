@@ -24,6 +24,7 @@ class BootScene extends Phaser.Scene {
     ['runner', 'robot', 'drone'].forEach((key) => {
       this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
     });
-    this.scene.start('LevelSelectScene');
+    applySoundSettings(this.game); // the saved volume and mute
+    this.scene.start('TitleScene');
   }
 }
