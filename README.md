@@ -21,6 +21,7 @@ Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 
 - **Dodge:** jump over robots, slide under drones. Jump near low walls to vault them, and slide under pipes and signs.
 - **Wall-jumps (levels 2 and 3):** press jump when you touch a tall wall to kick up it. The tallest walls need a second kick.
+- **Data chips:** each level hides 7 glowing chips in tricky spots (high above a gap, just above a low wall, under a pipe, on top of a tall wall). Each chip counts once, ever.
 - **3 hearts:** hitting something costs one. Falling or losing all your hearts means you're down.
 - **Revive:** once per section, answer a question to get back up. Otherwise you go back to the last checkpoint.
 - **Each level:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 3 minutes).
@@ -47,6 +48,7 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | Too many / too few tall walls, or too many two-kick walls | `tallWall` in `thingWeights`, `twoKickChance` (levels 2 and 3) | `src/levels.js` |
 | Too many / too few tall buildings | `tallBuildingChance` (levels 2 and 3) | `src/levels.js` |
 | Wall-jumps start too early in a level | `tallBuildingFrom` (pixels from the start) | `src/levelgen.js` |
+| More / fewer chips, or closer together | `chipsOnRoute`, `chipSpacing` | `src/levelgen.js` |
 | The wall-jump tip shows for too long / too short | `WALL_KICKS_TO_LEARN` | `src/progress.js` |
 | A question is wrong or unsuitable | edit, add or remove it | `src/knowledge.js` |
 | A sound is annoying | change its seed or settings, then remake the sounds (see below) | `tools/make-sounds.js` |

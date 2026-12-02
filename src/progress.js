@@ -38,6 +38,35 @@ function completeLevel(levelIndex, seconds) {
   return newBest;
 }
 
+// Data chips: which ones you've ever found, for each level (and its seed, in case it
+// changes). Each chip counts once, ever.
+function chipKey(levelIndex, seed) {
+  return `${levelIndex}:${seed}`;
+}
+
+function chipsFound(levelIndex, seed) {
+  const found = loadProgress().chips || {};
+  return found[chipKey(levelIndex, seed)] || [];
+}
+
+// Remember a chip. Returns true if it's the first time it's been found.
+function rememberChip(levelIndex, seed, id) {
+  const progress = loadProgress();
+  progress.chips = progress.chips || {};
+  const key = chipKey(levelIndex, seed);
+  const list = progress.chips[key] || [];
+  if (list.includes(id)) return false;
+  progress.chips[key] = list.concat(id);
+  saveProgress(progress);
+  return true;
+}
+
+// All the chips you've ever found, in every level (this unlocks runner colours).
+function totalChipsFound() {
+  const found = loadProgress().chips || {};
+  return Object.values(found).reduce((sum, list) => sum + list.length, 0);
+}
+
 // Wall-jumps: the teaching tip shows until you've kicked up a few walls.
 const WALL_KICKS_TO_LEARN = 3;
 

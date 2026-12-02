@@ -78,6 +78,10 @@ const DEFAULT_RULES = {
   tallBuildingGap: [60, 100], // a short gap in front, so you hit the wall high up
   tallBuildingHighest: 200, // never higher than this on the screen (the next roofs come back down)
   tallBuildingFrom: 3000, // no wall-jumps (tall buildings or walls) in the first stretch of a level
+
+  // Data chips (version 2): a few collectibles in tricky spots.
+  chipsOnRoute: 7,
+  chipSpacing: 1500, // at least this far apart
 };
 
 // The kinds of obstacle and enemy, and how to get past each one.
@@ -234,6 +238,8 @@ function generateLevel(rulesIn, physicsIn) {
   // Obstacles use their own random numbers, so adding new kinds of obstacle
   // later doesn't change the shape of the rooftops.
   level.things = placeThings(level, makeRandom(rules.seed * 7919 + 17));
+  // Chips have their own random numbers too, so they don't change anything else.
+  level.chips = placeChips(level, makeRandom(rules.seed * 104729 + 3));
   return level;
 }
 
@@ -249,6 +255,57 @@ function latestLanding(from, to, speed, physics) {
   const lastTakeoff = from.x + from.width + physics.playerWidth + 0.1 * speed; // 0.1 s of coyote time
   const timeInAir = (J + Math.sqrt(J * J - 2 * g * Math.min(rise, (J * J) / (2 * g)))) / g;
   return lastTakeoff + speed * timeInAir;
+}
+
+// ---------------------------------------------------------------------------
+// Data chips: a few collectibles, each in a tricky spot that needs the right move.
+//   'gap':   high above a gap, at the top of a jump: jump at the right moment
+//   'vault': just above a low wall or air-conditioning unit: the vault catches it
+//   'slide': under a pipe or sign: slide to grab it
+//   'wall':  just above a tall wall (levels with wall-jumps): kick up to get it
+// x and y are the middle of the chip.
+const CHIP_RADIUS = 14;
+
+function placeChips(level, random) {
+  const rules = level.rules;
+  const physics = level.physics;
+  const speed = rules.runSpeed;
+  const candidates = [];
+
+  // High above gaps: where the runner is at the top of a jump made in the middle of
+  // the "when to jump" window. (Jumping a bit early or late still catches it.)
+  level.buildings.forEach((b, i) => {
+    if (i === 0 || b.tall || b.stop || !b.jump || !b.jump.needsJump) return;
+    const from = level.buildings[i - 1];
+    const takeoff = (b.jump.start + b.jump.end) / 2; // the runner's front, pressing jump
+    const timeToTop = physics.jumpSpeed / physics.gravity;
+    const topHeight = (physics.jumpSpeed * physics.jumpSpeed) / (2 * physics.gravity);
+    candidates.push({ kind: 'gap', x: takeoff + speed * timeToTop - physics.playerWidth / 2, y: from.top - topHeight - 20, building: i });
+  });
+
+  level.things.forEach((t, of) => {
+    // `of`: which obstacle the chip goes with.
+    if (t.move === 'vault') candidates.push({ kind: 'vault', x: t.x + t.width / 2, y: t.top - t.height - 26, building: t.building, of });
+    if (!t.enemy && t.move === 'slide') candidates.push({ kind: 'slide', x: t.x + t.width / 2, y: t.top - 14, building: t.building, of });
+    if (t.type === 'tallWall') candidates.push({ kind: 'wall', x: t.x + t.width / 2, y: t.top - t.height - 36, building: t.building, of });
+  });
+
+  // Pick 7, spread out along the level, with a mix of kinds.
+  const shuffled = candidates.map((c) => ({ c, r: random() })).sort((a, b) => a.r - b.r).map((e) => e.c);
+  const chosen = [];
+  const kindCount = {};
+  for (const pass of [1, 2, 99]) {
+    for (const c of shuffled) {
+      if (chosen.length >= rules.chipsOnRoute) break;
+      if (chosen.includes(c) || (kindCount[c.kind] || 0) >= pass) continue;
+      if (chosen.some((o) => Math.abs(o.x - c.x) < rules.chipSpacing)) continue;
+      chosen.push(c);
+      kindCount[c.kind] = (kindCount[c.kind] || 0) + 1;
+    }
+  }
+  chosen.sort((a, b) => a.x - b.x);
+  // Each chip gets a number (its id), used to remember which ones you've found.
+  return chosen.map((c, id) => Object.assign({ id, width: CHIP_RADIUS * 2 }, c, { x: Math.round(c.x), y: Math.round(c.y) }));
 }
 
 function placeThings(level, random) {
@@ -335,5 +392,5 @@ function isFair(window, minWindow) {
 
 // Let Node.js (used for the tests) load this file too. Browsers ignore this.
 if (typeof module !== 'undefined') {
-  module.exports = { makeRandom, generateLevel, jumpWindow, latestLanding, kickAirTime, DEFAULT_RULES, DEFAULT_PHYSICS, THING_TYPES, OVERHEAD_CLEARANCE };
+  module.exports = { makeRandom, generateLevel, jumpWindow, latestLanding, kickAirTime, CHIP_RADIUS, DEFAULT_RULES, DEFAULT_PHYSICS, THING_TYPES, OVERHEAD_CLEARANCE };
 }

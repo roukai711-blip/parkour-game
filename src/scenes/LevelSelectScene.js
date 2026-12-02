@@ -44,8 +44,12 @@ class LevelSelectScene extends Phaser.Scene {
       const moon = this.add.circle(x + 70, y - 90, 12, level.sky.moon);
       const name = this.add.text(x, y + 30, level.name, uiFont(32)).setOrigin(0.5);
       const subtitle = this.add.text(x, y + 68, level.subtitle, uiFont(22, '#c8b6e8', false)).setOrigin(0.5);
-      const note = this.add.text(x, y + 112, status, uiFont(17, done ? '#4fff8a' : '#c8d8e0', false)).setOrigin(0.5);
-      [swatch, moon, name, subtitle, note].forEach((part) => part.setAlpha(unlocked ? 1 : 0.4));
+      const note = this.add.text(x, y + 102, status, uiFont(17, done ? '#4fff8a' : '#c8d8e0', false)).setOrigin(0.5);
+      // Data chips found in this level (each counts once, ever).
+      const levelData = generateLevel(levelRules(i), runnerPhysics());
+      const found = chipsFound(i, levelData.rules.seed).length;
+      const chips = this.add.text(x, y + 128, `◆ ${found} / ${levelData.chips.length} chips`, uiFont(16, '#ff9be9', false)).setOrigin(0.5);
+      [swatch, moon, name, subtitle, note, chips].forEach((part) => part.setAlpha(unlocked ? 1 : 0.4));
     });
 
     this.add
