@@ -1,26 +1,74 @@
 // Neon Rooftops: the levels.
-// Each level is just a seed (the starting number for its randomness) plus a few
-// rule changes. The level generator (levelgen.js) builds the rest.
+// Each level is just a seed (the starting number for its randomness), a few rule
+// changes that make it harder, and its own sky. The level generator (levelgen.js)
+// builds the rest. To add a level, copy one and change its seed and numbers.
 
 const LEVELS = [
   {
     name: 'Level 1',
+    subtitle: 'Dusk',
     seed: 1,
-    rules: { runSpeed: TUNING.runSpeed },
+    rules: { runSpeed: 300 },
+    sky: { top: 0x140a2e, bottom: 0x6b2a7a, moon: 0xff9be9, moonY: 110, stars: 70 },
+  },
+  {
+    name: 'Level 2',
+    subtitle: 'Midnight',
+    seed: 2,
+    // A bit faster, wider gaps, bigger steps up, more obstacles closer together.
+    rules: {
+      runSpeed: 330,
+      gapMax: 190,
+      stepUpMax: 80,
+      thingChance: 0.8,
+      thingSpacingTime: 1.05,
+      landingClearTime: 0.8,
+      edgeClearTime: 0.8,
+      minJumpWindow: 0.28,
+      thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 3, drone: 3 },
+    },
+    sky: { top: 0x03041a, bottom: 0x23215e, moon: 0xd9e2ff, moonY: 140, stars: 110 },
+  },
+  {
+    name: 'Level 3',
+    subtitle: 'Almost dawn',
+    seed: 3,
+    // Faster again, and busier still.
+    rules: {
+      runSpeed: 360,
+      gapMax: 215,
+      stepUpMax: 90,
+      thingChance: 0.9,
+      thingSpacingTime: 0.95,
+      landingClearTime: 0.75,
+      edgeClearTime: 0.75,
+      minJumpWindow: 0.26,
+      thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 4, drone: 4 },
+    },
+    sky: { top: 0x24124a, bottom: 0xff8a5c, moon: 0xffd1e8, moonY: 190, stars: 30 },
   },
 ];
 
-// Work out the rules for a level. For testing, you can try any seed by adding
-// ?seed=123 to the end of the web address.
+// Work out the rules for a level. Each section is about a minute of running,
+// whatever the speed. For testing, you can try any seed by adding ?seed=123 to
+// the end of the web address.
 function levelRules(levelIndex) {
   const level = LEVELS[levelIndex];
   const rules = Object.assign({ seed: level.seed }, level.rules);
-  const fromAddress = new URLSearchParams(window.location.search).get('seed');
-  if (fromAddress && /^\d+$/.test(fromAddress)) rules.seed = Number(fromAddress);
+  rules.sectionLength = rules.runSpeed * 60;
+  if (typeof window !== 'undefined') {
+    const fromAddress = new URLSearchParams(window.location.search).get('seed');
+    if (fromAddress && /^\d+$/.test(fromAddress)) rules.seed = Number(fromAddress);
+  }
   return rules;
 }
 
 // The runner's physics, for the generator's "is every jump possible?" checks.
 function runnerPhysics() {
   return { gravity: TUNING.gravity, jumpSpeed: TUNING.jumpSpeed, playerWidth: TUNING.playerWidth };
+}
+
+// Let Node.js (used for the tests) load this file too. Browsers ignore this.
+if (typeof module !== 'undefined') {
+  module.exports = { LEVELS, levelRules };
 }

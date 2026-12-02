@@ -2,7 +2,7 @@
 // Run it from the project folder with:   node tests/levelgen.test.js
 
 const assert = require('assert');
-const { generateLevel, jumpWindow, THING_TYPES } = require('../src/levelgen.js');
+const { generateLevel, jumpWindow, latestLanding, THING_TYPES } = require('../src/levelgen.js');
 
 let checks = 0;
 function check(condition, message) {
@@ -10,12 +10,14 @@ function check(condition, message) {
   checks++;
 }
 
-// Some harder rule sets too, like later levels will use.
-const ruleSets = [
-  {},
-  { runSpeed: 340, gapMax: 200, stepUpMax: 85, minJumpWindow: 0.27 },
-  { runSpeed: 380, gapMax: 230, stepUpMax: 95, buildingMin: 450, minJumpWindow: 0.25 },
-];
+// The game's real levels (from levels.js), plus an extra-hard rule set to be safe.
+const { LEVELS, levelRules } = require('../src/levels.js');
+const ruleSets = LEVELS.map((level, i) => {
+  const rules = levelRules(i);
+  delete rules.seed; // each test below tries many seeds with these rules
+  return rules;
+});
+ruleSets.push({ runSpeed: 380, gapMax: 230, stepUpMax: 95, buildingMin: 450, minJumpWindow: 0.25, sectionLength: 380 * 60 });
 
 for (const extra of ruleSets) {
   for (let seed = 1; seed <= 300; seed++) {
@@ -80,6 +82,11 @@ for (const extra of ruleSets) {
       check(t.top === b.top, `seed ${seed}: obstacle not on its roof`);
       const fromStart = t.building === 0 ? r.firstThingAt : b.x + r.landingClearTime * speed;
       check(t.x >= fromStart - 1e-9, `seed ${seed}: obstacle too near a landing`);
+      if (t.building > 0) {
+        // Even after the latest possible jump, there's time to react before the obstacle.
+        const landing = latestLanding(level.buildings[t.building - 1], b, speed, level.physics);
+        check(t.x - landing >= r.landingReactTime * speed - 1e-9, `seed ${seed}: obstacle too soon after a late landing`);
+      }
       check(t.x + t.width <= b.x + b.width - r.edgeClearTime * speed + 1e-9, `seed ${seed}: obstacle too near an edge`);
       // Enough time to react between two obstacles.
       if (i > 0) {

@@ -1,0 +1,269 @@
+// Neon Rooftops: the level generator.
+// Nobody designs levels by hand. This file builds a level from simple rules and a
+// "seed" (a starting number for the randomness). The same seed always gives the
+// same level, so players can learn it and get better.
+//
+// This file only works out WHERE things go (plain numbers). The running screen
+// then draws them. Keeping it separate means we can test it without a browser:
+//     node tests/levelgen.test.js
+
+// ---------------------------------------------------------------------------
+// Seeded random numbers.
+// Math.random() gives different numbers every time. This gives the SAME list of
+// "random" numbers for the same seed. (It's a well-known recipe called Mulberry32.)
+function makeRandom(seed) {
+  let a = seed >>> 0;
+  const next = function () {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296; // a number from 0 up to (not including) 1
+  };
+  next.between = (min, max) => min + Math.floor(next() * (max - min + 1)); // whole number, min..max
+  next.chance = (probability) => next() < probability; // true some of the time
+  return next;
+}
+
+// ---------------------------------------------------------------------------
+// The rules. Each level can change these to be easier or harder.
+const DEFAULT_RULES = {
+  seed: 1,
+  runSpeed: 300, // pixels per second
+  startWidth: 1300, // the first rooftop is long and flat, to get going
+
+  // A level is made of sections of running, each ending at a "stop":
+  //   'checkpoint': a calm rooftop with a question (and a place to restart from)
+  //   'breakin': a locked security gate with a puzzle to open it (also a place to restart from)
+  //   'safehouse': the end of the level (run inside to finish)
+  sectionLength: 18000, // pixels of running per section (300 px/s for 1 minute)
+  stops: ['checkpoint', 'breakin', 'checkpoint', 'safehouse'],
+  stopWidth: 1100, // stop rooftops are wide and flat, with no obstacles
+  stopMarkerAt: 420, // where on the stop rooftop the runner stops
+
+  buildingMin: 520, // shortest rooftop
+  buildingMax: 1100, // longest rooftop
+  gapMin: 70, // narrowest gap
+  gapMax: 170, // widest gap (it's made narrower if a jump would be too hard)
+
+  roofHighest: 300, // the highest a roof can be (smaller number = higher up the screen)
+  roofLowest: 460, // the lowest a roof can be
+  stepUpMax: 70, // the most the next roof can be higher (you must jump up to it)
+  dropMax: 100, // the most the next roof can be lower (you drop down to it)
+  dropNoGapChance: 0.3, // how often a lower roof joins straight on, with no gap
+
+  // Fairness: the moment you can press jump and still make it must last at least
+  // this long. Longer = more forgiving.
+  minJumpWindow: 0.3, // seconds
+
+  // Obstacles on the rooftops ("things"). Times are in seconds of running.
+  thingChance: 0.65, // how likely each free spot is to get an obstacle
+  landingClearTime: 0.9, // keep this much running space after the start of a roof...
+  landingReactTime: 0.5, // ...and at least this much after the furthest place you could land
+  edgeClearTime: 0.9, // ... and before the roof ends (to get ready for the next jump)
+  thingSpacingTime: 1.3, // the least running time between two obstacles
+  firstThingAt: 1000, // keep the start of the level clear, to get going
+  // How often each kind of obstacle or enemy is picked (bigger = more often).
+  thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 2, drone: 2 },
+};
+
+// The kinds of obstacle and enemy, and how to get past each one.
+//   move 'vault': jump when you're near it, and the runner vaults over automatically.
+//   move 'slide': slide under it (it hangs or flies overhead).
+//   move 'jump':  jump over it.
+// Enemies move towards you at `speed`. For enemies, x is the place where you MEET
+// them, not where they start, so the spacing rules still work even though they move.
+const THING_TYPES = {
+  lowWall: { move: 'vault', minWidth: 30, maxWidth: 46, height: 40 },
+  acUnit: { move: 'vault', minWidth: 60, maxWidth: 78, height: 46 },
+  pipe: { move: 'slide', minWidth: 90, maxWidth: 200 },
+  sign: { move: 'slide', minWidth: 110, maxWidth: 170 },
+  robot: { move: 'jump', minWidth: 30, maxWidth: 30, height: 42, enemy: true, speed: 60 },
+  drone: { move: 'slide', minWidth: 44, maxWidth: 44, height: 22, enemy: true, speed: 80 },
+};
+
+// How high above the roof the bottom of an overhead obstacle hangs.
+// Standing (56) hits it; sliding (28) fits underneath with room to spare.
+const OVERHEAD_CLEARANCE = 38;
+
+// The runner's physics, needed to check that every jump is possible.
+// These match TUNING in config.js (they're passed in from there by the game).
+const DEFAULT_PHYSICS = {
+  gravity: 2000,
+  jumpSpeed: 760,
+  playerWidth: 32,
+  safety: 8, // extra pixels of clearance, so "just made it" jumps aren't counted
+};
+
+// ---------------------------------------------------------------------------
+// Can the runner get from rooftop `from` to rooftop `to`, and when must they jump?
+//
+// We work out the range of places where pressing jump works. We measure the
+// position of the FRONT of the runner at the moment they press jump.
+// Returns { needsJump, start, end } (start/end are x positions in the world),
+// or null if the jump is impossible.
+function jumpWindow(from, to, speed, physics) {
+  const p = physics;
+  const edge = from.x + from.width; // where the first roof ends
+  const rise = from.top - to.top; // how much higher the next roof is (negative = lower)
+  const lastTakeoff = edge + p.playerWidth; // the runner's front, when its back foot leaves the roof
+
+  // Without jumping: the runner runs off the edge and falls.
+  // That's fine only if the next roof is lower and close enough to land on.
+  if (rise <= 0) {
+    const timeToReach = Math.max(0, (to.x - lastTakeoff) / speed);
+    const fallen = (p.gravity * timeToReach * timeToReach) / 2;
+    if (fallen + p.safety <= -rise) return { needsJump: false, start: null, end: null };
+  }
+
+  // With a jump: height gained after t seconds is  jumpSpeed*t - gravity*t*t/2.
+  // We need that to be at least `rise` (+ safety) when the runner reaches the next roof.
+  // Solving that gives the earliest (t1) and latest (t2) arrival times that work.
+  const need = rise + p.safety;
+  const J = p.jumpSpeed;
+  const g = p.gravity;
+  const inside = J * J - 2 * g * need;
+  if (inside < 0) return null; // too high to ever reach
+  const t1 = (J - Math.sqrt(inside)) / g;
+  const t2 = (J + Math.sqrt(inside)) / g;
+
+  // Pressing jump with the front at position f means reaching the next roof
+  // after (to.x - f) / speed seconds. That must be between t1 and t2.
+  const start = to.x - speed * t2;
+  const end = Math.min(to.x - speed * t1, lastTakeoff);
+  if (end <= start) return null;
+  return { needsJump: true, start, end };
+}
+
+// ---------------------------------------------------------------------------
+// Build a level. Returns plain data:
+//   { rules, buildings: [ { x, width, top, jump } ... ], end }
+// Each building's `jump` describes how to get onto it from the one before.
+function generateLevel(rulesIn, physicsIn) {
+  const rules = Object.assign({}, DEFAULT_RULES, rulesIn);
+  const physics = Object.assign({}, DEFAULT_PHYSICS, physicsIn);
+  const random = makeRandom(rules.seed);
+  const speed = rules.runSpeed;
+  const minWindow = rules.minJumpWindow * speed; // in pixels
+
+  const buildings = [{ x: 0, width: rules.startWidth, top: 420, jump: null }];
+  const stops = [];
+
+  while (stops.length < rules.stops.length) {
+    const from = buildings[buildings.length - 1];
+    const edge = from.x + from.width;
+    // Time for the next stop?
+    const nextStopAt = (stops.length + 1) * rules.sectionLength;
+    const isStop = edge >= nextStopAt;
+
+    // Pick how much higher or lower the next roof is, staying on screen.
+    // A gentle pull towards the middle stops roofs getting stuck at the top or bottom.
+    const middle = (rules.roofHighest + rules.roofLowest) / 2;
+    const pull = Math.round((middle - from.top) * 0.3);
+    let top = from.top + random.between(-rules.stepUpMax, rules.dropMax) + pull;
+    top = Math.max(from.top - rules.stepUpMax, Math.min(from.top + rules.dropMax, top));
+    top = Math.max(rules.roofHighest, Math.min(rules.roofLowest, top));
+    const width = isStop ? rules.stopWidth : random.between(rules.buildingMin, rules.buildingMax);
+
+    // Pick the gap. A lower roof sometimes joins straight on (a step down).
+    let gap = random.between(rules.gapMin, rules.gapMax);
+    if (top - from.top >= 40 && random.chance(rules.dropNoGapChance)) gap = 0;
+
+    // Rule: every jump must be possible, with time to react.
+    // If it isn't, make the gap narrower; if that's not enough, make the roof lower.
+    let window = jumpWindow(from, { x: edge + gap, top }, speed, physics);
+    let tries = 0;
+    while (!isFair(window, minWindow)) {
+      tries++;
+      if (gap > rules.gapMin) gap = Math.max(rules.gapMin, gap - 10);
+      else top = Math.min(rules.roofLowest, top + 10);
+      window = jumpWindow(from, { x: edge + gap, top }, speed, physics);
+      if (tries > 100) throw new Error('Could not make a fair jump (seed ' + rules.seed + ')');
+    }
+
+    const building = { x: edge + gap, width, top, jump: window };
+    if (isStop) {
+      const stop = { type: rules.stops[stops.length], index: stops.length, x: building.x + rules.stopMarkerAt, top };
+      building.stop = stop;
+      stops.push(stop);
+    }
+    buildings.push(building);
+  }
+
+  const last = buildings[buildings.length - 1];
+  const level = { rules, physics, buildings, stops, end: last.x + last.width };
+  // Obstacles use their own random numbers, so adding new kinds of obstacle
+  // later doesn't change the shape of the rooftops.
+  level.things = placeThings(level, makeRandom(rules.seed * 7919 + 17));
+  return level;
+}
+
+// Put obstacles on the rooftops, following the rules:
+//  - not too near where you land, or where the roof ends
+//  - always enough running time between two obstacles to react
+// The furthest along the next roof the runner could land: jumping at the very last
+// moment (even using the coyote-time trick). Obstacles must be well past this point.
+function latestLanding(from, to, speed, physics) {
+  const rise = from.top - to.top;
+  const J = physics.jumpSpeed;
+  const g = physics.gravity;
+  const lastTakeoff = from.x + from.width + physics.playerWidth + 0.1 * speed; // 0.1 s of coyote time
+  const timeInAir = (J + Math.sqrt(J * J - 2 * g * Math.min(rise, (J * J) / (2 * g)))) / g;
+  return lastTakeoff + speed * timeInAir;
+}
+
+function placeThings(level, random) {
+  const rules = level.rules;
+  const speed = rules.runSpeed;
+  const things = [];
+  const types = Object.keys(rules.thingWeights);
+  const totalWeight = types.reduce((sum, t) => sum + rules.thingWeights[t], 0);
+
+  function pickType() {
+    let roll = random() * totalWeight;
+    for (const t of types) {
+      roll -= rules.thingWeights[t];
+      if (roll < 0) return t;
+    }
+    return types[types.length - 1];
+  }
+
+  level.buildings.forEach((b, i) => {
+    if (b.stop) return; // stop rooftops are kept clear
+    let x = i === 0 ? rules.firstThingAt : b.x + rules.landingClearTime * speed;
+    if (i > 0) {
+      const landing = latestLanding(level.buildings[i - 1], b, speed, level.physics);
+      x = Math.max(x, landing + rules.landingReactTime * speed);
+    }
+    const limit = b.x + b.width - rules.edgeClearTime * speed;
+    while (true) {
+      const type = pickType();
+      const kind = THING_TYPES[type];
+      const width = random.between(kind.minWidth, kind.maxWidth);
+      if (x + width > limit) break;
+      if (random.chance(rules.thingChance)) {
+        const thing = { type, move: kind.move, x, width, height: kind.height || 0, top: b.top, building: i };
+        if (kind.enemy) {
+          thing.enemy = true;
+          thing.speed = kind.speed;
+        }
+        things.push(thing);
+        x += width + rules.thingSpacingTime * speed;
+      } else {
+        x += (rules.thingSpacingTime * speed) / 2; // skip ahead a little and maybe try again
+      }
+    }
+  });
+  return things;
+}
+
+// A jump is fair if no jump is needed, or the window to press jump is long enough.
+function isFair(window, minWindow) {
+  if (!window) return false;
+  if (!window.needsJump) return true;
+  return window.end - window.start >= minWindow;
+}
+
+// Let Node.js (used for the tests) load this file too. Browsers ignore this.
+if (typeof module !== 'undefined') {
+  module.exports = { makeRandom, generateLevel, jumpWindow, latestLanding, DEFAULT_RULES, DEFAULT_PHYSICS, THING_TYPES, OVERHEAD_CLEARANCE };
+}

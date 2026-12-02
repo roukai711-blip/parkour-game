@@ -19,7 +19,7 @@ const config = {
   input: {
     activePointers: 2, // notice up to two fingers at once
   },
-  scene: [BootScene, RunScene, QuestionScene, BreakInScene, LevelCompleteScene], // the first one listed starts first
+  scene: [BootScene, LevelSelectScene, RunScene, QuestionScene, BreakInScene, LevelCompleteScene], // the first one listed starts first
 };
 
 // Keep a handle on the game so automated tests can look inside it.
