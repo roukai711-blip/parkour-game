@@ -95,6 +95,15 @@ const DEFAULT_RULES = {
   puddleWidth: [50, 100],
   puddleSpacing: 1200, // at least this far apart
   hazardsFrom: 2500, // none in the first stretch of a level
+  // Crumbling roofs (version 2):
+  landingCracks: 0, // cracks just past a gap, where you land: they give way a moment after you touch them
+  edgeCracks: 0, // roof edges that crumble away as you get close, making the gap wider
+  crackSpacing: 1500, // at least this far apart
+  crackBreakTime: 0.25, // seconds after you touch a landing crack before it breaks
+  edgeShake: 1.8, // a crumbling edge starts shaking this many seconds before you'd reach it...
+  edgeCollapse: 1.2, // ...and falls away this many seconds before
+  crumbleBehind: false, // some roof edges crumble behind you as you leap off (just for show)
+  hopReactTime: 0.35, // after the quick hop off a landing crack, this long before anything else
 
   // The secret hatch (version 2): slide into it to find the secret room.
   hatchFrom: 2500, // not in the very first stretch
@@ -262,6 +271,8 @@ function generateLevel(rulesIn, physicsIn) {
   level.puddles = placePuddles(level, makeRandom(rules.seed * 92821 + 7));
   // Chips have their own random numbers too, so they don't change anything else.
   level.chips = placeChips(level, makeRandom(rules.seed * 104729 + 3));
+  // Crumbling roofs come last, with their own random numbers, so nothing else changes.
+  level.cracks = placeCracks(level, makeRandom(rules.seed * 15485863 + 11));
   level.secretChips = [];
   const roomChips = level.hatch ? rules.chipsInSecretRoom : 0;
   for (let i = 0; i < roomChips; i++) level.secretChips.push({ id: level.chips.length + i });
@@ -422,6 +433,82 @@ function placePuddles(level, random) {
     if (chosen.some((o) => Math.abs(o.x - s.x) < rules.puddleSpacing)) continue;
     chosen.push(s);
   }
+  return chosen.sort((a, b) => a.x - b.x);
+}
+
+// ---------------------------------------------------------------------------
+// Crumbling roofs.
+//   'landing': cracks at the start of a roof, just past a gap, where you'd normally land.
+//              They break a moment (crackBreakTime) after you touch them, so land and jump
+//              again straight away (a quick double hop). That's fair: you can press jump a
+//              little before landing (the jump buffer), any time before they break, or just
+//              after (coyote time), which is longer than the shortest "when to jump" moment.
+//              Jumping late can also carry you past them. The roof after them is clear, so
+//              the hop always lands safely.
+//   'edge':    cracks at the end of a roof, just before a gap. They shake as you get close,
+//              then fall away, making the gap wider, so you jump a little earlier. Fair because
+//              the wider gap is still a fair jump, with time to react after anything before it.
+// x is where the cracks start; they're `width` wide. A roof only gets one.
+function placeCracks(level, random) {
+  const rules = level.rules;
+  if (!rules.landingCracks && !rules.edgeCracks) return [];
+  const speed = rules.runSpeed;
+  const physics = level.physics;
+  const minWindow = rules.minJumpWindow * speed;
+  const J = physics.jumpSpeed;
+  const g = physics.gravity;
+  const landingSpots = [];
+  const aheadSpots = [];
+
+  level.buildings.forEach((b, i) => {
+    if (i === 0 || b.stop || b.tall || b.x < rules.hazardsFrom) return;
+    const from = level.buildings[i - 1];
+    const w = b.jump;
+
+    // Landing cracks: only after a real gap, and never where a chip floats above the gap.
+    if (w && w.needsJump && !w.wall && !level.chips.some((c) => c.kind === 'gap' && c.building === i)) {
+      const width = random.between(80, 140);
+      // Where a hop from the far end of the cracks comes down, plus time to react: nothing before that.
+      const hopClear = b.x + width + (2 * J / g + rules.hopReactTime) * speed;
+      const inTheWay = [...level.things, ...level.puddles].some((t) => t.building === i && t.x < hopClear);
+      const h = level.hatch;
+      if (!inTheWay && hopClear < b.x + b.width - rules.edgeClearTime * speed && !(h && h.building === i)) {
+        landingSpots.push({ kind: 'landing', building: i, x: b.x, width, top: b.top });
+      }
+    }
+
+    // Collapsing edges: the end of this roof crumbles away as you get close, making the
+    // gap to the next roof wider. Only before a real gap (not a tall building or a stop),
+    // never where a chip floats above that gap, and the wider gap must still be fair, with
+    // time to react after the last obstacle on this roof.
+    const next = level.buildings[i + 1];
+    const nw = next && next.jump;
+    if (next && !next.stop && !next.tall && nw && nw.needsJump && !nw.wall && !level.chips.some((c) => c.kind === 'gap' && c.building === i + 1)) {
+      const edge = b.x + b.width;
+      const lastEnd = Math.max(b.x, ...[...level.things, ...level.puddles].filter((t) => t.building === i).map((t) => t.x + t.width));
+      for (let width = 110; width >= 60; width -= 10) {
+        const window = jumpWindow({ x: b.x, width: b.width - width, top: b.top }, next, speed, physics);
+        if (!isFair(window, minWindow) || window.start - lastEnd < rules.landingReactTime * speed) continue;
+        aheadSpots.push({ kind: 'edge', building: i, x: Math.round(edge - width), width, top: b.top, jump: { needsJump: true, start: Math.round(window.start), end: Math.round(window.end) } });
+        break;
+      }
+    }
+  });
+
+  // Pick some of each, spread out, one per roof.
+  const shuffle = (list) => list.map((s) => ({ s, r: random() })).sort((a, b) => a.r - b.r).map((e) => e.s);
+  const chosen = [];
+  const pick = (list, count) => {
+    let n = 0;
+    for (const s of shuffle(list)) {
+      if (n >= count) break;
+      if (chosen.some((o) => Math.abs(o.building - s.building) <= 1 || Math.abs(o.x - s.x) < rules.crackSpacing)) continue;
+      chosen.push(s);
+      n++;
+    }
+  };
+  pick(landingSpots, rules.landingCracks);
+  pick(aheadSpots, rules.edgeCracks);
   return chosen.sort((a, b) => a.x - b.x);
 }
 
