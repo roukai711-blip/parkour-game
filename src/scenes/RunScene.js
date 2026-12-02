@@ -8,7 +8,10 @@
 //
 // Falling into a gap, or losing all 3 hearts, means you're "down". Once per section
 // (the part between two checkpoints) you can answer a question to get back up
-// with full hearts ("revive"). A wrong answer, or going down again in the same
+// with full hearts ("revive").
+//
+// Each level also has a secret hatch: slide into it to break in to a secret room
+// with 3 more data chips (see SecretRoomScene.js). A wrong answer, or going down again in the same
 // section, sends you back to the last checkpoint (or the start).
 
 // How far before a stop the runner starts braking, in pixels.
@@ -68,6 +71,9 @@ class RunScene extends Phaser.Scene {
     this.enemies = new Enemies(this, this.level);
     // Data chips: the ones already collected this run don't come back after a restart.
     this.chips = new Chips(this, this.level, this.stats.chips, (chip) => this.collectChip(chip));
+    // The secret hatch (closed for good once you've been in, this run).
+    this.hatch = this.level.hatch ? new Hatch(this, this.level.hatch, !!this.stats.secretDone) : null;
+    this.hatchTipShown = false;
     // Tall rooftop walls are solid: the runner bumps into them (and can wall-jump up them).
     this.physics.add.collider(this.runner.box, this.obstacles.solids);
     this.runner.canWallJump = !!this.level.rules.wallJumps;
@@ -296,21 +302,91 @@ class RunScene extends Phaser.Scene {
   }
 
   updateChipText() {
-    this.chipText.setText(`${this.stats.chips.length} / ${this.level.chips.length}`);
+    this.chipText.setText(`${this.stats.chips.length} / ${chipTotal(this.level)}`);
   }
 
   // Touched a chip: count it for this run, and remember it forever (each chip counts once).
-  collectChip(chip) {
+  // Collect a chip (on the rooftops, or in the secret room: then `quietly`, with no
+  // message here, because the room shows its own). Returns the name of a newly
+  // unlocked runner colour, if this chip unlocked one.
+  collectChip(chip, quietly) {
     this.stats.chips.push(chip.id);
     const before = totalChipsFound();
     const firstTime = rememberChip(this.levelIndex, this.level.rules.seed, chip.id);
     this.updateChipText();
-    this.tweens.add({ targets: this.chipIcon, scale: 1, duration: 120, yoyo: true });
-    playSound(this, 'chip', 0.8);
-    if (firstTime && totalChipsFound() === 1) this.floatingTip('You found a data chip!', '#ff9be9');
+    playSound(quietly ? this.scene.get('SecretRoomScene') : this, 'chip', 0.8);
     // Enough chips for a new runner colour?
     const unlocked = firstTime && RUNNER_STYLES.find((s) => s.chips > before && s.chips <= before + 1);
+    if (quietly) return unlocked ? unlocked.name : null;
+    this.tweens.add({ targets: this.chipIcon, scale: 1, duration: 120, yoyo: true });
+    if (firstTime && totalChipsFound() === 1) this.floatingTip('You found a data chip!', '#ff9be9');
     if (unlocked) this.floatingTip(`New colour unlocked: ${unlocked.name}! Choose it in Style.`, '#ff9be9');
+    return unlocked ? unlocked.name : null;
+  }
+
+  // ---------- The secret hatch ----------
+
+  // Slide into the hatch to find the secret room. (Until you've found one, a tip
+  // points it out as you get near.)
+  checkHatch() {
+    const spot = this.level.hatch;
+    if (!spot || this.stats.secretDone) return;
+    const r = this.runner;
+    const distance = spot.x - r.front;
+    if (!this.hatchTipShown && distance > 0 && distance < 520) {
+      this.hatchTipShown = true;
+      if (!secretRoomFound()) this.floatingTip('⬇ A secret hatch! Slide into it!', COLORS.neonCyan);
+    }
+    if (r.isSliding() && r.isOnGround() && r.x > spot.x - 6 && r.x < spot.x + spot.width + 6) this.enterHatch(spot);
+  }
+
+  // Stop at the hatch and break in (the same puzzles as a locked gate).
+  enterHatch(spot) {
+    this.state = 'secret';
+    this.stats.secretDone = true; // one visit per run
+    rememberSecretRoom();
+    this.currentSpeed = 0;
+    this.runner.loseControl();
+    this.runner.respawnAt(spot.x + spot.width / 2, spot.top);
+    this.runner.hacking = true;
+    setMusicMood(this, 'calm');
+    this.floatingTip('Secret hatch! Break in!', '#4fff8a');
+    this.time.delayedCall(500, () => {
+      this.scene.launch('BreakInScene', { onDone: () => this.dropIntoRoom(spot) });
+    });
+  }
+
+  // Unlocked: the lid flips open and the runner drops in.
+  dropIntoRoom(spot) {
+    this.runner.hacking = false;
+    this.hatch.open();
+    playSound(this, 'unlock', 0.7);
+    const picture = this.runner.picture;
+    this.tweens.add({ targets: picture, y: picture.y + 50, alpha: 0, duration: 400, ease: 'Quad.easeIn' });
+    this.time.delayedCall(500, () => {
+      this.scene.launch('SecretRoomScene', {
+        chips: this.level.secretChips,
+        skip: this.stats.chips,
+        onCollect: (chip) => this.collectChip(chip, true),
+        onDone: () => this.backFromRoom(spot),
+      });
+      this.scene.sleep(); // this screen waits (hidden) until you come back out
+    });
+  }
+
+  // Out of the secret room: pop back up just past the hatch, and carry on.
+  backFromRoom(spot) {
+    this.scene.wake();
+    setMusicMood(this, 'run');
+    const runner = this.runner;
+    runner.respawnAt(spot.x + spot.width + 40, spot.top);
+    runner.picture.setAlpha(1);
+    runner.puffOfDust(6);
+    runner.makeSafe(1.5, false);
+    runner.regainControl();
+    this.moveCamera();
+    this.state = 'running'; // currentSpeed is 0: checkStops() speeds us back up
+    this.floatingTip('Back on the rooftops. Go!', COLORS.neonCyan);
   }
 
   updateReviveText() {
@@ -336,6 +412,7 @@ class RunScene extends Phaser.Scene {
     if (this.state === 'finished') return;
 
     if (this.state === 'running' || this.state === 'braking') this.checkStops(dt);
+    if (this.state === 'running') this.checkHatch();
     this.runner.update(this.currentSpeed, dt, time);
 
     if (this.state !== 'fallen') {
@@ -714,7 +791,7 @@ class RunScene extends Phaser.Scene {
       this.scene.launch('LevelCompleteScene', {
         levelIndex: this.levelIndex,
         stats: this.stats,
-        chipsInLevel: this.level.chips.length,
+        chipsInLevel: chipTotal(this.level),
         seed: this.level.rules.seed,
       });
     });

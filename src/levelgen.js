@@ -82,6 +82,12 @@ const DEFAULT_RULES = {
   // Data chips (version 2): a few collectibles in tricky spots.
   chipsOnRoute: 7,
   chipSpacing: 1500, // at least this far apart
+  chipsInSecretRoom: 3,
+
+  // The secret hatch (version 2): slide into it to find the secret room.
+  hatchFrom: 2500, // not in the very first stretch
+  hatchClearBefore: 0.7, // seconds of clear roof before it, after landing (to see it and slide)
+  hatchClearAfter: 1.0, // seconds of clear roof after it (to pop back out safely)
 };
 
 // The kinds of obstacle and enemy, and how to get past each one.
@@ -238,8 +244,12 @@ function generateLevel(rulesIn, physicsIn) {
   // Obstacles use their own random numbers, so adding new kinds of obstacle
   // later doesn't change the shape of the rooftops.
   level.things = placeThings(level, makeRandom(rules.seed * 7919 + 17));
+  // The secret hatch has its own random numbers too (it can clear a few obstacles out of its way).
+  level.hatch = placeHatch(level, makeRandom(rules.seed * 31337 + 5));
   // Chips have their own random numbers too, so they don't change anything else.
   level.chips = placeChips(level, makeRandom(rules.seed * 104729 + 3));
+  level.secretChips = [];
+  for (let i = 0; i < rules.chipsInSecretRoom; i++) level.secretChips.push({ id: level.chips.length + i });
   return level;
 }
 
@@ -306,6 +316,56 @@ function placeChips(level, random) {
   chosen.sort((a, b) => a.x - b.x);
   // Each chip gets a number (its id), used to remember which ones you've found.
   return chosen.map((c, id) => Object.assign({ id, width: CHIP_RADIUS * 2 }, c, { x: Math.round(c.x), y: Math.round(c.y) }));
+}
+
+// How many chips a level has altogether: on the route, plus in the secret room.
+function chipTotal(level) {
+  return level.chips.length + level.secretChips.length;
+}
+
+// ---------------------------------------------------------------------------
+// The secret hatch: a glowing hatch in a rooftop. Slide into it to find the secret room.
+// Rules:
+//  - on an ordinary roof (not a stop, not a tall building), away from the stops
+//  - a clear stretch before it, from the latest landing (time to see it and slide)
+//  - a clear stretch after it, so you pop back out safely and have time to react
+// x is the hatch's left side; it's `width` wide, set into the roof at height `top`.
+const HATCH_WIDTH = 70;
+
+function placeHatch(level, random) {
+  const rules = level.rules;
+  const speed = rules.runSpeed;
+  const before = rules.hatchClearBefore * speed;
+  const after = rules.hatchClearAfter * speed;
+  // Is obstacle t out of the way of a hatch at x? (After a tall wall you land well past it;
+  // robots and drones walk towards you, so give them extra room.)
+  function hatchClearOf(t, x) {
+    const landing = t.type === 'tallWall' ? kickAirTime(t, rules, level.physics) * speed : 0;
+    const extra = t.enemy ? 250 : 0;
+    return t.x + t.width + landing < x - before || t.x - extra > x + HATCH_WIDTH + after;
+  }
+  const spots = [];
+  const roomy = []; // roofs long enough, if obstacles weren't in the way
+  level.buildings.forEach((b, i) => {
+    if (i === 0 || b.stop || b.tall) return;
+    const landing = latestLanding(level.buildings[i - 1], b, speed, level.physics);
+    const first = landing + before;
+    const last = b.x + b.width - after - HATCH_WIDTH;
+    for (let x = first; x <= last; x += 40) {
+      if (x < rules.hatchFrom || x > level.end - rules.sectionLength) continue;
+      if (level.stops.some((s) => Math.abs(s.x - x) < rules.stopWidth)) continue;
+      roomy.push({ x: Math.round(x), top: b.top, building: i, width: HATCH_WIDTH });
+      // Nothing on the roof from `before` it to `after` it (robots walk, so give them extra room).
+      const clear = level.things.every((t) => t.building !== i || hatchClearOf(t, x));
+      if (clear) spots.push({ x: Math.round(x), top: b.top, building: i, width: HATCH_WIDTH });
+    }
+  });
+  if (spots.length) return spots[Math.floor(random() * spots.length)];
+  // Nowhere clear? Pick a long enough roof and take the obstacles off that stretch.
+  if (!roomy.length) return null;
+  const hatch = roomy[Math.floor(random() * roomy.length)];
+  level.things = level.things.filter((t) => t.building !== hatch.building || hatchClearOf(t, hatch.x));
+  return hatch;
 }
 
 function placeThings(level, random) {
@@ -392,5 +452,5 @@ function isFair(window, minWindow) {
 
 // Let Node.js (used for the tests) load this file too. Browsers ignore this.
 if (typeof module !== 'undefined') {
-  module.exports = { makeRandom, generateLevel, jumpWindow, latestLanding, kickAirTime, CHIP_RADIUS, DEFAULT_RULES, DEFAULT_PHYSICS, THING_TYPES, OVERHEAD_CLEARANCE };
+  module.exports = { chipTotal, HATCH_WIDTH, makeRandom, generateLevel, jumpWindow, latestLanding, kickAirTime, CHIP_RADIUS, DEFAULT_RULES, DEFAULT_PHYSICS, THING_TYPES, OVERHEAD_CLEARANCE };
 }

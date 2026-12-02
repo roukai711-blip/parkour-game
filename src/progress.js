@@ -67,6 +67,17 @@ function totalChipsFound() {
   return Object.values(found).reduce((sum, list) => sum + list.length, 0);
 }
 
+// Secret rooms: the tip ("Slide into it!") shows until you've found one.
+function rememberSecretRoom() {
+  const progress = loadProgress();
+  progress.secretRooms = (progress.secretRooms || 0) + 1;
+  saveProgress(progress);
+}
+
+function secretRoomFound() {
+  return (loadProgress().secretRooms || 0) > 0;
+}
+
 // Wall-jumps: the teaching tip shows until you've kicked up a few walls.
 const WALL_KICKS_TO_LEARN = 3;
 
