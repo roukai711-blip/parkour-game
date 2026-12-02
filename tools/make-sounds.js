@@ -49,6 +49,8 @@ const SOUNDS = {
   chip: { preset: 'pickupCoin', seed: 21, minLength: 0.15, maxLength: 0.35, loudness: 0.8, tweak: { p_base_freq: 0.55 } },
   kick: { preset: 'jump', seed: 12, minLength: 0.12, maxLength: 0.22, loudness: 0.85, tweak: { p_base_freq: 0.5, p_freq_ramp: 0.3 } },
   click: { preset: 'blipSelect', seed: 1, maxLength: 0.06, loudness: 0.55 },
+  // A low, rolling rumble for the storm in level 5.
+  thunder: { preset: 'explosion', seed: 3, minLength: 0.8, maxLength: 1.6, loudness: 0.55, tweak: { p_base_freq: 0.07, p_env_attack: 0.12, p_env_sustain: 0.45, p_env_decay: 0.6, p_freq_ramp: -0.05 } },
 };
 
 // Fixed random numbers, so each seed always gives the same sound.
