@@ -5,8 +5,11 @@
 //
 // Every minute or so there's a calm checkpoint rooftop: the runner stops and a
 // question appears. A right answer earns a reward (+1 Heart or a Shield).
-// Falling into a gap, or losing all 3 hearts, sends you back to the last checkpoint
-// (or the start, if you haven't reached one yet).
+//
+// Falling into a gap, or losing all 3 hearts, means you're "down". Once per section
+// (the part between two checkpoints) you can answer a question to get back up
+// with full hearts ("revive"). A wrong answer, or going down again in the same
+// section, sends you back to the last checkpoint (or the start).
 
 // How far before a stop the runner starts braking, in pixels.
 const BRAKE_DISTANCE = 160;
@@ -66,6 +69,8 @@ class RunScene extends Phaser.Scene {
       this.obstacles.ceilingAbove(left, right) || this.enemies.droneAbove(left, right);
 
     this.hearts = TUNING.hearts;
+    this.reviveUsed = false; // one revive per section
+    this.roofIndex = 0; // which building the runner last stood on
 
     this.createHud();
     // 'running', 'braking' (slowing down for a stop), 'question', 'fallen' or 'finished'
@@ -102,6 +107,13 @@ class RunScene extends Phaser.Scene {
 
     const style = { fontFamily: 'Arial, sans-serif', fontSize: '20px', color: COLORS.neonCyan };
     this.distanceText = this.add.text(20, 52, '0 m', style).setScrollFactor(0).setDepth(DEPTH.hud);
+
+    // Whether you can still revive in this section.
+    this.reviveText = this.add
+      .text(20, 78, '', { fontFamily: 'Arial, sans-serif', fontSize: '16px' })
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud);
+    this.updateReviveText();
 
     // Which seed made this level, and how many tries so far.
     const small = { fontFamily: 'Arial, sans-serif', fontSize: '16px', color: '#c8b6e8' };
@@ -165,6 +177,11 @@ class RunScene extends Phaser.Scene {
     g.destroy();
   }
 
+  updateReviveText() {
+    if (this.reviveUsed) this.reviveText.setText('Revive used').setColor('#8f7fb8');
+    else this.reviveText.setText('♥ Revive ready').setColor(COLORS.neonCyan);
+  }
+
   updateHearts() {
     this.heartIcons.forEach((icon, i) => icon.setTexture(i < this.hearts ? 'heart' : 'heart-empty'));
   }
@@ -185,12 +202,25 @@ class RunScene extends Phaser.Scene {
     this.runner.update(this.currentSpeed, dt, time);
 
     if (this.state !== 'fallen') {
+      this.rememberRoof();
       this.moveCamera();
       this.updateHud();
       // Fell below the bottom of the screen?
       if (this.runner.feetY > GAME_HEIGHT + 60) this.fall();
     }
     this.updateWorld();
+  }
+
+  // Keep track of which building the runner is standing on (for reviving after a fall).
+  rememberRoof() {
+    if (!this.runner.isOnGround()) return;
+    const buildings = this.level.buildings;
+    while (this.roofIndex < buildings.length - 1 && buildings[this.roofIndex + 1].x <= this.runner.x) this.roofIndex++;
+  }
+
+  // Is there a roof under x? Returns the building, or null over a gap.
+  roofUnder(x) {
+    return this.level.buildings.find((b) => b.x <= x && x <= b.x + b.width) || null;
   }
 
   // Slow down smoothly for the next stop, and speed back up afterwards.
@@ -224,6 +254,8 @@ class RunScene extends Phaser.Scene {
     // A checkpoint: remember it, light it up, and ask a question.
     this.state = 'question';
     this.lastCheckpoint = stop.index;
+    this.reviveUsed = false; // a new section: a new revive
+    this.updateReviveText();
     this.city.lightBeacon(stop.index);
     this.updateStopMarks();
     this.time.delayedCall(500, () => this.askQuestion());
@@ -231,6 +263,7 @@ class RunScene extends Phaser.Scene {
 
   askQuestion() {
     this.scene.launch('QuestionScene', {
+      mode: 'checkpoint',
       bank: this.registry.get('questionBank'),
       hearts: this.hearts,
       hasShield: this.runner.hasShield,
@@ -272,7 +305,7 @@ class RunScene extends Phaser.Scene {
 
   // Fell into a gap.
   fall() {
-    this.crash('Oops! Try again', 'Jump the gaps between buildings');
+    this.crash('Oops!', 'Jump the gaps between buildings');
   }
 
   // Hit an obstacle or enemy: lose a heart (unless a shield blocks it).
@@ -324,17 +357,74 @@ class RunScene extends Phaser.Scene {
     this.tweens.add({ targets: text, y: 120, alpha: 0, delay: 1200, duration: 500, onComplete: () => text.destroy() });
   }
 
-  // Down: go back to the last checkpoint (or the start).
+  // Down (fell, or out of hearts). Answer a question to get back up, if this
+  // section's revive hasn't been used yet. Otherwise go back to the last checkpoint.
   crash(words, tip) {
     this.state = 'fallen';
     this.runner.loseControl();
+    this.currentSpeed = 0;
+    // Freeze the runner where it is while you answer (unless it's already fallen off the screen).
+    this.runner.body.setVelocity(0, 0);
+    this.runner.body.setAllowGravity(false);
     this.cameras.main.shake(200, 0.006);
-    this.bigMessage(words, COLORS.neonPink);
-    this.smallMessage(tip);
-    this.smallMessage(this.lastCheckpoint >= 0 ? 'Back to the last checkpoint…' : 'Back to the start…', 85, '#c8b6e8');
-    this.time.delayedCall(1600, () => {
-      this.scene.restart({ tries: this.tries + 1, levelIndex: this.levelIndex, checkpoint: this.lastCheckpoint });
+    this.downMessages = [this.bigMessage(words, COLORS.neonPink), this.smallMessage(tip)];
+
+    if (!this.reviveUsed) {
+      this.downMessages.push(this.smallMessage('Answer a question to get back up!', 85, COLORS.neonCyan));
+      this.time.delayedCall(1300, () => this.askRevive());
+    } else {
+      this.downMessages.push(this.smallMessage(this.backToText(), 85, '#c8b6e8'));
+      this.time.delayedCall(1600, () => this.backToCheckpoint());
+    }
+  }
+
+  backToText() {
+    return this.lastCheckpoint >= 0 ? 'Back to the last checkpoint…' : 'Back to the start…';
+  }
+
+  askRevive() {
+    this.downMessages.forEach((text) => text.setVisible(false));
+    this.scene.launch('QuestionScene', {
+      mode: 'revive',
+      bank: this.registry.get('questionBank'),
+      hearts: this.hearts,
+      hasShield: this.runner.hasShield,
+      onDone: (result) => (result.correct ? this.revive() : this.backToCheckpoint()),
     });
+  }
+
+  // Right answer: back up with full hearts, right where you went down.
+  revive() {
+    this.reviveUsed = true;
+    this.updateReviveText();
+    this.downMessages.forEach((text) => text.destroy());
+    this.hearts = TUNING.hearts;
+    this.updateHearts();
+
+    const runner = this.runner;
+    runner.body.setAllowGravity(true);
+    // Fell, or went down over a gap? Land safely on the far side of the gap.
+    // (The start of every rooftop is kept clear of obstacles.)
+    const fellOff = runner.feetY > this.roofUnderTop(runner.x) + 2;
+    if (fellOff || !this.roofUnder(runner.x)) {
+      const next = this.level.buildings[Math.min(this.roofIndex + 1, this.level.buildings.length - 1)];
+      runner.respawnAt(next.x + 90, next.top);
+      this.roofIndex = this.level.buildings.indexOf(next);
+    }
+    runner.makeSafe(2.5, false); // a moment to get going without being hit
+    runner.regainControl();
+    this.state = 'running'; // currentSpeed is 0: checkStops() speeds us back up
+    this.floatingTip("You're back up!", COLORS.neonCyan);
+  }
+
+  // The height of the roof under x (or below the screen, over a gap).
+  roofUnderTop(x) {
+    const roof = this.roofUnder(x);
+    return roof ? roof.top : GAME_HEIGHT * 2;
+  }
+
+  backToCheckpoint() {
+    this.scene.restart({ tries: this.tries + 1, levelIndex: this.levelIndex, checkpoint: this.lastCheckpoint });
   }
 
   // Reached the end. (Later this becomes the safehouse and a "Level complete!" screen.)
@@ -346,7 +436,7 @@ class RunScene extends Phaser.Scene {
   }
 
   smallMessage(words, y = 40, color = COLORS.white) {
-    this.add
+    return this.add
       .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + y, words, {
         fontFamily: 'Arial, sans-serif',
         fontSize: '26px',
@@ -360,7 +450,7 @@ class RunScene extends Phaser.Scene {
 
   // Big glowing words in the middle of the screen.
   bigMessage(words, color) {
-    this.add
+    return this.add
       .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 20, words, {
         fontFamily: 'Arial, sans-serif',
         fontSize: '52px',

@@ -3,7 +3,7 @@
 This document records every design decision for the game, and why it was made.
 It's written in plain language so anyone can follow it.
 
-**Status:** Design complete for version 1. Building: step 9 done.
+**Status:** Design complete for version 1. Building: step 10 done.
 
 ## At a glance
 

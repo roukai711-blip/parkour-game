@@ -1,8 +1,14 @@
 // Neon Rooftops: the question screen.
-// Appears on top of the running screen at a checkpoint. There's no time limit.
+// Appears on top of the running screen. There's no time limit. Two kinds:
+//
+// At a checkpoint (mode 'checkpoint'):
 //   Right answer: choose a reward (+1 Heart or Shield).
 //   Wrong answer: one more try, with a different question.
 //   Wrong again: the right answer is shown, no reward, and the game carries on.
+//
+// When you're down (mode 'revive'): just one question.
+//   Right answer: you get back up. Wrong answer: the right answer is shown,
+//   and you go back to the last checkpoint.
 //
 // Answer by tapping/clicking a button, or with the keyboard:
 // keys 1, 2, 3 (or ← → to choose and Enter / Space to press).
@@ -12,14 +18,15 @@ class QuestionScene extends Phaser.Scene {
     super('QuestionScene');
   }
 
-  // data: { bank, hearts, hasShield, onDone(result) }
+  // data: { mode, bank, hearts, hasShield, onDone(result) }
   // result: { correct: true/false, reward: 'heart' / 'shield' / null }
   init(data) {
+    this.mode = data.mode || 'checkpoint';
     this.bank = data.bank;
     this.hearts = data.hearts;
     this.hasShield = data.hasShield;
     this.onDone = data.onDone;
-    this.title = data.title || 'Checkpoint!';
+    this.title = this.mode === 'revive' ? 'Answer to get back up!' : 'Checkpoint!';
     this.attempt = 1;
   }
 
@@ -69,14 +76,19 @@ class QuestionScene extends Phaser.Scene {
     const right = this.question.answer;
     if (index === right) {
       this.colourOption(index, 0x1f8a4c);
-      this.feedback.setText('Correct!').setColor(COLORS.neonYellow);
-      this.time.delayedCall(800, () => this.showRewards());
+      if (this.mode === 'revive') {
+        this.feedback.setText("Correct! You're back up!").setColor(COLORS.neonYellow);
+        this.time.delayedCall(900, () => this.finish(true, null));
+      } else {
+        this.feedback.setText('Correct!').setColor(COLORS.neonYellow);
+        this.time.delayedCall(800, () => this.showRewards());
+      }
       return;
     }
 
     this.colourOption(index, 0x9b1d3a);
     this.shake(this.options[index].parts);
-    if (this.attempt === 1) {
+    if (this.attempt === 1 && this.mode === 'checkpoint') {
       // One more try, with a different question.
       this.feedback.setText('Not quite…');
       this.time.delayedCall(1100, () => {
@@ -86,7 +98,8 @@ class QuestionScene extends Phaser.Scene {
     } else {
       // Show the right answer, so you still learn something.
       this.colourOption(right, 0x1f8a4c);
-      this.feedback.setText(`The answer is ${this.question.choices[right]}. Keep going!`);
+      const after = this.mode === 'revive' ? 'Back to the last checkpoint.' : 'Keep going!';
+      this.feedback.setText(`The answer is ${this.question.choices[right]}. ${after}`);
       this.time.delayedCall(900, () => {
         this.options = [];
         this.addOption(GAME_WIDTH / 2, 466, 220, 54, 'Continue', null, () => this.finish(false, null));
