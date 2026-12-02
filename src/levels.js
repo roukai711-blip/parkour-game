@@ -37,6 +37,7 @@ const LEVELS = [
       minJumpWindow: 0.28,
       thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 3, drone: 3, tallWall: 2 },
       wallJumps: true,
+      lasers: true, // some pipes are laser fences (just a different look)
       tallBuildingChance: 0.15, // sometimes the next roof is a tall building to wall-jump up
     },
     sky: { top: 0x03041a, bottom: 0x23215e, moon: 0xd9e2ff, moonY: 140, stars: 110 },
@@ -57,6 +58,7 @@ const LEVELS = [
       minJumpWindow: 0.26,
       thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 4, drone: 4, tallWall: 6 },
       wallJumps: true,
+      lasers: true, // some pipes are laser fences (just a different look)
       twoKickChance: 0.5, // about half the tall walls need two kicks
       tallBuildingChance: 0.25, // sometimes the next roof is a tall building to wall-jump up
       buildingMax: 1300, // some longer roofs, so two-kick walls fit

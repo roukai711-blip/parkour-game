@@ -23,6 +23,7 @@ Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 - **Wall-jumps (levels 2 and 3):** press jump when you touch a tall wall to kick up it. The tallest walls need a second kick.
 - **Data chips:** levels 2 and 3 each hide 7 glowing chips in tricky spots on the rooftops (high above a gap, just above a low wall, under a pipe, on top of a tall wall), and 3 more in a secret room. Level 1 has 3. Each chip counts once, ever.
 - **Runner style:** chips unlock new runner colours (at 2, 4, 7, 10, 13, 17 and 21 chips). Choose one with **Style** on the title screen.
+- **Slide under** pipes (on stands), neon signs (on archways) and, in levels 2 and 3, red laser fences.
 - **Secret rooms:** levels 2 and 3 each have a glowing hatch in one rooftop. Slide into it, break in, and run through a secret room with 3 more chips (jump at the arrows, and jump on the bounce pad for a super jump). Or just run past.
 - **3 hearts:** hitting something costs one. Falling or losing all your hearts means you're down.
 - **Revive:** once per section, answer a question to get back up. Otherwise you go back to the last checkpoint.

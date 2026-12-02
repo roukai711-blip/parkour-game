@@ -646,3 +646,45 @@ After playing the first two add-ons: level 1 should be a short tutorial level.
    slow-motion prompt that matches the controls, and the game waits at the last safe moment.
    *Test:* each prompt appears once, the right move ends it, you can't get hurt by the first one
    of each, and the prompts don't appear in levels 2 and 3.
+
+## Version 2, add-on 4: Rooftop hazards (and better signs)
+
+**Decisions** ✅
+
+- **Signs and pipes stop floating.** Neon signs sit on top of a **metal archway** with two legs
+  standing on the roof (you slide under the sign). Pipes get **little stands** on the roof. Some
+  slide-under obstacles become a **laser tripwire** between two posts. These are new looks for
+  the same obstacles, so the levels don't change.
+- **New hazards, in levels 2 and 3 only** (the tutorial stays as it is). The first of each in
+  level 2 gets a tip. They only go into **empty stretches of roof**, so the existing rooftops,
+  obstacles and chips stay the same (and your saved chips still count).
+  - **Electric puddles:** a crackling glowing patch on the roof. Running into it costs a heart;
+    jump over it.
+  - **Cracked roofs that give way:** cracks just past a gap, where you'd normally land. A moment
+    after you land on them (about a quarter of a second) they break. Either jump late so you land
+    past the cracks, or land and jump again straight away (a quick double hop).
+  - **Roofs that collapse ahead:** a cracked patch in the middle of a roof shakes as you get close,
+    then falls away, leaving a new gap to jump. There's always plenty of warning.
+  - **Roofs crumbling behind you:** as you leap off some roofs, the edge behind you breaks off and
+    tumbles down. It can't catch you (you never slow down); it's just for drama.
+- **Falling through a crumbling roof is like falling into a gap:** you're down (answer a question
+  to get back up, if your revive is ready).
+- **Fairness rules** (checked automatically):
+  - Cracked roofs after a gap: jumping late in the "when to jump" moment always lands you past the
+    cracks, with at least the usual amount of time to press jump. No chip sits above that gap.
+  - Collapsing roofs: always a fair jump, just like a normal gap, with nothing on the roof nearby.
+  - Puddles: the same spacing rules as other obstacles.
+- *Why:* the running felt a bit samey. These add new things to watch for and a new skill (the
+  quick double hop), without making the early levels harder.
+
+**Build steps**
+
+1. **Archways, stands and lasers.** Signs on archways, pipes on stands, some slide-unders become
+   laser tripwires.
+   *Test:* nothing floats; the levels, obstacles and chips are exactly the same as before.
+2. **Electric puddles.** Placed in empty stretches in levels 2 and 3; hitting one costs a heart.
+   *Test:* puddles follow the spacing rules, can always be jumped, and nothing else moved.
+3. **Crumbling roofs.** Cracked roofs that give way after a gap, roofs that collapse ahead, and
+   edges crumbling behind you. Falling through means you're down.
+   *Test:* every cracked roof can be cleared by jumping late or by a quick double hop; collapsing
+   roofs always leave a fair jump; robot players finish levels 2 and 3.

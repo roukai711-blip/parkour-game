@@ -633,7 +633,7 @@ class RunScene extends Phaser.Scene {
       drone: 'Slide under drones',
       tallWall: 'Jump when you touch the wall!',
     };
-    const tip = tips[thing.type];
+    const tip = isLaser(thing, this.level.rules) ? 'Slide under lasers' : tips[thing.type];
 
     if (this.runner.hasShield) {
       this.runner.popShield();
