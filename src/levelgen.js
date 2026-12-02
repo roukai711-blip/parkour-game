@@ -35,7 +35,7 @@ const DEFAULT_RULES = {
   //   'checkpoint': a calm rooftop with a question (and a place to restart from)
   //   'breakin': a locked security gate with a puzzle to open it (also a place to restart from)
   //   'safehouse': the end of the level (run inside to finish)
-  sectionLength: 18000, // pixels of running per section (300 px/s for 1 minute)
+  sectionLength: 9900, // pixels of running per section (300 px/s for 33 seconds)
   stops: ['checkpoint', 'breakin', 'checkpoint', 'safehouse'],
   stopWidth: 1100, // stop rooftops are wide and flat, with no obstacles
   stopMarkerAt: 420, // where on the stop rooftop the runner stops

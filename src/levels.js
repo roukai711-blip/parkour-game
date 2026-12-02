@@ -7,14 +7,14 @@ const LEVELS = [
   {
     name: 'Level 1',
     subtitle: 'Dusk',
-    seed: 1,
+    seed: 156, // picked for a good mix: every obstacle type, 3 robots and 3 drones
     rules: { runSpeed: 300 },
     sky: { top: 0x140a2e, bottom: 0x6b2a7a, moon: 0xff9be9, moonY: 110, stars: 70 },
   },
   {
     name: 'Level 2',
     subtitle: 'Midnight',
-    seed: 2,
+    seed: 211, // every obstacle type, 10 robots and drones
     // A bit faster, wider gaps, bigger steps up, more obstacles closer together.
     rules: {
       runSpeed: 330,
@@ -32,7 +32,7 @@ const LEVELS = [
   {
     name: 'Level 3',
     subtitle: 'Almost dawn',
-    seed: 3,
+    seed: 88, // every obstacle type, 14 robots and drones
     // Faster again, and busier still.
     rules: {
       runSpeed: 360,
@@ -49,13 +49,17 @@ const LEVELS = [
   },
 ];
 
-// Work out the rules for a level. Each section is about a minute of running,
+// How many seconds of running each section has (there are 4 sections in a level).
+// 33 seconds each, plus the stops, makes a level take about 3 minutes.
+const SECTION_TIME = 33;
+
+// Work out the rules for a level. Each section is the same running time,
 // whatever the speed. For testing, you can try any seed by adding ?seed=123 to
 // the end of the web address.
 function levelRules(levelIndex) {
   const level = LEVELS[levelIndex];
   const rules = Object.assign({ seed: level.seed }, level.rules);
-  rules.sectionLength = rules.runSpeed * 60;
+  rules.sectionLength = rules.runSpeed * SECTION_TIME;
   if (typeof window !== 'undefined') {
     const fromAddress = new URLSearchParams(window.location.search).get('seed');
     if (fromAddress && /^\d+$/.test(fromAddress)) rules.seed = Number(fromAddress);

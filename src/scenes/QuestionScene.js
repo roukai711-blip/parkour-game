@@ -19,7 +19,8 @@ class QuestionScene extends Phaser.Scene {
   }
 
   // data: { mode, bank, hearts, hasShield, onDone(result) }
-  // result: { correct: true/false, reward: 'heart' / 'shield' / null }
+  // result: { correct: true/false, reward: 'heart' / 'shield' / null,
+  //           asked: how many questions were shown, right: how many were answered right }
   init(data) {
     this.mode = data.mode || 'checkpoint';
     this.bank = data.bank;
@@ -28,6 +29,8 @@ class QuestionScene extends Phaser.Scene {
     this.onDone = data.onDone;
     this.title = this.mode === 'revive' ? 'Answer to get back up!' : 'Checkpoint!';
     this.attempt = 1;
+    this.asked = 0; // every question shown counts (a checkpoint can show two)
+    this.right = 0;
   }
 
   create() {
@@ -53,6 +56,7 @@ class QuestionScene extends Phaser.Scene {
   askQuestion() {
     this.clearContent();
     this.question = this.bank.next();
+    this.asked++;
 
     const heading = this.attempt === 1 ? this.title : "Not quite! Here's another one:";
     this.addText(GAME_WIDTH / 2, 100, heading, 30, this.attempt === 1 ? COLORS.neonYellow : COLORS.neonPink);
@@ -75,6 +79,7 @@ class QuestionScene extends Phaser.Scene {
     this.locked = true;
     const right = this.question.answer;
     if (index === right) {
+      this.right++;
       playSound(this, 'right', 0.7);
       this.colourOption(index, 0x1f8a4c);
       if (this.mode === 'revive') {
@@ -145,7 +150,7 @@ class QuestionScene extends Phaser.Scene {
 
   finish(correct, reward) {
     this.scene.stop();
-    this.onDone({ correct, reward });
+    this.onDone({ correct, reward, asked: this.asked, right: this.right });
   }
 
   // ---------- Building blocks ----------
