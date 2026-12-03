@@ -18,6 +18,11 @@
 const BRAKE_DISTANCE = 160;
 // How long it takes to get back up to full speed after a stop, in seconds.
 const SPEED_UP_TIME = 0.6;
+// The slow-mo reward: how slow, and for how many seconds.
+const SLOWMO_SPEED = 0.5;
+const SLOWMO_TIME = 5;
+// The magnet reward: chips this close (in pixels) fly to you.
+const MAGNET_REACH = 230;
 
 class RunScene extends Phaser.Scene {
   constructor() {
@@ -135,7 +140,8 @@ class RunScene extends Phaser.Scene {
     this.obstacles.update(left);
     this.puddles.update(left);
     if (this.state === 'running' || this.state === 'braking') this.crumble.update(left, this.runner, this.time.now);
-    if (this.state === 'running' || this.state === 'braking') this.chips.update(left, this.runner.body);
+    if (this.state === 'running' || this.state === 'braking') this.chips.update(left, this.runner.body, this.magnetOn() ? MAGNET_REACH : 0, this.game.loop.delta / 1000);
+    if (this.magnetRing.visible) this.magnetRing.setPosition(this.runner.x, this.runner.body.center.y);
     const touching = this.enemies.update(left, this.time.now, this.runner.body);
     if (touching && this.state === 'running' && !this.runner.isSafe()) this.hitSomething(touching);
   }
@@ -199,6 +205,18 @@ class RunScene extends Phaser.Scene {
         .setDepth(DEPTH.hud)
     );
     this.updateStopMarks();
+
+    // Rewards you're holding: the slow-mo button (tap it, or press E) and the magnet icon.
+    this.slowmoButton = this.makeHudButton(GAME_WIDTH - 148, 32, 46, '⏳', () => this.useSlowmo());
+    this.magnetIcon = drawRewardIcon(this, 'magnet', 30, 142, 0.38).setScrollFactor(0).setDepth(DEPTH.hud);
+    this.magnetText = this.add.text(46, 132, 'Magnet', { fontFamily: 'Arial, sans-serif', fontSize: '16px', color: '#ff9be9' }).setScrollFactor(0).setDepth(DEPTH.hud);
+    this.magnetRing = this.add.circle(0, 0, MAGNET_REACH, 0xff3b5c, 0.05).setStrokeStyle(2, 0xff3b5c, 0.3).setDepth(DEPTH.effects);
+    // While slow-mo is on: a faint blue tint and a glowing border around the screen.
+    this.slowmoTint = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x4ff3ff, 0.1).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.hud - 1).setVisible(false);
+    this.slowmoTint.setStrokeStyle(10, 0x4ff3ff, 0.6);
+    this.slowmoLeft = 0;
+    if (this.input.keyboard) this.input.keyboard.on('keydown-E', () => this.useSlowmo());
+    this.updateRewardHud();
 
     // Pause and sound buttons, always available (top right).
     this.makeHudButton(GAME_WIDTH - 36, 32, 46, 'II', () => this.pause());
@@ -404,8 +422,47 @@ class RunScene extends Phaser.Scene {
   }
 
   updateReviveText() {
-    if (this.reviveUsed) this.reviveText.setText('Revive used').setColor('#8f7fb8');
-    else this.reviveText.setText('♥ Revive ready').setColor(COLORS.neonCyan);
+    const extra = this.stats.extraRevive ? '  + extra' : '';
+    if (this.reviveUsed) this.reviveText.setText((extra ? '♥ Extra revive ready' : 'Revive used')).setColor(extra ? '#4fff8a' : '#8f7fb8');
+    else this.reviveText.setText('♥ Revive ready' + extra).setColor(COLORS.neonCyan);
+  }
+
+  // ---------- Rewards you hold: slow-mo and the magnet ----------
+
+  // Is the magnet on? (It lasts until you reach the stop after the checkpoint where you chose it.)
+  magnetOn() {
+    return this.stats.magnetUntil !== undefined && this.nextStop <= this.stats.magnetUntil;
+  }
+
+  updateRewardHud() {
+    const ready = !!this.stats.slowmoReady;
+    this.slowmoButton.setVisible(ready);
+    this.slowmoButton.hit.input.enabled = ready;
+    const magnet = this.magnetOn();
+    [this.magnetIcon, this.magnetText, this.magnetRing].forEach((p) => p.setVisible(magnet));
+  }
+
+  // Slow-mo: half speed for a few seconds (real seconds, not slowed ones).
+  useSlowmo() {
+    if (!this.stats.slowmoReady || this.state !== 'running') return;
+    this.stats.slowmoReady = false;
+    this.slowmoLeft = SLOWMO_TIME;
+    this.slowmoTint.setVisible(true);
+    playSound(this, 'shieldOn', 0.6);
+    this.updateRewardHud();
+    this.floatingTip('Slow-mo!', COLORS.neonCyan);
+  }
+
+  updateSlowmo(realDt) {
+    if (this.slowmoLeft <= 0) return 1;
+    this.slowmoLeft -= realDt;
+    if (this.slowmoLeft <= 0) {
+      this.slowmoTint.setVisible(false);
+      return 1;
+    }
+    // The tint fades in the last second, as a warning that it's ending.
+    this.slowmoTint.setAlpha(Math.min(1, this.slowmoLeft));
+    return SLOWMO_SPEED;
   }
 
   updateHearts() {
@@ -426,7 +483,10 @@ class RunScene extends Phaser.Scene {
     if (this.state === 'finished') return;
 
     // Tutorial lessons can slow the game right down.
-    const slow = this.state === 'running' ? this.lessons.update(this.runner, realDt) : 1;
+    // So can the slow-mo reward.
+    const lesson = this.state === 'running' ? this.lessons.update(this.runner, realDt) : 1;
+    const slowmo = this.state === 'running' || this.state === 'braking' ? this.updateSlowmo(realDt) : 1;
+    const slow = Math.min(lesson, slowmo);
     this.setGameSpeed(slow);
     const dt = realDt * slow;
 
@@ -516,6 +576,7 @@ class RunScene extends Phaser.Scene {
   arriveAtStop(stop) {
     this.currentSpeed = 0;
     this.nextStop++;
+    this.updateRewardHud(); // (the magnet ends at the stop after the one where you chose it)
     if (stop.type === 'safehouse') {
       this.finish();
       return;
@@ -588,6 +649,7 @@ class RunScene extends Phaser.Scene {
       bank: this.registry.get('questionBank'),
       hearts: this.hearts,
       hasShield: this.runner.hasShield,
+      has: { slowmo: this.stats.slowmoReady || this.slowmoLeft > 0, magnet: this.magnetOn(), revive: this.stats.extraRevive },
       onDone: (result) => this.afterQuestion(result),
     });
   }
@@ -608,6 +670,20 @@ class RunScene extends Phaser.Scene {
       this.tweens.add({ targets: this.heartIcons[this.hearts - 1], scale: 1.6, duration: 150, yoyo: true });
     } else if (result.reward === 'shield') {
       this.runner.setShield(true);
+    } else if (result.reward === 'slowmo') {
+      playSound(this, 'reward', 0.7);
+      this.stats.slowmoReady = true; // saved for later: the hourglass button
+      this.updateRewardHud();
+      this.floatingTip('Slow-mo saved! Tap ⏳ (or press E) when you need it.', COLORS.neonCyan);
+    } else if (result.reward === 'magnet') {
+      playSound(this, 'reward', 0.7);
+      this.stats.magnetUntil = this.nextStop; // on until you reach the next stop
+      this.updateRewardHud();
+      this.floatingTip('Magnet on until the next stop!', '#ff9be9');
+    } else if (result.reward === 'revive') {
+      playSound(this, 'reward', 0.7);
+      this.stats.extraRevive = true; // kept until the end of the level
+      this.updateReviveText();
     }
     this.state = 'running'; // currentSpeed is 0: checkStops() speeds us back up
     this.runner.regainControl();
@@ -721,8 +797,9 @@ class RunScene extends Phaser.Scene {
     this.cameras.main.shake(200, 0.006);
     this.downMessages = [this.bigMessage(words, COLORS.neonPink), this.smallMessage(tip)];
 
-    if (!this.reviveUsed) {
-      this.downMessages.push(this.smallMessage('Answer a question to get back up!', 85, COLORS.neonCyan));
+    if (!this.reviveUsed || this.stats.extraRevive) {
+      const words = this.reviveUsed ? 'Extra revive! Answer a question to get back up!' : 'Answer a question to get back up!';
+      this.downMessages.push(this.smallMessage(words, 85, this.reviveUsed ? '#4fff8a' : COLORS.neonCyan));
       this.time.delayedCall(1300, () => this.askRevive());
     } else {
       this.downMessages.push(this.smallMessage(this.backToText(), 85, '#c8b6e8'));
@@ -745,7 +822,10 @@ class RunScene extends Phaser.Scene {
       onDone: (result) => {
         this.countAnswer(result);
         if (result.correct) this.revive();
-        else this.backToCheckpoint();
+        else {
+          if (this.reviveUsed) this.stats.extraRevive = false; // the extra revive is used up, right or wrong
+          this.backToCheckpoint();
+        }
       },
     });
   }
@@ -753,6 +833,7 @@ class RunScene extends Phaser.Scene {
   // Right answer: back up with full hearts, right where you went down.
   revive() {
     setMusicMood(this, 'run');
+    if (this.reviveUsed) this.stats.extraRevive = false; // that was the extra one
     this.reviveUsed = true;
     this.updateReviveText();
     this.downMessages.forEach((text) => text.destroy());

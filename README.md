@@ -29,6 +29,8 @@ Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 - **Secret rooms:** levels 2 to 5 each have a glowing hatch in one rooftop. Slide into it, break in, and run through a secret room with 3 more chips (jump at the arrows, and jump on the bounce pad for a super jump). Or just run past.
 - **3 hearts:** hitting something costs one. Falling or losing all your hearts means you're down.
 - **Revive:** once per section, answer a question to get back up. Otherwise you go back to the last checkpoint.
+- **Rewards:** a right answer at a checkpoint lets you choose one of 3 rewards: **+1 Heart**, **Shield** (blocks the next hit), **Slow-mo** (saved for later: tap ⏳ or press **E** for 5 seconds at half speed), **Magnet** (chips fly to you until the next stop) or **Extra revive** (one more get-back-up, until the end of the level). Only rewards that would help are offered.
+- **Testing:** every level is unlocked for now. To lock them again, set `TESTING.unlockAllLevels` to `false` in `src/config.js`.
 - **Level 1 is the tutorial:** run → checkpoint → run → break-in → run → safehouse (about 1½ minutes). The moves come one at a time: jump a gap, slide under a pipe, vault a wall, jump a robot, slide under a drone. The first of each comes with a slow-motion prompt ("Swipe up to jump!", or "Tap ▲ to jump!" with the on-screen buttons). The game waits at the last safe moment until you do it.
 - **Levels 2 to 5:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 3 minutes).
 - **5 levels:** Learn the moves, Midnight, Almost dawn, Sunrise and Neon Storm, each faster and busier than the last. Level 5 has rain and gentle lightning flashes (only in the sky, behind the city). Finishing one unlocks the next, and progress is saved in the browser.
@@ -60,6 +62,7 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | How many electric puddles, how wide, how far apart | `puddles` (in `src/levels.js`), `puddleWidth`, `puddleSpacing` | `src/levelgen.js` |
 | Crumbling roofs: how many, how quickly they break | `landingCracks`, `edgeCracks` (in `src/levels.js`), `crackBreakTime`, `edgeShake`, `edgeCollapse` | `src/levelgen.js` |
 | The storm in level 5: how heavy the rain is, how often the lightning | `STORM` | `src/storm.js` |
+| Slow-mo: how slow and how long; the magnet's reach | `SLOWMO_SPEED`, `SLOWMO_TIME`, `MAGNET_REACH` | `src/scenes/RunScene.js` |
 | Runner colours, or how many chips unlock them | `RUNNER_STYLES` | `src/styles.js` |
 | Where the secret hatch can go | `hatchFrom`, `hatchClearBefore`, `hatchClearAfter` | `src/levelgen.js` |
 | The secret room's size, speed and bounce pad | `ROOM` | `src/scenes/SecretRoomScene.js` |

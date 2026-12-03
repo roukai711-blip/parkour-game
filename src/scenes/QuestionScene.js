@@ -2,7 +2,9 @@
 // Appears on top of the running screen. There's no time limit. Two kinds:
 //
 // At a checkpoint (mode 'checkpoint'):
-//   Right answer: choose a reward (+1 Heart or Shield).
+//   Right answer: choose one of 3 rewards, picked from the ones that would help right now:
+//   +1 Heart, Shield, Slow-mo (save it for later), Magnet (until the next checkpoint) or
+//   Extra revive (until the end of the level).
 //   Wrong answer: the right answer is shown; press "Next question" for one more try.
 //   Wrong again: the right answer is shown, no reward, and the game carries on.
 //
@@ -18,14 +20,15 @@ class QuestionScene extends Phaser.Scene {
     super('QuestionScene');
   }
 
-  // data: { mode, bank, hearts, hasShield, onDone(result) }
-  // result: { correct: true/false, reward: 'heart' / 'shield' / null,
+  // data: { mode, bank, hearts, hasShield, has: { slowmo, magnet, revive }, onDone(result) }
+  // result: { correct: true/false, reward: 'heart' / 'shield' / 'slowmo' / 'magnet' / 'revive' / null,
   //           asked: how many questions were shown, right: how many were answered right }
   init(data) {
     this.mode = data.mode || 'checkpoint';
     this.bank = data.bank;
     this.hearts = data.hearts;
     this.hasShield = data.hasShield;
+    this.has = data.has || {}; // rewards you already have (no point offering them again)
     this.onDone = data.onDone;
     this.title = this.mode === 'revive' ? 'Answer to get back up!' : 'Checkpoint!';
     this.attempt = 1;
@@ -126,12 +129,19 @@ class QuestionScene extends Phaser.Scene {
     this.addText(GAME_WIDTH / 2, 100, 'Correct! Choose your reward:', 32, COLORS.neonYellow);
 
     const heartsFull = this.hearts >= TUNING.hearts;
-    const rewards = [
+    const all = [
       { key: 'heart', label: '+1 Heart', note: heartsFull ? 'Your hearts are full' : 'Get back a lost heart', enabled: !heartsFull },
       { key: 'shield', label: 'Shield', note: this.hasShield ? 'You already have one' : 'Blocks the next hit', enabled: !this.hasShield },
+      { key: 'slowmo', label: 'Slow-mo', note: this.has.slowmo ? 'You already have one' : 'Save it: half speed for 5 s', enabled: !this.has.slowmo },
+      { key: 'magnet', label: 'Magnet', note: this.has.magnet ? 'Already on' : 'Pulls in chips, to the next stop', enabled: !this.has.magnet },
+      { key: 'revive', label: 'Extra revive', note: this.has.revive ? 'You already have one' : 'One more get-back-up, this level', enabled: !this.has.revive },
     ];
+    // Offer 3, picked at random from the useful ones (topped up with others if needed).
+    const shuffle = (list) => Phaser.Utils.Array.Shuffle(list.slice());
+    const rewards = shuffle(all.filter((r) => r.enabled)).concat(shuffle(all.filter((r) => !r.enabled))).slice(0, 3);
+    rewards.sort((a, b) => all.indexOf(a) - all.indexOf(b)); // always in the same order on screen
 
-    // If neither reward is any use right now, just carry on.
+    // If no reward is any use right now, just carry on.
     if (!rewards.some((r) => r.enabled)) {
       this.addText(GAME_WIDTH / 2, 250, "You've got full hearts and a shield already!", 28, COLORS.white);
       this.addOption(GAME_WIDTH / 2, 400, 220, 64, 'Continue', null, () => this.finish(true, null));
@@ -140,11 +150,12 @@ class QuestionScene extends Phaser.Scene {
     }
 
     rewards.forEach((reward, i) => {
-      const x = GAME_WIDTH / 2 + (i === 0 ? -170 : 170);
-      const option = this.addOption(x, 290, 300, 230, '', String(i + 1), () => this.finish(true, reward.key), reward.enabled);
-      const icon = reward.key === 'heart' ? this.add.image(x, 240, 'heart').setScale(2.4) : this.drawShieldIcon(x, 240);
-      const label = this.add.text(x, 320, reward.label, this.font(34, COLORS.white, true)).setOrigin(0.5);
-      const note = this.add.text(x, 365, reward.note, this.font(20, '#c8d8e0')).setOrigin(0.5);
+      const x = GAME_WIDTH / 2 + (i - 1) * 240;
+      const option = this.addOption(x, 290, 220, 230, '', String(i + 1), () => this.finish(true, reward.key), reward.enabled);
+      const icon = drawRewardIcon(this, reward.key, x, 235);
+      const label = this.add.text(x, 315, reward.label, this.font(28, COLORS.white, true)).setOrigin(0.5);
+      const note = this.add.text(x, 362, reward.note, this.font(17, '#c8d8e0')).setOrigin(0.5);
+      note.setWordWrapWidth(200);
       [icon, label, note].forEach((part) => {
         part.setAlpha(reward.enabled ? 1 : 0.4);
         option.parts.push(part);
@@ -217,14 +228,6 @@ class QuestionScene extends Phaser.Scene {
     option.onPress();
   }
 
-  drawShieldIcon(x, y) {
-    const g = this.add.graphics();
-    g.fillStyle(0x4ff3ff, 0.18).fillCircle(x, y, 40);
-    g.lineStyle(4, 0x4ff3ff, 1).strokeCircle(x, y, 40);
-    g.lineStyle(2, 0xffffff, 0.7).beginPath().arc(x, y, 30, Math.PI * 1.1, Math.PI * 1.5).strokePath();
-    return g;
-  }
-
   shake(parts) {
     parts.forEach((part) => {
       this.tweens.add({ targets: part, x: part.x + 8, duration: 50, yoyo: true, repeat: 3 });
@@ -275,4 +278,33 @@ class QuestionScene extends Phaser.Scene {
     this.focus = next;
     this.options.forEach((option, i) => this.drawOption(option, i === this.focus));
   }
+}
+
+// The reward pictures (also used in the HUD). Returns what it drew.
+function drawRewardIcon(scene, key, x, y, scale = 1) {
+  if (key === 'heart') return scene.add.image(x, y, 'heart').setScale(2.4 * scale);
+  const g = scene.add.graphics();
+  g.setPosition(x, y).setScale(scale);
+  if (key === 'shield') {
+    g.fillStyle(0x4ff3ff, 0.18).fillCircle(0, 0, 40);
+    g.lineStyle(4, 0x4ff3ff, 1).strokeCircle(0, 0, 40);
+    g.lineStyle(2, 0xffffff, 0.7).beginPath().arc(0, 0, 30, Math.PI * 1.1, Math.PI * 1.5).strokePath();
+  } else if (key === 'slowmo') {
+    // An hourglass.
+    g.lineStyle(4, 0x9be3ff, 1).fillStyle(0x4ff3ff, 0.25);
+    g.fillTriangle(-24, -34, 24, -34, 0, 0).fillTriangle(-24, 34, 24, 34, 0, 0);
+    g.strokeTriangle(-24, -34, 24, -34, 0, 0).strokeTriangle(-24, 34, 24, 34, 0, 0);
+    g.fillStyle(0xffe14f, 1).fillTriangle(-12, 34, 12, 34, 0, 18); // sand
+    g.fillRect(-30, -40, 60, 6).fillRect(-30, 34, 60, 6);
+  } else if (key === 'magnet') {
+    // A horseshoe magnet: red with silver tips.
+    g.lineStyle(14, 0xff3b5c, 1).beginPath().arc(0, -4, 22, 0, Math.PI, false).strokePath();
+    g.fillStyle(0xff3b5c, 1).fillRect(-29, -30, 14, 26).fillRect(15, -30, 14, 26);
+    g.fillStyle(0xdfe6f0, 1).fillRect(-29, -40, 14, 12).fillRect(15, -40, 14, 12);
+  } else if (key === 'revive') {
+    // A heart with a plus: one more chance.
+    g.fillStyle(0x4fff8a, 1).fillCircle(-10, -8, 13).fillCircle(10, -8, 13).fillTriangle(-23, -3, 23, -3, 0, 26);
+    g.fillStyle(0x1a0d33, 1).fillRect(-3, -16, 6, 24).fillRect(-12, -7, 24, 6);
+  }
+  return g;
 }

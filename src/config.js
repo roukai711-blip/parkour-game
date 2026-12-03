@@ -32,6 +32,10 @@ const COLORS = {
   white: '#ffffff',
 };
 
+// While we're still testing: every level can be played without finishing the one before.
+// (Your real progress is still saved; set this to false to lock levels again.)
+const TESTING = { unlockAllLevels: true };
+
 // How the runner moves. Speeds are in pixels per second.
 const TUNING = {
   runSpeed: 300, // how fast the runner moves forward on their own
