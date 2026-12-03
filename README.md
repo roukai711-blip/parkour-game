@@ -30,8 +30,8 @@ Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 - **3 hearts:** hitting something costs one. Falling or losing all your hearts means you're down.
 - **Revive:** once per section, answer a question to get back up. Otherwise you go back to the last checkpoint.
 - **Break-ins:** a random puzzle each time (never the same twice in a row): match the pairs, enter the arrow code, pick the lock, **work out the keypad code** (the code is the answer to a sum), or **aim the satellite dish** (keep it on the drifting satellite until the signal fills).
-- **The drone swarm** (levels 2 to 5): it chases you. Every hit lets it catch up, and going down lets it catch up even more; running cleanly lets you pull away, and checkpoints and break-ins shake it off. A red glow on the left shows how close it is. If it catches you (about 3 mistakes close together), it's **game over**: try the level again from the start.
-- **Rewards:** a right answer at a checkpoint lets you choose one of 3 rewards: **+1 Heart**, **Shield** (blocks the next hit), **Slow-mo** (saved for later: tap ⏳ or press **E** for 5 seconds at half speed), **Magnet** (chips fly to you until the next stop) or **Extra revive** (one more get-back-up, until the end of the level). Only rewards that would help are offered.
+- **The drone swarm** (levels 2 to 5): it chases you, and it **never backs off**. Every hit lets it catch up, and going down lets it catch up more, for the rest of the level (even if you go back to a checkpoint). A red glow on the left shows how close it is. Running out of hearts once leaves it right behind you; one more mistake and it catches you: **game over**. To send it back, choose the **Distract swarm** reward at a checkpoint (it's always offered when the swarm is close).
+- **Rewards:** a right answer at a checkpoint lets you choose one of 3 rewards: **+1 Heart**, **Shield** (blocks the next hit), **Slow-mo** (saved for later: tap ⏳ or press **E** for 5 seconds at half speed), **Magnet** (chips fly to you until the next stop) or **Extra revive** (one more get-back-up, until the end of the level), or, in levels with the swarm, **Distract swarm** (sends it back to the start). Only rewards that would help are offered.
 - **Testing:** every level is unlocked for now. To lock them again, set `TESTING.unlockAllLevels` to `false` in `src/config.js`.
 - **Level 1 is the tutorial:** run → checkpoint → run → break-in → run → safehouse (about 1½ minutes). The moves come one at a time: jump a gap, slide under a pipe, vault a wall, jump a robot, slide under a drone. The first of each comes with a slow-motion prompt ("Swipe up to jump!", or "Tap ▲ to jump!" with the on-screen buttons). The game waits at the last safe moment until you do it.
 - **Levels 2 to 5:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 3 minutes).
@@ -67,7 +67,7 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | Slow-mo: how slow and how long; the magnet's reach | `SLOWMO_SPEED`, `SLOWMO_TIME`, `MAGNET_REACH` | `src/scenes/RunScene.js` |
 | The dish puzzle: how fast the satellite drifts, how long to hold on it | `DISH` | `src/puzzles/dish.js` |
 | The keypad puzzle's sums | `makeKeypadCode` | `src/puzzles/keypad.js` |
-| The drone swarm: how far behind it starts, how much each mistake lets it catch up, how fast you pull away | `SWARM` | `src/swarm.js` |
+| The drone swarm: how far behind it starts, how much each mistake lets it catch up, when "Distract swarm" is always offered | `SWARM` | `src/swarm.js` |
 | Runner colours, or how many chips unlock them | `RUNNER_STYLES` | `src/styles.js` |
 | Where the secret hatch can go | `hatchFrom`, `hatchClearBefore`, `hatchClearAfter` | `src/levelgen.js` |
 | The secret room's size, speed and bounce pad | `ROOM` | `src/scenes/SecretRoomScene.js` |

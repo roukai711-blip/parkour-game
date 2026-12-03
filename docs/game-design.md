@@ -800,3 +800,13 @@ Claude chose how fast it catches up)
    and the game over screen.
    *Test:* robot players who don't make mistakes are never caught; one mistake never catches
    you; three quick mistakes do; checkpoints shake it off; "Try again" restarts the level.
+
+**Changed after playtesting** (the designer's request): you could never get caught before going
+down, because the swarm backed off too quickly. Now:
+- **The swarm never backs off.** Mistakes add up over the whole level, even if you go back to a
+  checkpoint. Only "Try again" (a fresh start) resets it.
+- **New checkpoint reward, "Distract swarm":** sends it back to the start. Offered only once it has
+  caught up a bit, and **always one of the 3 choices when it's close**.
+- **Retuned:** a hit brings it 90 pixels closer and going down 120 (it starts 450 behind and
+  catches you at 30). Running out of hearts once (3 hits + going down = 390) leaves it right
+  behind you, and one more mistake after that catches you, unless you distract it.

@@ -83,7 +83,9 @@ class RunScene extends Phaser.Scene {
     this.physics.add.collider(this.runner.box, this.crumble.solids);
     this.fellThrough = null;
     // The drone swarm that chases you (levels 2 to 5).
-    this.swarm = this.level.rules.chaser ? new Swarm(this) : null;
+    // It never drops back on its own, so how close it is is kept in the stats (going back to a
+    // checkpoint doesn't reset it). Only the "Distract swarm" reward sends it back.
+    this.swarm = this.level.rules.chaser ? new Swarm(this, this.stats.swarmDistance) : null;
     if (this.swarm && this.levelIndex === 1 && this.tries === 1 && this.lastCheckpoint < 0) {
       this.time.delayedCall(2500, () => this.floatingTip("A drone swarm is chasing you! Don't get hit!", '#ff3b5c'));
     }
@@ -507,7 +509,7 @@ class RunScene extends Phaser.Scene {
     if (this.state === 'running' || this.state === 'braking') this.checkStops(dt);
     if (this.state === 'running') this.checkHatch();
     this.runner.update(this.currentSpeed, dt, time);
-    if (this.swarm) this.swarm.update(dt, time, this.state === 'running', this.runner.picture.y);
+    if (this.swarm) this.swarm.update(dt, time, this.runner.picture.y);
 
     if (this.state !== 'fallen') {
       this.wallJumpTip();
@@ -591,7 +593,6 @@ class RunScene extends Phaser.Scene {
   arriveAtStop(stop) {
     this.currentSpeed = 0;
     this.nextStop++;
-    if (this.swarm) this.swarm.shakeOff(); // a checkpoint or break-in shakes the swarm off
     this.updateRewardHud(); // (the magnet ends at the stop after the one where you chose it)
     if (stop.type === 'safehouse') {
       this.finish();
@@ -666,6 +667,7 @@ class RunScene extends Phaser.Scene {
       hearts: this.hearts,
       hasShield: this.runner.hasShield,
       has: { slowmo: this.stats.slowmoReady || this.slowmoLeft > 0, magnet: this.magnetOn(), revive: this.stats.extraRevive },
+      swarm: this.swarm ? { gained: this.swarm.gained, close: this.swarm.distance <= SWARM.closeAt } : null,
       onDone: (result) => this.afterQuestion(result),
     });
   }
@@ -696,6 +698,11 @@ class RunScene extends Phaser.Scene {
       this.stats.magnetUntil = this.nextStop; // on until you reach the next stop
       this.updateRewardHud();
       this.floatingTip('Magnet on until the next stop!', '#ff9be9');
+    } else if (result.reward === 'distract') {
+      playSound(this, 'reward', 0.7);
+      this.swarm.distract();
+      this.stats.swarmDistance = this.swarm.distance;
+      this.floatingTip('The swarm is distracted: it’s gone back!', '#4fff8a');
     } else if (result.reward === 'revive') {
       playSound(this, 'reward', 0.7);
       this.stats.extraRevive = true; // kept until the end of the level
@@ -768,7 +775,7 @@ class RunScene extends Phaser.Scene {
     this.updateHearts();
     this.tweens.add({ targets: this.heartIcons[this.hearts], scale: 1.6, duration: 120, yoyo: true });
     // The swarm catches up (and if that catches you, it's game over).
-    if (this.swarm && this.swarm.gain(SWARM.hit)) {
+    if (this.swarm && this.swarmGains(SWARM.hit)) {
       this.caughtBySwarm();
       return;
     }
@@ -809,7 +816,7 @@ class RunScene extends Phaser.Scene {
   // section's revive hasn't been used yet. Otherwise go back to the last checkpoint.
   crash(words, tip) {
     // Going down lets the swarm catch up a lot (and if that catches you, it's game over).
-    if (this.swarm && this.swarm.gain(SWARM.down)) {
+    if (this.swarm && this.swarmGains(SWARM.down)) {
       this.caughtBySwarm();
       return;
     }
@@ -933,6 +940,14 @@ class RunScene extends Phaser.Scene {
       checkpoint: this.lastCheckpoint,
       stats: this.stats,
     });
+  }
+
+  // The swarm catches up (and remembers it, even if you go back to a checkpoint).
+  // Returns true if that caught you.
+  swarmGains(pixels) {
+    const caught = this.swarm.gain(pixels);
+    this.stats.swarmDistance = this.swarm.distance;
+    return caught;
   }
 
   // The swarm caught you: it swarms around the runner, then it's game over.

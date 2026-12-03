@@ -29,6 +29,7 @@ class QuestionScene extends Phaser.Scene {
     this.hearts = data.hearts;
     this.hasShield = data.hasShield;
     this.has = data.has || {}; // rewards you already have (no point offering them again)
+    this.swarm = data.swarm || null; // the drone swarm, in levels that have one: { gained, close }
     this.onDone = data.onDone;
     this.title = this.mode === 'revive' ? 'Answer to get back up!' : 'Checkpoint!';
     this.attempt = 1;
@@ -151,9 +152,16 @@ class QuestionScene extends Phaser.Scene {
       { key: 'magnet', label: 'Magnet', note: this.has.magnet ? 'Already on' : 'Pulls in chips, to the next stop', enabled: !this.has.magnet },
       { key: 'revive', label: 'Extra revive', note: this.has.revive ? 'You already have one' : 'One more get-back-up, this level', enabled: !this.has.revive },
     ];
+    // Levels with the drone swarm: send it back to the start (only useful once it's gained on you).
+    if (this.swarm) {
+      all.push({ key: 'distract', label: 'Distract swarm', note: this.swarm.gained ? 'Sends the swarm back to the start' : "It hasn't caught up at all", enabled: this.swarm.gained });
+    }
     // Offer 3, picked at random from the useful ones (topped up with others if needed).
     const shuffle = (list) => Phaser.Utils.Array.Shuffle(list.slice());
-    const rewards = shuffle(all.filter((r) => r.enabled)).concat(shuffle(all.filter((r) => !r.enabled))).slice(0, 3);
+    let rewards = shuffle(all.filter((r) => r.enabled)).concat(shuffle(all.filter((r) => !r.enabled))).slice(0, 3);
+    // When the swarm is close, "Distract swarm" is always one of them.
+    const distract = all.find((r) => r.key === 'distract');
+    if (this.swarm && this.swarm.close && !rewards.includes(distract)) rewards = [distract].concat(rewards.slice(0, 2));
     rewards.sort((a, b) => all.indexOf(a) - all.indexOf(b)); // always in the same order on screen
 
     // If no reward is any use right now, just carry on.
@@ -299,6 +307,18 @@ class QuestionScene extends Phaser.Scene {
 // The reward pictures (also used in the HUD). Returns what it drew.
 function drawRewardIcon(scene, key, x, y, scale = 1) {
   if (key === 'heart') return scene.add.image(x, y, 'heart').setScale(2.4 * scale);
+  if (key === 'distract') {
+    // A drone, with a decoy light it's chasing off the other way.
+    const c = scene.add.container(x, y).setScale(scale);
+    const drone = scene.add.sprite(-10, 6, 'drone', 0).setScale(1.2).setTint(0xff9aa8);
+    const decoy = scene.add.circle(30, -22, 7, 0xffe14f);
+    const glow = scene.add.circle(30, -22, 14, 0xffe14f, 0.3);
+    const arrow = scene.add.graphics();
+    arrow.lineStyle(3, 0xffe14f, 1).beginPath().moveTo(4, -6).lineTo(20, -16).strokePath();
+    c.add([glow, decoy, arrow, drone]);
+    scene.tweens.add({ targets: [decoy, glow], alpha: 0.3, duration: 300, yoyo: true, repeat: -1 });
+    return c;
+  }
   const g = scene.add.graphics();
   g.setPosition(x, y).setScale(scale);
   if (key === 'shield') {

@@ -27,7 +27,7 @@ class GameOverScene extends Phaser.Scene {
     this.tweens.add({ targets: title, scale: 1, duration: 450, ease: 'Back.easeOut' });
     this.add.text(GAME_WIDTH / 2, 205, 'The drone swarm caught up with you.', uiFont(24, COLORS.white, false)).setOrigin(0.5);
     this.add.text(GAME_WIDTH / 2, 245, `You ran ${this.metres} m. Any chips you found are saved.`, uiFont(20, '#c8d8e0', false)).setOrigin(0.5);
-    this.add.text(GAME_WIDTH / 2, 290, 'Tip: every hit lets the swarm catch up. Run cleanly to get away!', uiFont(18, '#ff9be9', false)).setOrigin(0.5);
+    this.add.text(GAME_WIDTH / 2, 290, 'Tip: choose "Distract swarm" at a checkpoint to send it back!', uiFont(18, '#ff9be9', false)).setOrigin(0.5);
 
     this.buttons = new ButtonGroup(this);
     this.buttons.add(GAME_WIDTH / 2 - 120, 385, 200, 66, 'Try again', () => this.tryAgain());
