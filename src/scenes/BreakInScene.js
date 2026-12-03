@@ -10,6 +10,8 @@ const PUZZLES = {
   memory: { make: (scene, area, solved) => new MemoryPuzzle(scene, area, solved), title: 'Match the pairs to hack the lock' },
   arrows: { make: (scene, area, solved) => new ArrowPuzzle(scene, area, solved), title: 'Enter the arrow codes: swipe, or use the arrow keys' },
   lockpick: { make: (scene, area, solved) => new LockpickPuzzle(scene, area, solved), title: 'Pick the lock: drag left and right (or ← →)' },
+  keypad: { make: (scene, area, solved) => new KeypadPuzzle(scene, area, solved), title: 'Work out the code and type it in' },
+  dish: { make: (scene, area, solved) => new DishPuzzle(scene, area, solved), title: 'Aim the dish: drag left and right (or ← →)' },
 };
 
 // (pickPuzzle, lastPuzzleType and rememberPuzzleType are in puzzles/picker.js.)

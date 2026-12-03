@@ -29,6 +29,7 @@ Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 - **Secret rooms:** levels 2 to 5 each have a glowing hatch in one rooftop. Slide into it, break in, and run through a secret room with 3 more chips (jump at the arrows, and jump on the bounce pad for a super jump). Or just run past.
 - **3 hearts:** hitting something costs one. Falling or losing all your hearts means you're down.
 - **Revive:** once per section, answer a question to get back up. Otherwise you go back to the last checkpoint.
+- **Break-ins:** a random puzzle each time (never the same twice in a row): match the pairs, enter the arrow code, pick the lock, **work out the keypad code** (the code is the answer to a sum), or **aim the satellite dish** (keep it on the drifting satellite until the signal fills).
 - **Rewards:** a right answer at a checkpoint lets you choose one of 3 rewards: **+1 Heart**, **Shield** (blocks the next hit), **Slow-mo** (saved for later: tap ⏳ or press **E** for 5 seconds at half speed), **Magnet** (chips fly to you until the next stop) or **Extra revive** (one more get-back-up, until the end of the level). Only rewards that would help are offered.
 - **Testing:** every level is unlocked for now. To lock them again, set `TESTING.unlockAllLevels` to `false` in `src/config.js`.
 - **Level 1 is the tutorial:** run → checkpoint → run → break-in → run → safehouse (about 1½ minutes). The moves come one at a time: jump a gap, slide under a pipe, vault a wall, jump a robot, slide under a drone. The first of each comes with a slow-motion prompt ("Swipe up to jump!", or "Tap ▲ to jump!" with the on-screen buttons). The game waits at the last safe moment until you do it.
@@ -63,6 +64,8 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | Crumbling roofs: how many, how quickly they break | `landingCracks`, `edgeCracks` (in `src/levels.js`), `crackBreakTime`, `edgeShake`, `edgeCollapse` | `src/levelgen.js` |
 | The storm in level 5: how heavy the rain is, how often the lightning | `STORM` | `src/storm.js` |
 | Slow-mo: how slow and how long; the magnet's reach | `SLOWMO_SPEED`, `SLOWMO_TIME`, `MAGNET_REACH` | `src/scenes/RunScene.js` |
+| The dish puzzle: how fast the satellite drifts, how long to hold on it | `DISH` | `src/puzzles/dish.js` |
+| The keypad puzzle's sums | `makeKeypadCode` | `src/puzzles/keypad.js` |
 | Runner colours, or how many chips unlock them | `RUNNER_STYLES` | `src/styles.js` |
 | Where the secret hatch can go | `hatchFrom`, `hatchClearBefore`, `hatchClearAfter` | `src/levelgen.js` |
 | The secret room's size, speed and bounce pad | `ROOM` | `src/scenes/SecretRoomScene.js` |
@@ -79,7 +82,7 @@ After changing level rules, run `node tests/levelgen.test.js` to check every jum
 | `index.html` | The web page. It loads Phaser and then the game code. |
 | `src/` | The game code (see below). |
 | `src/scenes/` | The screens: loading, title, level select, running, questions, break-ins, level complete, settings, pause, credits, and an invisible one that plays the music. |
-| `src/puzzles/` | The break-in puzzles (memory match, arrow code, lockpick) and the random picker. |
+| `src/puzzles/` | The break-in puzzles (memory match, arrow code, lockpick, keypad code, satellite dish) and the random picker. |
 | `assets/` | Art, music and sound effects. `assets/CREDITS.md` lists where each one comes from. |
 | `tests/` | Automatic checks, run with Node.js. |
 | `tools/` | `make-sounds.js` makes the sound effects with jsfxr, and `snapshot.js` saves a step's copy into `steps/`. |

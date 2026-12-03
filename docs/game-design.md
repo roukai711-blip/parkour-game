@@ -749,3 +749,25 @@ After playing the first two add-ons: level 1 should be a short tutorial level.
    checkpoint, and only useful rewards are offered.
 
 *Also, while testing:* every level is unlocked (`TESTING.unlockAllLevels` in `src/config.js`).
+
+## Version 2, add-on 7: Two new puzzles
+
+**Decisions** ✅ (chosen by Claude, from the original plan in section 5; easy to change)
+
+- **Keypad code:** "Door code = 6 × 7". Work out the sum and type the answer on a keypad
+  (0–9, ⌫, OK), or with the keyboard's number keys, Backspace and Enter. The sums are
+  multiplication (up to 12 × 12), adding and taking away, with answers from 10 to 199.
+  **You can't get stuck:** a wrong code buzzes and clears; after 2 wrong tries a hint splits
+  the sum into easier steps ("32 + 44 is the same as 32 + 40 + 4"); after 3 the code is shown.
+- **Satellite dish:** a satellite drifts slowly across the sky. Turn the dish (drag, or ← →)
+  to keep it pointed at the satellite: a signal bar fills while you're on it and slowly
+  drains when you're not. Fill it to break in. (Different from the lockpick: you can see
+  the target and have to *follow* it, instead of feeling for a hidden spot.)
+- Both join the random list, so a break-in can be any of 5 puzzles, never the same twice
+  in a row.
+
+**Build step**
+
+1. **Keypad and dish puzzles.**
+   *Test:* every keypad sum's code is right (2 or 3 digits) and its hint adds up; both
+   puzzles can be solved by tapping, dragging and the keyboard; all 5 types get picked.
