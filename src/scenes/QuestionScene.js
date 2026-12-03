@@ -103,25 +103,31 @@ class QuestionScene extends Phaser.Scene {
       // when you press "Next question".
       this.colourOption(right, 0x1f8a4c);
       this.feedback.setText(`Not quite! The answer is ${this.question.choices[right]}.`);
-      this.time.delayedCall(900, () => {
-        this.options = [];
-        this.addOption(GAME_WIDTH / 2, 466, 260, 54, 'Next question', null, () => {
+      this.time.delayedCall(900, () =>
+        this.showOnlyButton(260, 'Next question', () => {
           this.attempt = 2;
           this.askQuestion();
-        });
-        this.lockBriefly();
-      });
+        })
+      );
     } else {
       // Show the right answer, so you still learn something.
       this.colourOption(right, 0x1f8a4c);
       const after = this.mode === 'revive' ? 'Back to the last checkpoint.' : 'Keep going!';
       this.feedback.setText(`The answer is ${this.question.choices[right]}. ${after}`);
-      this.time.delayedCall(900, () => {
-        this.options = [];
-        this.addOption(GAME_WIDTH / 2, 466, 220, 54, 'Continue', null, () => this.finish(false, null));
-        this.lockBriefly();
-      });
+      this.time.delayedCall(900, () => this.showOnlyButton(220, 'Continue', () => this.finish(false, null)));
     }
+  }
+
+  // Swap the answer buttons for one button at the bottom ("Next question" or "Continue").
+  // The keyboard's choice moves to it (and it's lit up), so Enter or Space presses it.
+  // (Before, the keyboard kept pointing at the answer you'd chosen with the arrow keys,
+  // which no longer existed, so Enter did nothing.)
+  showOnlyButton(width, label, onPress) {
+    this.options = [];
+    const option = this.addOption(GAME_WIDTH / 2, 466, width, 54, label, null, onPress);
+    this.focus = 0;
+    this.drawOption(option, true);
+    this.lockBriefly();
   }
 
   showRewards() {
@@ -262,7 +268,7 @@ class QuestionScene extends Phaser.Scene {
         this.moveFocus(event.key === 'ArrowRight' ? 1 : -1);
       } else if ((event.key === 'Enter' || event.key === ' ') && this.options.length) {
         // Enter with nothing selected presses the only button (like "Continue").
-        const option = this.focus >= 0 ? this.options[this.focus] : this.options.length === 1 ? this.options[0] : null;
+        const option = this.options[this.focus] || (this.options.length === 1 ? this.options[0] : null);
         if (option) this.press(option);
       }
     });
