@@ -38,7 +38,11 @@ class QuestionScene extends Phaser.Scene {
 
   create() {
     // Darken the game behind, and catch any taps so they don't reach it.
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x07030f, 0.65).setOrigin(0, 0).setInteractive();
+    // When there's only one button ("Next question" or "Continue"), a tap anywhere presses it.
+    this.backdrop = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x07030f, 0.65).setOrigin(0, 0).setInteractive();
+    this.backdrop.on('pointerdown', () => {
+      if (this.onlyButton && this.options[0] === this.onlyButton) this.press(this.onlyButton);
+    });
 
     // The panel.
     const panel = this.add.graphics();
@@ -74,12 +78,14 @@ class QuestionScene extends Phaser.Scene {
     this.question.choices.forEach((choice, i) => {
       this.addOption(left + i * (width + gap), 320, width, 100, choice, String(i + 1), () => this.answer(i));
     });
-    this.feedback = this.addText(GAME_WIDTH / 2, 410, '', 26, COLORS.white);
+    this.feedback = this.addText(GAME_WIDTH / 2, 396, '', 26, COLORS.white);
     this.lockBriefly();
   }
 
   answer(index) {
     this.locked = true;
+    // The answers can't be pressed again (taps now go to the backdrop instead).
+    this.options.forEach((option) => option.hit.disableInteractive());
     const right = this.question.answer;
     if (index === right) {
       this.right++;
@@ -122,9 +128,12 @@ class QuestionScene extends Phaser.Scene {
   // The keyboard's choice moves to it (and it's lit up), so Enter or Space presses it.
   // (Before, the keyboard kept pointing at the answer you'd chosen with the arrow keys,
   // which no longer existed, so Enter did nothing.)
+  // A tap anywhere on the screen presses it too, so it's impossible to miss on a phone.
   showOnlyButton(width, label, onPress) {
     this.options = [];
-    const option = this.addOption(GAME_WIDTH / 2, 466, width, 54, label, null, onPress);
+    const option = this.addOption(GAME_WIDTH / 2, 452, width + 40, 64, label, null, onPress);
+    this.onlyButton = option;
+    this.addText(GAME_WIDTH / 2, 498, '(or tap anywhere)', 16, '#8f7fb8');
     this.focus = 0;
     this.drawOption(option, true);
     this.lockBriefly();
@@ -241,6 +250,7 @@ class QuestionScene extends Phaser.Scene {
   }
 
   clearContent() {
+    this.onlyButton = null;
     this.content.forEach((thing) => thing.destroy());
     this.content = [];
     this.options = [];

@@ -17,7 +17,7 @@ const config = {
     arcade: { debug: false },
   },
   input: {
-    activePointers: 2, // notice up to two fingers at once
+    activePointers: 5, // notice up to five fingers at once (so a thumb resting on the screen never blocks a tap)
   },
   scene: [
     BootScene,

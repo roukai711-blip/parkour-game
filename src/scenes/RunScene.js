@@ -207,7 +207,10 @@ class RunScene extends Phaser.Scene {
     this.updateStopMarks();
 
     // Rewards you're holding: the slow-mo button (tap it, or press E) and the magnet icon.
-    this.slowmoButton = this.makeHudButton(GAME_WIDTH - 148, 32, 46, '⏳', () => this.useSlowmo());
+    // The slow-mo button is where your thumbs are: next to the ▲ ▼ buttons if you use them,
+    // otherwise at the bottom left (out of the way of swipes, which can start anywhere else).
+    this.slowmoButton = this.makeHudButton(0, 0, 64, '⏳', () => this.useSlowmo(), 96);
+    this.placeSlowmoButton();
     this.magnetIcon = drawRewardIcon(this, 'magnet', 30, 142, 0.38).setScrollFactor(0).setDepth(DEPTH.hud);
     this.magnetText = this.add.text(46, 132, 'Magnet', { fontFamily: 'Arial, sans-serif', fontSize: '16px', color: '#ff9be9' }).setScrollFactor(0).setDepth(DEPTH.hud);
     this.magnetRing = this.add.circle(0, 0, MAGNET_REACH, 0xff3b5c, 0.05).setStrokeStyle(2, 0xff3b5c, 0.3).setDepth(DEPTH.effects);
@@ -236,6 +239,7 @@ class RunScene extends Phaser.Scene {
     this.events.on('resume', () => {
       this.updateControlButtons();
       this.updateSoundButton();
+      this.placeSlowmoButton();
     });
 
     // The controls hint, only at the very start.
@@ -432,6 +436,11 @@ class RunScene extends Phaser.Scene {
   // Is the magnet on? (It lasts until you reach the stop after the checkpoint where you chose it.)
   magnetOn() {
     return this.stats.magnetUntil !== undefined && this.nextStop <= this.stats.magnetUntil;
+  }
+
+  placeSlowmoButton() {
+    const [x, y] = loadSettings().controls === 'buttons' ? [GAME_WIDTH - 162, 402] : [62, 452];
+    this.slowmoButton.parts.forEach((part) => part.setPosition(x, y));
   }
 
   updateRewardHud() {
