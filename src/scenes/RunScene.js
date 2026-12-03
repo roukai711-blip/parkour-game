@@ -82,6 +82,11 @@ class RunScene extends Phaser.Scene {
     this.crumble = new Crumble(this, this.level);
     this.physics.add.collider(this.runner.box, this.crumble.solids);
     this.fellThrough = null;
+    // The drone swarm that chases you (levels 2 to 5).
+    this.swarm = this.level.rules.chaser ? new Swarm(this) : null;
+    if (this.swarm && this.levelIndex === 1 && this.tries === 1 && this.lastCheckpoint < 0) {
+      this.time.delayedCall(2500, () => this.floatingTip("A drone swarm is chasing you! Don't get hit!", '#ff3b5c'));
+    }
     // Data chips: the ones already collected this run don't come back after a restart.
     this.chips = new Chips(this, this.level, this.stats.chips, (chip) => this.collectChip(chip));
     // The secret hatch (closed for good once you've been in, this run).
@@ -489,7 +494,7 @@ class RunScene extends Phaser.Scene {
   // update() runs about 60 times a second.
   update(time, deltaMs) {
     const realDt = Math.min(deltaMs, 50) / 1000;
-    if (this.state === 'finished') return;
+    if (this.state === 'finished' || this.state === 'caught') return;
 
     // Tutorial lessons can slow the game right down.
     // So can the slow-mo reward.
@@ -502,6 +507,7 @@ class RunScene extends Phaser.Scene {
     if (this.state === 'running' || this.state === 'braking') this.checkStops(dt);
     if (this.state === 'running') this.checkHatch();
     this.runner.update(this.currentSpeed, dt, time);
+    if (this.swarm) this.swarm.update(dt, time, this.state === 'running', this.runner.picture.y);
 
     if (this.state !== 'fallen') {
       this.wallJumpTip();
@@ -585,6 +591,7 @@ class RunScene extends Phaser.Scene {
   arriveAtStop(stop) {
     this.currentSpeed = 0;
     this.nextStop++;
+    if (this.swarm) this.swarm.shakeOff(); // a checkpoint or break-in shakes the swarm off
     this.updateRewardHud(); // (the magnet ends at the stop after the one where you chose it)
     if (stop.type === 'safehouse') {
       this.finish();
@@ -760,6 +767,11 @@ class RunScene extends Phaser.Scene {
     this.hearts--;
     this.updateHearts();
     this.tweens.add({ targets: this.heartIcons[this.hearts], scale: 1.6, duration: 120, yoyo: true });
+    // The swarm catches up (and if that catches you, it's game over).
+    if (this.swarm && this.swarm.gain(SWARM.hit)) {
+      this.caughtBySwarm();
+      return;
+    }
 
     if (this.hearts <= 0) {
       this.crash('Out of hearts!', tip);
@@ -796,6 +808,11 @@ class RunScene extends Phaser.Scene {
   // Down (fell, or out of hearts). Answer a question to get back up, if this
   // section's revive hasn't been used yet. Otherwise go back to the last checkpoint.
   crash(words, tip) {
+    // Going down lets the swarm catch up a lot (and if that catches you, it's game over).
+    if (this.swarm && this.swarm.gain(SWARM.down)) {
+      this.caughtBySwarm();
+      return;
+    }
     this.state = 'fallen';
     this.stats.timesDown++;
     this.runner.loseControl();
@@ -915,6 +932,29 @@ class RunScene extends Phaser.Scene {
       levelIndex: this.levelIndex,
       checkpoint: this.lastCheckpoint,
       stats: this.stats,
+    });
+  }
+
+  // The swarm caught you: it swarms around the runner, then it's game over.
+  caughtBySwarm() {
+    this.state = 'caught';
+    this.stats.timesDown++;
+    this.runner.loseControl();
+    this.currentSpeed = 0;
+    this.runner.body.setVelocity(0, 0);
+    this.runner.body.setAllowGravity(false);
+    playSound(this, 'hit', 0.8);
+    setMusicMood(this, 'calm');
+    const screenX = this.runner.x - this.cameras.main.scrollX;
+    const screenY = Math.min(this.runner.picture.y, GAME_HEIGHT - 40) - 30;
+    this.swarm.drones.forEach((d, i) => {
+      [d.drone, d.eye].forEach((part) => {
+        part.setVisible(true);
+        this.tweens.add({ targets: part, x: screenX + Math.cos(i) * 34, y: screenY + Math.sin(i) * 34, duration: 500, ease: 'Quad.easeOut' });
+      });
+    });
+    this.time.delayedCall(1100, () => {
+      this.scene.launch('GameOverScene', { levelIndex: this.levelIndex, metres: Math.max(0, Math.floor((this.runner.x - TUNING.playerScreenX) / 50)) });
     });
   }
 
