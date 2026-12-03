@@ -97,11 +97,34 @@ const { pickPuzzle } = require('../src/puzzles/picker.js');
 let last = null;
 const counts = {};
 for (let i = 0; i < 3000; i++) {
-  const type = pickPuzzle(['memory', 'arrows', 'lockpick'], last);
+  const type = pickPuzzle(['memory', 'arrows', 'lockpick', 'keypad', 'dish'], last);
   assert.notStrictEqual(type, last, 'the same puzzle type was picked twice in a row');
   counts[type] = (counts[type] || 0) + 1;
   last = type;
 }
-assert.strictEqual(Object.keys(counts).length, 3, 'every puzzle type gets picked');
+assert.strictEqual(Object.keys(counts).length, 5, 'every puzzle type gets picked');
 assert.strictEqual(pickPuzzle(['memory'], 'memory'), 'memory', 'with only one type, it is always picked');
 console.log('Puzzle picker: never the same twice in a row; picks over 3000 break-ins:', JSON.stringify(counts));
+
+// ----- The keypad puzzle's sums -----
+// The code is really the answer to the sum, it's 2 or 3 digits, and the hint adds up too.
+const { makeKeypadCode } = require('../src/puzzles/keypad.js');
+const seen = { '×': 0, '+': 0, '−': 0 };
+for (let i = 0; i < 5000; i++) {
+  const { sum, code, hint } = makeKeypadCode();
+  const m = sum.match(/^(\d+) ([×+−]) (\d+)$/);
+  assert.ok(m, 'odd sum: ' + sum);
+  const [a, op, b] = [+m[1], m[2], +m[3]];
+  const answer = op === '×' ? a * b : op === '+' ? a + b : a - b;
+  assert.strictEqual(code, answer, `${sum} should be ${answer}`);
+  assert.ok(code >= 10 && code <= 199, `${sum}: code ${code} isn't 2 or 3 digits`);
+  if (op !== '×') {
+    const parts = hint.split(' ');
+    let total = +parts[0];
+    for (let k = 1; k < parts.length; k += 2) total += (parts[k] === '+' ? 1 : -1) * +parts[k + 1];
+    assert.strictEqual(total, code, `hint for ${sum} doesn't add up: ${hint}`);
+  }
+  seen[op]++;
+}
+assert.ok(Object.values(seen).every((n) => n > 1300), 'all three kinds of sum come up: ' + JSON.stringify(seen));
+console.log('Keypad codes: 5000 sums checked:', JSON.stringify(seen));
