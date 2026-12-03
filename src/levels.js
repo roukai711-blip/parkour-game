@@ -37,6 +37,7 @@ const LEVELS = [
       minJumpWindow: 0.28,
       thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 3, drone: 3, tallWall: 2 },
       wallJumps: true,
+      chaser: true, // the drone swarm chases you (see swarm.js)
       lasers: true, // some pipes are laser fences (just a different look)
       puddles: 6, // electric puddles to jump (up to: as many as fit in the empty stretches)
       landingCracks: 3, // cracked roofs that give way after a gap
@@ -62,6 +63,7 @@ const LEVELS = [
       minJumpWindow: 0.26,
       thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 4, drone: 4, tallWall: 6 },
       wallJumps: true,
+      chaser: true, // the drone swarm chases you (see swarm.js)
       lasers: true, // some pipes are laser fences (just a different look)
       puddles: 9,
       landingCracks: 5,
@@ -89,6 +91,7 @@ const LEVELS = [
       minJumpWindow: 0.25,
       thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 4, drone: 4, tallWall: 6 },
       wallJumps: true,
+      chaser: true, // the drone swarm chases you (see swarm.js)
       lasers: true,
       puddles: 10,
       landingCracks: 5,
@@ -116,6 +119,7 @@ const LEVELS = [
       minJumpWindow: 0.24,
       thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 5, drone: 5, tallWall: 7 },
       wallJumps: true,
+      chaser: true, // the drone swarm chases you (see swarm.js)
       lasers: true,
       puddles: 12,
       landingCracks: 6,

@@ -771,3 +771,32 @@ After playing the first two add-ons: level 1 should be a short tutorial level.
 1. **Keypad and dish puzzles.**
    *Test:* every keypad sum's code is right (2 or 3 digits) and its hint adds up; both
    puzzles can be solved by tapping, dragging and the keyboard; all 5 types get picked.
+
+## Version 2, add-on 8: The drone swarm (a chaser)
+
+**Decisions** ✅ (the designer chose: a drone swarm, levels 2 to 5, game over if it catches you;
+Claude chose how fast it catches up)
+
+- **A drone swarm chases you** in levels 2 to 5 (not the tutorial).
+- **Mistakes let it catch up:** a hit that costs a heart brings it a lot closer; going down
+  (falling, or running out of hearts) brings it a lot closer again. A shield that blocks a hit
+  doesn't count.
+- **Running cleanly gets you away:** it slowly drops back again (about 8 seconds to make up for
+  one hit).
+- **It catches you after about 3 mistakes close together**, for example a hit, a fall and
+  another hit within about 10 seconds. One slip on its own never gets you caught.
+- **Checkpoints and break-ins shake it off** completely, so each section starts fresh. It
+  waits while you answer questions, solve puzzles or are in the secret room.
+- **If it catches you, it's game over:** "Caught!", then **Try again** (the level from the
+  start) or **Levels**. Chips you found still count (they're saved as you find them).
+- **Seeing it coming:** a red glow on the left of the screen grows as it gets closer, and when
+  it's very close you can see the swarm buzzing behind you. The first time, a tip explains it.
+- *Why:* the running felt a bit samey; a chaser makes every hit matter and adds excitement,
+  while clean running (and checkpoints) always gives you room to breathe.
+
+**Build step**
+
+1. **The swarm.** Distance, catching up, dropping back, the warning glow and the swarm itself,
+   and the game over screen.
+   *Test:* robot players who don't make mistakes are never caught; one mistake never catches
+   you; three quick mistakes do; checkpoints shake it off; "Try again" restarts the level.
