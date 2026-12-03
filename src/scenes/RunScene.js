@@ -509,7 +509,12 @@ class RunScene extends Phaser.Scene {
     if (this.state === 'running' || this.state === 'braking') this.checkStops(dt);
     if (this.state === 'running') this.checkHatch();
     this.runner.update(this.currentSpeed, dt, time);
-    if (this.swarm) this.swarm.update(dt, time, this.runner.picture.y);
+    if (this.swarm) {
+      this.swarm.update(dt, time, this.runner.x, this.cameras.main.scrollX, (x) => {
+        const roof = this.roofUnder(x);
+        return roof ? roof.top : null;
+      });
+    }
 
     if (this.state !== 'fallen') {
       this.wallJumpTip();
