@@ -44,13 +44,31 @@ class Chips {
   }
 
   // Check for chips touching the runner's body.
-  update(cameraLeft, body) {
+  // magnetReach: with the magnet reward, chips this close fly to the runner (0 = no magnet).
+  // dt: seconds since the last frame.
+  update(cameraLeft, body, magnetReach = 0, dt = 0) {
     this.spawner.update(cameraLeft - 200, cameraLeft + GAME_WIDTH + 200);
     const r = CHIP_RADIUS;
+    const cx = body.center.x;
+    const cy = body.center.y;
     for (const entry of this.spawner.live) {
       const c = entry.item;
       if (entry.collected) continue;
-      if (body.right > c.x - r && body.left < c.x + r && body.bottom > c.y - r && body.top < c.y + r) {
+      const picture = entry.made;
+      if (magnetReach && Phaser.Math.Distance.Between(picture.x, picture.y, cx, cy) < magnetReach) {
+        // Pulled in: stop bobbing, and fly towards the runner.
+        if (!entry.pulled) {
+          entry.pulled = true;
+          this.scene.tweens.killTweensOf(picture);
+        }
+        const step = Math.min(1, dt * 9);
+        picture.x += (cx - picture.x) * step;
+        picture.y += (cy - picture.y) * step;
+      }
+      // Where the chip is now (it may have been pulled by the magnet).
+      const x = entry.pulled ? picture.x : c.x;
+      const y = entry.pulled ? picture.y : c.y;
+      if (body.right > x - r && body.left < x + r && body.bottom > y - r && body.top < y + r) {
         entry.collected = true;
         this.sparkle(entry.made);
         this.onCollect(c);

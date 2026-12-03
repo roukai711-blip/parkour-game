@@ -28,7 +28,7 @@ class LevelSelectScene extends Phaser.Scene {
     LEVELS.forEach((level, i) => {
       const x = left + i * (width + gap);
       const y = 280;
-      const unlocked = i < progress.unlocked;
+      const unlocked = TESTING.unlockAllLevels || i < progress.unlocked;
       const best = progress.bestTimes[i];
       const done = progress.completed.includes(i);
 
@@ -54,7 +54,7 @@ class LevelSelectScene extends Phaser.Scene {
     });
 
     this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 40, 'Finish a level to unlock the next one', uiFont(18, '#c8b6e8', false))
+      .text(GAME_WIDTH / 2, GAME_HEIGHT - 40, TESTING.unlockAllLevels ? 'Testing: every level is unlocked' : 'Finish a level to unlock the next one', uiFont(18, '#c8b6e8', false))
       .setOrigin(0.5);
 
     // Back to the title screen.

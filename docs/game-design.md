@@ -724,3 +724,28 @@ After playing the first two add-ons: level 1 should be a short tutorial level.
 2. **The storm.** Rain and lightning flashes in level 5.
    *Test:* the storm shows only in level 5, never hides an obstacle for long, and runs smoothly on
    a phone.
+
+## Version 2, add-on 6: More rewards
+
+**Decisions** ✅
+
+- **Five rewards** now. After a right answer at a checkpoint you **choose one of 3**, picked at
+  random from the ones that would help you right now:
+  - **+1 Heart** and **Shield** (as before)
+  - **Slow-mo:** saved for later. An hourglass button appears (or press **E**): the game runs at
+    **half speed for 5 seconds**. You can hold one at a time.
+  - **Magnet:** until the **next checkpoint** (or break-in, or the safehouse), chips nearby fly to
+    you. They still only count once.
+  - **Extra revive:** a second "answer to get back up", kept until the **end of the level**. It's
+    used after the section's normal revive.
+- What you've earned is kept if you go back to a checkpoint.
+- *Why:* more interesting choices at checkpoints, and help that suits different players.
+
+**Build step**
+
+1. **More rewards.** The 3-choice reward screen, slow-mo (button and E key), the magnet and the
+   extra revive, with icons in the HUD.
+   *Test:* each reward does what it says, lasts as long as it should, survives going back to a
+   checkpoint, and only useful rewards are offered.
+
+*Also, while testing:* every level is unlocked (`TESTING.unlockAllLevels` in `src/config.js`).
