@@ -3,27 +3,29 @@
 // The swarm is a number of pixels behind you (`distance`). Mistakes let it catch up:
 //   - a hit that costs a heart:  it gets `hit` pixels closer
 //   - going down (a fall, or out of hearts): `down` pixels closer
-// Running cleanly lets you pull away again, `recover` pixels every second, up to `start`.
+// It never drops back on its own, not even at checkpoints (or when you go back to one).
+// The only way to send it back to the start is the "Distract swarm" reward at a checkpoint.
 // If it gets to `catchAt` or closer, it's caught you: game over.
 //
-// So from a fresh start it takes about 3 mistakes close together to be caught, and one
-// mistake on its own never does. Checkpoints and break-ins shake it off completely
-// (back to `start`), and it waits while you're answering questions or solving puzzles.
+// For example: running out of hearts (3 hits and going down: 3 × 90 + 120 = 390) leaves it
+// just behind you (60 of 450 pixels), and one more mistake after that catches you, unless
+// you distract it. Falls count more than hits.
 
 const SWARM = {
   start: 450, // how far behind you it starts (and the furthest it drops back)
-  hit: 170, // a hit that costs a heart brings it this much closer
-  down: 170, // going down brings it this much closer
-  recover: 22, // pixels per second you pull away while running cleanly
+  hit: 90, // a hit that costs a heart brings it this much closer
+  down: 120, // going down brings it this much closer
   catchAt: 30, // this close and it's caught you
+  closeAt: 260, // this close (or closer), "Distract swarm" is always one of the checkpoint rewards
   visibleFrom: 300, // closer than this, you can see it at the left of the screen
   drones: 9, // how many little drones in the swarm
 };
 
 class Swarm {
-  constructor(scene) {
+  // distance: how far behind it is (kept when you go back to a checkpoint).
+  constructor(scene, distance = SWARM.start) {
     this.scene = scene;
-    this.distance = SWARM.start;
+    this.distance = distance;
 
     // The warning: a red glow on the left of the screen, stronger as the swarm gets closer.
     // (A left-to-right fade, drawn once on a little canvas.)
@@ -60,16 +62,18 @@ class Swarm {
     return this.caught;
   }
 
-  // Checkpoints and break-ins shake it off.
-  shakeOff() {
+  // The "Distract swarm" reward: back to where it started.
+  distract() {
     this.distance = SWARM.start;
   }
 
-  // Every frame. running: true while you're running (it only falls behind then).
-  // runnerScreenY: where the runner is on the screen (the swarm flies at about that height).
-  update(dt, time, running, runnerScreenY) {
-    if (running && !this.caught) this.distance = Math.min(SWARM.start, this.distance + SWARM.recover * dt);
+  // Has it caught up at all? (Only then is "Distract swarm" any use.)
+  get gained() {
+    return this.distance < SWARM.start;
+  }
 
+  // Every frame. runnerScreenY: where the runner is on the screen (the swarm flies at about that height).
+  update(dt, time, runnerScreenY) {
     // The red glow: nothing when far away, strongest when it's about to catch you.
     const near = Phaser.Math.Clamp((SWARM.start - this.distance) / (SWARM.start - SWARM.catchAt), 0, 1);
     this.glow.setAlpha(near * (0.75 + 0.25 * Math.sin(time / 120)));
