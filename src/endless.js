@@ -23,6 +23,7 @@ function makeEndlessSection(k, runSeed, startX, startTop, physics) {
 // Start an Endless run: section 0 (and 1, so there's always plenty ahead).
 function startEndless(runSeed, physics) {
   const level = makeEndlessSection(0, runSeed, 0, 420, physics);
+  level.chips.forEach((c) => (c.gold = true)); // Endless chips are gold
   level.endless = true;
   level.runSeed = runSeed;
   level.sections = [{ k: 0, startX: 0, speed: level.rules.runSpeed }];
@@ -61,7 +62,8 @@ function addEndlessSection(level, physics) {
     added.things.push(moved);
   });
   section.chips.forEach((c) => {
-    const moved = Object.assign(move(c), { id: c.id + firstChip, building: c.building + firstBuilding });
+    // Endless chips are gold: they only count towards the Endless runner colour.
+    const moved = Object.assign(move(c), { id: c.id + firstChip, building: c.building + firstBuilding, gold: true });
     if (c.of !== undefined) moved.of = c.of + firstThing;
     level.chips.push(moved);
     added.chips.push(moved);

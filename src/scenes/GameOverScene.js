@@ -20,6 +20,7 @@ class GameOverScene extends Phaser.Scene {
     this.best = data.best || 0;
     this.newBest = !!data.newBest;
     this.checkpoints = data.checkpoints || 0;
+    this.gold = data.gold || 0;
   }
 
   create() {
@@ -60,7 +61,7 @@ class GameOverScene extends Phaser.Scene {
     this.add.text(GAME_WIDTH / 2, 240, `${this.metres} m`, uiFont(52, COLORS.neonCyan)).setOrigin(0.5).setShadow(0, 0, COLORS.neonCyan, 10, true, true);
     const best = this.newBest ? '★ New best! ★' : `Best: ${this.best} m`;
     this.add.text(GAME_WIDTH / 2, 288, best, uiFont(24, this.newBest ? COLORS.neonYellow : '#c8d8e0')).setOrigin(0.5);
-    this.add.text(GAME_WIDTH / 2, 322, `Checkpoints reached: ${this.checkpoints}`, uiFont(20, '#c8d8e0', false)).setOrigin(0.5);
+    this.add.text(GAME_WIDTH / 2, 322, `Checkpoints reached: ${this.checkpoints}   ·   Gold chips: ${this.gold}`, uiFont(20, '#c8d8e0', false)).setOrigin(0.5);
     if (this.newBest) playSound(this, 'reward', 0.7);
 
     this.buttons = new ButtonGroup(this);
