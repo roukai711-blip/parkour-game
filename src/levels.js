@@ -40,8 +40,8 @@ const LEVELS = [
       chaser: true, // the drone swarm chases you (see swarm.js)
       lasers: true, // some pipes are laser fences (just a different look)
       puddles: 6, // electric puddles to jump (up to: as many as fit in the empty stretches)
-      landingCracks: 3, // cracked roofs that give way after a gap
-      edgeCracks: 3, // roof edges that crumble away ahead of you
+      landingCracks: 1, // cracked roofs that give way after a gap (just a few here: lots is new in level 2)
+      edgeCracks: 2, // roof edges that crumble away ahead of you
       crumbleBehind: true, // some roof edges crumble behind you (just for show)
       tallBuildingChance: 0.15, // sometimes the next roof is a tall building to wall-jump up
     },

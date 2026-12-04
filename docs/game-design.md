@@ -810,3 +810,26 @@ down, because the swarm backed off too quickly. Now:
 - **Retuned:** a hit brings it 90 pixels closer and going down 120 (it starts 450 behind and
   catches you at 30). Running out of hearts once (3 hits + going down = 390) leaves it right
   behind you, and one more mistake after that catches you, unless you distract it.
+
+## Version 2: playtest and polish pass
+
+A tour of every screen on a phone-sized screen, then fixes:
+- **"Level complete!"**: the chips line ran into the edge of the panel. It's now two rows ("Data
+  chips this run" and "Data chips found in this level"), and the panel is a little wider.
+- **Going down at the very start of a level** (while the controls hint is still showing): the hint
+  overlapped the "Oops!" messages. Now it's hidden when you go down.
+- **The ending:** finishing level 5 adds a **"The end ★"** button: a sunrise over the city, gentle
+  fireworks, the runner in your colours, and your totals (chips found, colours unlocked, all best
+  times added up), with Credits and Title screen buttons.
+- **Version 2.0** on the title screen.
+- **Difficulty:** level 2 brings in a lot at once (wall-jumps, tall buildings, lasers, puddles,
+  crumbling roofs, the secret room and the swarm), so it now has 3 crumbling roofs instead of 5.
+  Nothing else changed.
+
+| Level | Speed | Running | Obstacles | Robots + drones | Tall walls | Tall buildings | Puddles | Crumbling roofs |
+|---|---|---|---|---|---|---|---|---|
+| 1 Learn the moves | 300 | 1.4 min | 12 | 5 | 0 | 0 | 0 | 0 |
+| 2 Midnight | 330 | 2.3 min | 29 | 11 | 1 | 3 | 3 | 3 |
+| 3 Almost dawn | 360 | 2.3 min | 32 | 14 | 4 | 4 | 4 | 4 |
+| 4 Sunrise | 385 | 2.3 min | 36 | 18 | 4 | 3 | 6 | 9 |
+| 5 Neon Storm | 410 | 2.3 min | 29 | 17 | 5 | 6 | 4 | 9 |
