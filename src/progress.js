@@ -44,14 +44,34 @@ function endlessUnlocked() {
   return !!loadProgress().endlessUnlocked || testingUnlockAll();
 }
 
-function endlessBest() {
-  return loadProgress().endlessBest || 0;
+// The Endless leaderboard: the top runs for each difficulty, on this device.
+// Each run: { name, metres, date }. (A best saved before leaderboards existed counts as Normal.)
+const LEADERBOARD_SIZE = 10;
+
+function endlessLeaderboard(difficulty = currentDifficulty().key) {
+  const progress = loadProgress();
+  const boards = progress.endlessBoards || {};
+  if (!boards.normal && progress.endlessBest) boards.normal = [{ name: 'You', metres: progress.endlessBest, date: '' }];
+  return boards[difficulty] || [];
 }
 
-function saveEndlessBest(metres) {
+function endlessBest(difficulty = currentDifficulty().key) {
+  const board = endlessLeaderboard(difficulty);
+  return board.length ? board[0].metres : 0;
+}
+
+// Add a run to the leaderboard. Returns its place (1 = top), or 0 if it didn't make the top 10.
+function addToLeaderboard(name, metres, difficulty = currentDifficulty().key) {
   const progress = loadProgress();
-  progress.endlessBest = Math.max(progress.endlessBest || 0, metres);
+  progress.endlessBoards = progress.endlessBoards || {};
+  const board = endlessLeaderboard(difficulty).slice();
+  const run = { name, metres, date: new Date().toISOString().slice(0, 10) };
+  board.push(run);
+  board.sort((a, b) => b.metres - a.metres);
+  const kept = board.slice(0, LEADERBOARD_SIZE);
+  progress.endlessBoards[difficulty] = kept;
   saveProgress(progress);
+  return kept.indexOf(run) + 1;
 }
 
 // The Endless runner colour: unlocked by collecting enough gold chips in one Endless run.

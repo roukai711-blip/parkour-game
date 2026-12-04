@@ -38,7 +38,8 @@ Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 - **Levels 2 to 5:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 3 minutes).
 - **5 levels:** Learn the moves, Midnight, Almost dawn, Sunrise and Neon Storm, each faster and busier than the last. Level 5 has rain and gentle lightning flashes (only in the sky, behind the city). Finishing one unlocks the next, and progress is saved in the browser.
 - **Big leaps:** at the most dramatic gaps, the take-off edge has glowing yellow chevrons ›››. Jump from them for a slow-motion leap with cinema bars and a front flip.
-- **Endless** (unlocked by finishing level 5): checkpoint after checkpoint, getting faster and busier each time, with a new layout every run. Going down with no revive left, or getting caught by the swarm, ends the run. Your best distance is saved. **Gold chips** appear only in Endless: collect **18 in one run** to unlock the secret **Endless** runner colour.
+- **Difficulty** (top right of the level select): **Easy** (the whole game 15% slower, 4 hearts), **Normal**, or **Hard** (10% faster, 2 hearts).
+- **Endless** (unlocked by finishing level 5): checkpoint after checkpoint, getting faster and busier each time, with a new layout every run. Going down with no revive left, or getting caught by the swarm, ends the run. Your best distance is saved. **Gold chips** appear only in Endless: collect **18 in one run** to unlock the secret **Endless** runner colour. Before each run you enter your name: the **top 10 runs for each difficulty** are kept on this device as a leaderboard.
 - **The intro:** a 30-second scene before the title screen (rain, the camera rising past neon signs to the rooftops, a drone's searchlight, the runner's big leap, and the title flickering on). It plays every time; the first time it can't be skipped, after that a tap or key skips it.
 - **The ending:** finish level 5 and press **The end ★** for a sunrise, fireworks and your totals for the whole game.
 
@@ -77,6 +78,7 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | More or less general knowledge (vs maths) | `KNOWLEDGE_SHARE` (0.9 = 9 in 10) | `src/questions.js` |
 | Endless: starting speed, top speed, how quickly it gets harder | `ENDLESS`, `endlessRules` | `src/levels.js` |
 | The intro's timings and words | the timeline in `create()` | `src/scenes/IntroScene.js` |
+| Easy and Hard: how much slower or faster, how many hearts | `DIFFICULTY` | `src/config.js` |
 | Runner colours, or how many chips unlock them | `RUNNER_STYLES` | `src/styles.js` |
 | Where the secret hatch can go | `hatchFrom`, `hatchClearBefore`, `hatchClearAfter` | `src/levelgen.js` |
 | The secret room's size, speed and bounce pad | `ROOM` | `src/scenes/SecretRoomScene.js` |

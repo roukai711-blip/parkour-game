@@ -21,12 +21,17 @@ class GameOverScene extends Phaser.Scene {
     this.newBest = !!data.newBest;
     this.checkpoints = data.checkpoints || 0;
     this.gold = data.gold || 0;
+    this.name = data.name || '';
+    this.place = data.place || 0; // where this run came on the leaderboard (0 = not in the top 10)
+    this.difficulty = data.difficulty || currentDifficulty();
   }
 
   create() {
     setMusicMood(this, 'calm');
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x07030f, 0.65).setOrigin(0, 0).setInteractive();
-    drawPanel(this, 190, 70, GAME_WIDTH - 380, GAME_HEIGHT - 140, 0xff3b5c);
+    // (Endless: a wider panel, with room for the leaderboard.)
+    if (this.endless) drawPanel(this, 90, 60, GAME_WIDTH - 180, GAME_HEIGHT - 120, 0xff3b5c);
+    else drawPanel(this, 190, 70, GAME_WIDTH - 380, GAME_HEIGHT - 140, 0xff3b5c);
 
     if (this.endless) {
       this.showEndless();
@@ -47,36 +52,55 @@ class GameOverScene extends Phaser.Scene {
     this.buttons.add(GAME_WIDTH / 2 + 120, 385, 200, 66, 'Levels', () => this.toLevels());
   }
 
-  // Endless: how far you got.
+  // Endless: how far you got, and the leaderboard.
   showEndless() {
+    const left = 300; // the run on the left, the leaderboard on the right
     const title = this.add
-      .text(GAME_WIDTH / 2, 130, this.caught ? 'Caught!' : 'Run over!', uiFont(60, '#ff3b5c'))
+      .text(left, 125, this.caught ? 'Caught!' : 'Run over!', uiFont(52, '#ff3b5c'))
       .setOrigin(0.5)
       .setShadow(0, 0, '#ff3b5c', 16, true, true)
       .setScale(0.4);
     this.tweens.add({ targets: title, scale: 1, duration: 450, ease: 'Back.easeOut' });
-    this.add
-      .text(GAME_WIDTH / 2, 185, this.caught ? 'The drone swarm caught up with you.' : 'You went down with no revive left.', uiFont(22, COLORS.white, false))
-      .setOrigin(0.5);
-    this.add.text(GAME_WIDTH / 2, 240, `${this.metres} m`, uiFont(52, COLORS.neonCyan)).setOrigin(0.5).setShadow(0, 0, COLORS.neonCyan, 10, true, true);
+    this.add.text(left, 172, this.caught ? 'The drone swarm caught you.' : 'No revive left.', uiFont(20, COLORS.white, false)).setOrigin(0.5);
+    this.add.text(left, 225, `${this.metres} m`, uiFont(52, COLORS.neonCyan)).setOrigin(0.5).setShadow(0, 0, COLORS.neonCyan, 10, true, true);
     const best = this.newBest ? '★ New best! ★' : `Best: ${this.best} m`;
-    this.add.text(GAME_WIDTH / 2, 288, best, uiFont(24, this.newBest ? COLORS.neonYellow : '#c8d8e0')).setOrigin(0.5);
-    this.add.text(GAME_WIDTH / 2, 322, `Checkpoints reached: ${this.checkpoints}   ·   Gold chips: ${this.gold}`, uiFont(20, '#c8d8e0', false)).setOrigin(0.5);
+    this.add.text(left, 272, best, uiFont(22, this.newBest ? COLORS.neonYellow : '#c8d8e0')).setOrigin(0.5);
+    this.add.text(left, 304, `Checkpoints: ${this.checkpoints}   ·   Gold chips: ${this.gold}`, uiFont(17, '#c8d8e0', false)).setOrigin(0.5);
     if (this.newBest) playSound(this, 'reward', 0.7);
+    drawLeaderboard(this, 655, 105, this.difficulty, this.place);
 
     this.buttons = new ButtonGroup(this);
-    this.buttons.add(GAME_WIDTH / 2 - 120, 395, 200, 66, 'Try again', () => this.tryAgain());
-    this.buttons.add(GAME_WIDTH / 2 + 120, 395, 200, 66, 'Levels', () => this.toLevels());
+    this.buttons.add(GAME_WIDTH / 2 - 120, 400, 200, 62, 'Try again', () => this.tryAgain());
+    this.buttons.add(GAME_WIDTH / 2 + 120, 400, 200, 62, 'Levels', () => this.toLevels());
   }
 
   tryAgain() {
     this.scene.stop();
     // (Endless: a fresh run, with a new layout.)
-    this.scene.get('RunScene').scene.restart(this.endless ? { endless: true } : { levelIndex: this.levelIndex });
+    this.scene.get('RunScene').scene.restart(this.endless ? { endless: true, name: this.name } : { levelIndex: this.levelIndex });
   }
 
   toLevels() {
     this.scene.stop('RunScene');
     this.scene.start('LevelSelectScene');
   }
+}
+
+// The Endless leaderboard for a difficulty (top 10 on this device), drawn with its top-middle
+// at x, y. highlight: the place (1 = top) to light up, for the run just finished.
+function drawLeaderboard(scene, x, y, difficulty, highlight = 0) {
+  const board = endlessLeaderboard(difficulty.key);
+  scene.add.text(x, y, `Top runs · ${difficulty.name}`, uiFont(22, COLORS.neonYellow)).setOrigin(0.5);
+  if (!board.length) {
+    scene.add.text(x, y + 60, 'No runs yet.\nBe the first!', uiFont(18, '#c8d8e0', false)).setOrigin(0.5);
+    return;
+  }
+  board.forEach((run, i) => {
+    const rowY = y + 32 + i * 22;
+    const lit = i + 1 === highlight;
+    const colour = lit ? COLORS.neonYellow : i === 0 ? COLORS.neonCyan : COLORS.white;
+    scene.add.text(x - 140, rowY, `${i + 1}.`, uiFont(16, colour, lit)).setOrigin(0, 0.5);
+    scene.add.text(x - 110, rowY, run.name, uiFont(16, colour, lit)).setOrigin(0, 0.5);
+    scene.add.text(x + 140, rowY, `${run.metres} m`, uiFont(16, colour, lit)).setOrigin(1, 0.5);
+  });
 }

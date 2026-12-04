@@ -26,9 +26,11 @@ const SWARM = {
 
 class Swarm {
   // distance: how far behind it is (kept when you go back to a checkpoint).
-  constructor(scene, distance = SWARM.start) {
+  // start: how far back it starts (more with more hearts, see RunScene).
+  constructor(scene, distance, start = SWARM.start) {
     this.scene = scene;
-    this.distance = distance;
+    this.start = start;
+    this.distance = distance === undefined ? start : distance;
     // Where you see it: it glides towards `distance` instead of jumping there.
     this.shown = distance;
     this.flyY = null; // its height on the screen (follows the rooftops smoothly)
@@ -70,12 +72,12 @@ class Swarm {
 
   // The "Distract swarm" reward: back to where it started.
   distract() {
-    this.distance = SWARM.start;
+    this.distance = this.start;
   }
 
   // Has it caught up at all? (Only then is "Distract swarm" any use.)
   get gained() {
-    return this.distance < SWARM.start;
+    return this.distance < this.start;
   }
 
   // Every frame.

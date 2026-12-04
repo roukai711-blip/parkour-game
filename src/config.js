@@ -43,6 +43,22 @@ function testingUnlockAll() {
   return TESTING.showOption && loadSettings().unlockAllLevels;
 }
 
+// Difficulty (chosen on the level select). The whole game world runs slower or faster
+// (so every jump arc keeps exactly the same shape, and stays fair), and you get more or
+// fewer hearts. Normal is the game as designed.
+const DIFFICULTY = {
+  easy: { name: 'Easy', speed: 0.85, hearts: 4 },
+  normal: { name: 'Normal', speed: 1, hearts: 3 },
+  hard: { name: 'Hard', speed: 1.1, hearts: 2 },
+};
+const DIFFICULTY_ORDER = ['easy', 'normal', 'hard'];
+
+// The difficulty chosen right now: { key, name, speed, hearts }.
+function currentDifficulty() {
+  const key = DIFFICULTY[loadSettings().difficulty] ? loadSettings().difficulty : 'normal';
+  return Object.assign({ key }, DIFFICULTY[key]);
+}
+
 // How the runner moves. Speeds are in pixels per second.
 const TUNING = {
   runSpeed: 300, // how fast the runner moves forward on their own

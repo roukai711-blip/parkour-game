@@ -27,6 +27,7 @@ class QuestionScene extends Phaser.Scene {
     this.mode = data.mode || 'checkpoint';
     this.bank = data.bank;
     this.hearts = data.hearts;
+    this.maxHearts = data.maxHearts || TUNING.hearts;
     this.hasShield = data.hasShield;
     this.has = data.has || {}; // rewards you already have (no point offering them again)
     this.swarm = data.swarm || null; // the drone swarm, in levels that have one: { gained, close }
@@ -144,7 +145,7 @@ class QuestionScene extends Phaser.Scene {
     this.clearContent();
     this.addText(GAME_WIDTH / 2, 100, 'Correct! Choose your reward:', 32, COLORS.neonYellow);
 
-    const heartsFull = this.hearts >= TUNING.hearts;
+    const heartsFull = this.hearts >= this.maxHearts;
     const all = [
       { key: 'heart', label: '+1 Heart', note: heartsFull ? 'Your hearts are full' : 'Get back a lost heart', enabled: !heartsFull },
       { key: 'shield', label: 'Shield', note: this.hasShield ? 'You already have one' : 'Blocks the next hit', enabled: !this.hasShield },
