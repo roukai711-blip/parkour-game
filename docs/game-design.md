@@ -833,3 +833,29 @@ A tour of every screen on a phone-sized screen, then fixes:
 | 3 Almost dawn | 360 | 2.3 min | 32 | 14 | 4 | 4 | 4 | 4 |
 | 4 Sunrise | 385 | 2.3 min | 36 | 18 | 4 | 3 | 6 | 9 |
 | 5 Neon Storm | 410 | 2.3 min | 29 | 17 | 5 | 6 | 4 | 9 |
+
+## Version 2, add-on 9: Big cinematic moves
+
+**Decisions** ✅ (the designer said go ahead; Claude chose the details)
+
+- **1 or 2 "big leap" spots per level**, at the most dramatic gaps: ones where the next roof is a
+  big drop down. Level 1 has one too, after its checkpoint (once the moves have been learned).
+- **The take-off edge has glowing yellow chevrons ››› painted on it**, showing where to jump.
+- **Jump from the chevrons:** the game goes into **slow motion**, black **cinema bars** slide in at
+  the top and bottom, the runner does a **front flip**, and "BIG LEAP!" flashes up. Land with a
+  thump and a puff of dust, and everything snaps back to normal speed.
+- **It doesn't change whether you make the jump:** it's the same gap and the same moment to jump
+  as before (still checked by the fairness rules). It only changes how it looks and feels.
+- No camera zoom: zooming would shrink the hearts and buttons too, so the cinema bars give the
+  movie feel instead.
+
+**Build step**
+
+1. **Big leaps.** Picking the spots, the chevrons, and the slow-motion leap.
+   *Test:* every big leap is at a normal, fair gap; robot players still finish every level; the
+   leap only happens when you jump from the chevrons.
+
+*As built:* the spots are picked by how dramatic they are (a big drop counts most, then a wide
+gap); every level gets its most dramatic gap, and a second only if it's dramatic enough and far
+enough away. "BIG LEAP!" appears in the bottom cinema bar, like a film caption, so it never
+clashes with tips. The flip turns around the runner's middle.

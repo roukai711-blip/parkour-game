@@ -422,3 +422,31 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
   });
   console.log(`Crumbling roofs: ${counts.landing} cracked landings and ${counts.edge} crumbling edges checked.`);
 }
+
+// Big cinematic leaps: every level has at least one, each at a normal, fair gap (its "when to
+// jump" window is exactly the gap's own), away from stops, tall buildings, crumbling roofs and
+// the secret hatch.
+{
+  const { LEVELS: L, levelRules: rulesFor } = require('../src/levels.js');
+  let leaps = 0;
+  L.forEach((level, i) => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const lv = generateLevel(Object.assign(rulesFor(i), { seed }));
+      const r = lv.rules;
+      const where = `${level.name} seed ${seed}`;
+      assert.ok(lv.leaps.length >= 1 && lv.leaps.length <= r.leaps, `${where}: ${lv.leaps.length} big leaps`);
+      lv.leaps.forEach((leap, k) => {
+        leaps++;
+        const b = lv.buildings[leap.building];
+        const from = lv.buildings[leap.building - 1];
+        assert.ok(b.jump.needsJump && leap.start === b.jump.start && leap.end === b.jump.end, `${where}: leap ${k} isn't an ordinary gap`);
+        assert.ok((leap.end - leap.start) / r.runSpeed >= r.minJumpWindow - 1e-9, `${where}: leap ${k} isn't fair`);
+        assert.ok(!b.stop && !b.tall && !from.stop && !from.tall && !b.jump.wall, `${where}: leap ${k} at a stop or tall building`);
+        assert.ok(!lv.cracks.some((c) => c.building === leap.building || c.building === leap.building - 1), `${where}: leap ${k} next to a crumbling roof`);
+        if (r.thingOrder) assert.ok(b.x > lv.stops[0].x, `${where}: the tutorial's leap comes before its checkpoint`);
+        if (k > 0) assert.ok(b.x - lv.buildings[lv.leaps[k - 1].building].x >= r.leapSpacing, `${where}: leaps too close`);
+      });
+    }
+  });
+  console.log(`Big leaps: ${leaps} checked, all at fair gaps.`);
+}
