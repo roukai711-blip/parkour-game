@@ -48,6 +48,7 @@ function addEndlessSection(level, physics) {
   const added = { buildings: [], things: [], chips: [], puddles: [], cracks: [], leaps: [], stops: [] };
   section.buildings.forEach((b) => {
     const moved = Object.assign(move(b), { jump: window(b.jump) });
+    if (b.shape) moved.shape = Object.assign({}, b.shape, { x0: b.shape.x0 + dx, x1: b.shape.x1 + dx, xEnd: b.shape.xEnd + dx });
     if (b.stop) {
       moved.stop = Object.assign({}, b.stop, { x: b.stop.x + dx, index: level.stops.length });
       level.stops.push(moved.stop);

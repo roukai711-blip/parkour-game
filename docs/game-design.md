@@ -953,3 +953,26 @@ running). Gold chips don't count towards the other colours.
 1. **Difficulty and the Endless leaderboard.**
    *Test:* Easy and Hard change the game speed and hearts (and nothing else); robot players finish
    levels on Easy and Hard; names and distances are saved to the right leaderboard.
+
+## Version 2, add-on 13: Slopes and stairs
+
+**Decisions** ✅ (the designer said go ahead; Claude chose the details)
+
+- **Going down:** wherever a roof already steps straight down onto a lower one (no gap, a drop of
+  40–100 pixels), the join becomes a **slope** or **stairs** leading down. You don't need to do
+  anything: the runner follows them.
+- **Going up:** some roofs get a **ramp or stairs up** to a **raised take-off ledge** just before a
+  gap. The runner climbs automatically and jumps from the top, so the jump feels different.
+  Only where it's still fair: the whole "when to jump" moment is on the raised ledge, the jump
+  from there is fair, and there's still time to react after landing.
+- **Levels 2 to 5 and Endless** (the tutorial stays flat). The rooftops, obstacles and chips stay
+  where they are (only those joins and edges change shape), so saved chips still count.
+- *Why:* the last item on the original wish list: it makes the rooftops less flat and changes how
+  some jumps feel.
+
+**Build step**
+
+1. **Slopes and stairs.** The generator picks the spots; the runner follows slopes and climbs
+   steps; they're drawn with the city's facade and glowing edges.
+   *Test:* every slope, stair and ramp follows the rules above; robot players finish every level
+   (jumping early, in the middle and late) without falling through or getting stuck.

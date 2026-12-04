@@ -105,6 +105,10 @@ const DEFAULT_RULES = {
   crumbleBehind: false, // some roof edges crumble behind you as you leap off (just for show)
   // Big cinematic leaps (version 2): at the most dramatic gaps (a big drop to the next roof).
   leaps: 2, // how many per level (at most)
+  // Slopes and stairs (version 2): down at step-down joins, and ramps up to a raised take-off.
+  shapes: false, // levels 2 to 5 turn this on
+  rampsUp: 3, // how many ramps up per level (at most)
+  rampRise: [24, 44], // how much higher the raised take-off ledge is
   leapSpacing: 8000, // at least this far apart
   hopReactTime: 0.35, // after the quick hop off a landing crack, this long before anything else
 
@@ -279,6 +283,8 @@ function generateLevel(rulesIn, physicsIn) {
   level.cracks = placeCracks(level, makeRandom(rules.seed * 15485863 + 11));
   // Big leaps go last of all: they only change how a jump looks, so nothing else is affected.
   level.leaps = placeLeaps(level);
+  // Slopes and stairs, very last: they only reshape joins and edges where nothing else is.
+  if (rules.shapes) placeShapes(level, makeRandom(rules.seed * 49157 + 13));
   level.secretChips = [];
   const roomChips = level.hatch ? rules.chipsInSecretRoom : 0;
   for (let i = 0; i < roomChips; i++) level.secretChips.push({ id: level.chips.length + i });
@@ -554,6 +560,87 @@ function placeLeaps(level) {
   return chosen.sort((a, b) => a.start - b.start);
 }
 
+// ---------------------------------------------------------------------------
+// Slopes and stairs. A building can have a `shape`: between x0 and x1 its roof slopes (or
+// steps, `steps` of them) from height y0 to y1, and from x1 to xEnd it stays at y1. Everywhere
+// else the roof is at b.top as usual.
+//   Down: at a join where a roof steps straight down onto this one (no gap), the start of this
+//         roof slopes or steps down from the higher roof to its own height.
+//   Up:   the end of a roof rises (a ramp or stairs) to a raised ledge, edgeTop, and you jump
+//         the gap from there. The jump to the next roof is worked out again from the ledge
+//         (b.jump), and must still be fair, with time to react after landing.
+function surfaceTop(b, x) {
+  const s = b.shape;
+  if (!s || x < s.x0 || x > s.xEnd) return b.top;
+  if (x >= s.x1) return s.y1;
+  const t = (x - s.x0) / (s.x1 - s.x0);
+  if (s.kind === 'stairs') return s.y0 + (s.y1 - s.y0) * Math.min(1, (Math.floor(t * s.steps) + 1) / s.steps);
+  return s.y0 + (s.y1 - s.y0) * t;
+}
+
+function placeShapes(level, random) {
+  const rules = level.rules;
+  const speed = rules.runSpeed;
+  const physics = level.physics;
+  const react = rules.landingReactTime * speed;
+  const onRoof = (i) => [
+    ...level.things.filter((t) => t.building === i).map((t) => [t.x, t.x + t.width + (t.type === 'tallWall' ? kickAirTime(t, rules, physics) * speed : 0)]),
+    ...level.puddles.filter((p) => p.building === i).map((p) => [p.x, p.x + p.width]),
+    ...level.chips.filter((c) => c.building === i).map((c) => [c.x - CHIP_RADIUS, c.x + CHIP_RADIUS]),
+  ];
+  const busy = (i) => level.cracks.some((c) => c.building === i) || (level.hatch && level.hatch.building === i);
+
+  // Down: slopes or stairs at step-down joins.
+  level.buildings.forEach((b, i) => {
+    if (i === 0 || b.tall || b.stop || busy(i)) return;
+    const from = level.buildings[i - 1];
+    const drop = b.top - from.top;
+    if (from.x + from.width !== b.x || drop < 40 || from.tall) return;
+    const stairs = drop >= 50 && random() < 0.5;
+    const length = Math.round(Math.min(200, Math.max(100, drop * 2.2)));
+    // Nothing on the slope, and time to react after reaching the bottom.
+    const firstThing = Math.min(Infinity, ...onRoof(i).map(([a]) => a));
+    if (b.x + length + react > firstThing || b.x + length > b.x + b.width - 100) return;
+    b.shape = { dir: 'down', kind: stairs ? 'stairs' : 'slope', steps: Math.min(3, Math.max(2, Math.round(drop / 30))), x0: b.x, x1: b.x + length, xEnd: b.x + length, y0: from.top, y1: b.top };
+  });
+
+  // Up: ramps or stairs up to a raised take-off ledge before a gap.
+  let ramps = 0;
+  let lastRamp = -Infinity;
+  for (let i = 0; i < level.buildings.length - 1 && ramps < rules.rampsUp; i++) {
+    const a = level.buildings[i];
+    const b = level.buildings[i + 1];
+    const w = b.jump;
+    if (i === 0 || a.shape || a.tall || a.stop || b.tall || b.stop || !w || !w.needsJump || w.wall) continue;
+    if (busy(i) || busy(i + 1) || level.leaps.some((l) => l.building === i + 1)) continue;
+    if (level.chips.some((c) => c.kind === 'gap' && c.building === i + 1)) continue;
+    if (a.x - lastRamp < 3000) continue;
+    const rise = Math.round(rules.rampRise[0] + random() * (rules.rampRise[1] - rules.rampRise[0]));
+    const ledge = { x: a.x, width: a.width, top: a.top - rise };
+    if (ledge.top < rules.roofHighest - 40) continue;
+    const window = jumpWindow(ledge, b, speed, physics);
+    if (!isFair(window, rules.minJumpWindow * speed)) continue;
+    // The ledge starts a little before the earliest moment to jump; the ramp leads up to it.
+    const stairs = random() < 0.5;
+    const rampLength = stairs ? 60 : rise * 3;
+    const ledgeStart = Math.min(window.start, a.x + a.width - 60) - 10;
+    const x0 = ledgeStart - rampLength;
+    if (x0 < a.x + 200) continue;
+    // Nothing on the ramp or ledge (with room to react before it).
+    if (onRoof(i).some(([s, e]) => e > x0 - react && s < a.x + a.width)) continue;
+    // Landing on the next roof: still time to react before anything on it.
+    const landing = latestLanding(ledge, b, speed, physics);
+    const next = Math.min(Infinity, ...onRoof(i + 1).map(([s]) => s));
+    if (landing + react > next) continue;
+    if (level.hatch && level.hatch.building === i + 1 && level.hatch.x - rules.hatchClearBefore * speed < landing) continue;
+    a.shape = { dir: 'up', kind: stairs ? 'stairs' : 'slope', steps: 2, x0, x1: ledgeStart, xEnd: a.x + a.width, y0: a.top, y1: ledge.top };
+    a.edgeTop = ledge.top;
+    b.jump = { needsJump: true, start: window.start, end: window.end };
+    ramps++;
+    lastRamp = a.x;
+  }
+}
+
 function placeThings(level, random) {
   const rules = level.rules;
   const speed = rules.runSpeed;
@@ -647,5 +734,5 @@ function isFair(window, minWindow) {
 
 // Let Node.js (used for the tests) load this file too. Browsers ignore this.
 if (typeof module !== 'undefined') {
-  module.exports = { chipTotal, HATCH_WIDTH, makeRandom, generateLevel, jumpWindow, latestLanding, kickAirTime, CHIP_RADIUS, DEFAULT_RULES, DEFAULT_PHYSICS, THING_TYPES, OVERHEAD_CLEARANCE };
+  module.exports = { surfaceTop, chipTotal, HATCH_WIDTH, makeRandom, generateLevel, jumpWindow, latestLanding, kickAirTime, CHIP_RADIUS, DEFAULT_RULES, DEFAULT_PHYSICS, THING_TYPES, OVERHEAD_CLEARANCE };
 }
