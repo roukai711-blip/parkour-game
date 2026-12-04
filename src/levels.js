@@ -17,6 +17,7 @@ const LEVELS = [
       chipsOnRoute: 3,
       secretRoom: false,
       firstThingAt: 2000, // nothing on the first roof: the first thing to learn is jumping the gap
+      leaps: 1, // one big cinematic leap, after the checkpoint
       thingOrder: ['pipe', 'lowWall', 'robot', 'drone'],
     },
     sky: { top: 0x140a2e, bottom: 0x6b2a7a, moon: 0xff9be9, moonY: 110, stars: 70 },

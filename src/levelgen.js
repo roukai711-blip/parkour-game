@@ -103,6 +103,9 @@ const DEFAULT_RULES = {
   edgeShake: 1.8, // a crumbling edge starts shaking this many seconds before you'd reach it...
   edgeCollapse: 1.2, // ...and falls away this many seconds before
   crumbleBehind: false, // some roof edges crumble behind you as you leap off (just for show)
+  // Big cinematic leaps (version 2): at the most dramatic gaps (a big drop to the next roof).
+  leaps: 2, // how many per level (at most)
+  leapSpacing: 8000, // at least this far apart
   hopReactTime: 0.35, // after the quick hop off a landing crack, this long before anything else
 
   // The secret hatch (version 2): slide into it to find the secret room.
@@ -273,6 +276,8 @@ function generateLevel(rulesIn, physicsIn) {
   level.chips = placeChips(level, makeRandom(rules.seed * 104729 + 3));
   // Crumbling roofs come last, with their own random numbers, so nothing else changes.
   level.cracks = placeCracks(level, makeRandom(rules.seed * 15485863 + 11));
+  // Big leaps go last of all: they only change how a jump looks, so nothing else is affected.
+  level.leaps = placeLeaps(level);
   level.secretChips = [];
   const roomChips = level.hatch ? rules.chipsInSecretRoom : 0;
   for (let i = 0; i < roomChips; i++) level.secretChips.push({ id: level.chips.length + i });
@@ -510,6 +515,42 @@ function placeCracks(level, random) {
   pick(landingSpots, rules.landingCracks);
   pick(aheadSpots, rules.edgeCracks);
   return chosen.sort((a, b) => a.x - b.x);
+}
+
+// ---------------------------------------------------------------------------
+// Big cinematic leaps: the most dramatic gaps (big drops down to the next roof, and wide gaps).
+// Jumping from the marked edge plays the leap in slow motion with cinema bars and a flip.
+// The jump itself is exactly the same as any other (same gap, same "when to jump" window),
+// so it's still fair. Not at a tall building, a stop, a crumbling roof or the secret hatch.
+// Each leap: { building (the roof you land on), start, end (the "when to jump" window) }.
+function placeLeaps(level) {
+  const rules = level.rules;
+  if (!rules.leaps) return [];
+  const firstX = Math.max(rules.hazardsFrom, rules.thingOrder ? level.stops[0].x : 0); // the tutorial: after its checkpoint
+  const spots = [];
+  level.buildings.forEach((b, i) => {
+    if (i === 0) return;
+    const from = level.buildings[i - 1];
+    const w = b.jump;
+    const drop = b.top - from.top;
+    if (!w || !w.needsJump || w.wall || b.stop || b.tall || from.stop || from.tall || b.x < firstX) return;
+    if (level.cracks.some((c) => c.building === i || c.building === i - 1)) return;
+    if (level.hatch && Math.abs(level.hatch.building - i) <= 1) return;
+    // How dramatic: a big drop counts most, then a wide gap.
+    const gap = b.x - (from.x + from.width);
+    spots.push({ building: i, start: w.start, end: w.end, drama: drop + gap / 2 });
+  });
+  // The most dramatic first, spread out along the level.
+  spots.sort((a, b) => b.drama - a.drama);
+  const chosen = [];
+  for (const s of spots) {
+    if (chosen.length >= rules.leaps) break;
+    if (chosen.length && s.drama < 120) break; // only properly dramatic ones (but always at least one)
+    const x = level.buildings[s.building].x;
+    if (chosen.some((o) => Math.abs(level.buildings[o.building].x - x) < rules.leapSpacing)) continue;
+    chosen.push(s);
+  }
+  return chosen.sort((a, b) => a.start - b.start);
 }
 
 function placeThings(level, random) {

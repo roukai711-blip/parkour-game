@@ -123,6 +123,8 @@ class RunScene extends Phaser.Scene {
     // The tutorial's slow-motion lessons (only level 1 has any).
     this.lessons = new Lessons(this, this.level);
     this.lessons.skipBehind(startX);
+    // Big cinematic leaps at the most dramatic gaps.
+    this.leaps = new Leaps(this, this.level);
     this.gameSpeed = null; // (set on the first frame)
     this.startedAt = null; // set on the first frame (the clock isn't up to date yet during a restart)
     // 'running', 'braking' (slowing down for a stop), 'question', 'fallen' or 'finished'
@@ -499,10 +501,11 @@ class RunScene extends Phaser.Scene {
     if (this.state === 'finished' || this.state === 'caught') return;
 
     // Tutorial lessons can slow the game right down.
-    // So can the slow-mo reward.
+    // So can the slow-mo reward, and big cinematic leaps.
     const lesson = this.state === 'running' ? this.lessons.update(this.runner, realDt) : 1;
     const slowmo = this.state === 'running' || this.state === 'braking' ? this.updateSlowmo(realDt) : 1;
-    const slow = Math.min(lesson, slowmo);
+    const leap = this.leaps.update(this.runner, realDt, this.state === 'running');
+    const slow = Math.min(lesson, slowmo, leap);
     this.setGameSpeed(slow);
     const dt = realDt * slow;
 

@@ -36,6 +36,7 @@ Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 - **Level 1 is the tutorial:** run → checkpoint → run → break-in → run → safehouse (about 1½ minutes). The moves come one at a time: jump a gap, slide under a pipe, vault a wall, jump a robot, slide under a drone. The first of each comes with a slow-motion prompt ("Swipe up to jump!", or "Tap ▲ to jump!" with the on-screen buttons). The game waits at the last safe moment until you do it.
 - **Levels 2 to 5:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 3 minutes).
 - **5 levels:** Learn the moves, Midnight, Almost dawn, Sunrise and Neon Storm, each faster and busier than the last. Level 5 has rain and gentle lightning flashes (only in the sky, behind the city). Finishing one unlocks the next, and progress is saved in the browser.
+- **Big leaps:** at the most dramatic gaps, the take-off edge has glowing yellow chevrons ›››. Jump from them for a slow-motion leap with cinema bars and a front flip.
 - **The ending:** finish level 5 and press **The end ★** for a sunrise, fireworks and your totals for the whole game.
 
 ## Tuning after playtesting
@@ -69,6 +70,7 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | The dish puzzle: how fast the satellite drifts, how long to hold on it | `DISH` | `src/puzzles/dish.js` |
 | The keypad puzzle's sums | `makeKeypadCode` | `src/puzzles/keypad.js` |
 | The drone swarm: how far behind it starts, how much each mistake lets it catch up, when "Distract swarm" is always offered | `SWARM` | `src/swarm.js` |
+| Big leaps: how many per level, how far apart; how slow the slow motion is | `leaps`, `leapSpacing` (in `src/levelgen.js`), `LEAP` | `src/leaps.js` |
 | Runner colours, or how many chips unlock them | `RUNNER_STYLES` | `src/styles.js` |
 | Where the secret hatch can go | `hatchFrom`, `hatchClearBefore`, `hatchClearAfter` | `src/levelgen.js` |
 | The secret room's size, speed and bounce pad | `ROOM` | `src/scenes/SecretRoomScene.js` |

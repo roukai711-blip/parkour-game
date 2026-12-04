@@ -368,7 +368,9 @@ class Runner {
 
   // Put the runner's picture where the body is, and pick the right frame.
   updatePicture(time, onGround) {
-    this.picture.setPosition(this.box.x, this.feetY);
+    // While flipping (a big leap), the picture turns around its middle instead of its feet.
+    const lift = this.spinning ? 40 * RUNNER_SCALE : 0;
+    this.picture.setPosition(this.box.x, this.feetY - lift);
     this.picture.setFrame(this.pickFrame(time, onGround));
 
     // The shield bubble goes around the runner, gently pulsing.
