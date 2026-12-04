@@ -38,7 +38,7 @@ Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 - **Levels 2 to 5:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 3 minutes).
 - **5 levels:** Learn the moves, Midnight, Almost dawn, Sunrise and Neon Storm, each faster and busier than the last. Level 5 has rain and gentle lightning flashes (only in the sky, behind the city). Finishing one unlocks the next, and progress is saved in the browser.
 - **Big leaps:** at the most dramatic gaps, the take-off edge has glowing yellow chevrons ›››. Jump from them for a slow-motion leap with cinema bars and a front flip.
-- **Endless** (unlocked by finishing level 5): checkpoint after checkpoint, getting faster and busier each time, with a new layout every run. Going down with no revive left, or getting caught by the swarm, ends the run. Your best distance is saved.
+- **Endless** (unlocked by finishing level 5): checkpoint after checkpoint, getting faster and busier each time, with a new layout every run. Going down with no revive left, or getting caught by the swarm, ends the run. Your best distance is saved. **Gold chips** appear only in Endless: collect **18 in one run** to unlock the secret **Endless** runner colour.
 - **The ending:** finish level 5 and press **The end ★** for a sunrise, fireworks and your totals for the whole game.
 
 ## Tuning after playtesting

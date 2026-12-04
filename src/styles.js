@@ -27,9 +27,12 @@ const RUNNER_STYLES = [
   { id: 'gold', name: 'Neon Gold', chips: 21, hair: [[255, 225, 90], [215, 155, 25]], trousers: [[255, 205, 70], [205, 145, 20]], top: [[255, 245, 185]] },
   { id: 'sunrise', name: 'Sunrise', chips: 28, hair: [[255, 120, 60], [215, 60, 40]], trousers: [[255, 215, 90], [225, 160, 40]], top: [[255, 230, 200]] },
   { id: 'storm', name: 'Storm', chips: 36, hair: [[200, 240, 255], [110, 170, 255]], trousers: [[70, 85, 120], [45, 55, 85]], top: [[120, 230, 255]] },
+  // The Endless colour: not unlocked by data chips, but by gold chips in one Endless run.
+  { id: 'endless', name: 'Endless', chips: 0, endless: true, hair: [[255, 240, 140], [235, 180, 40]], trousers: [[40, 30, 60], [20, 14, 34]], top: [[255, 211, 79]] },
 ];
 
 function styleUnlocked(style, total = totalChipsFound()) {
+  if (style.endless) return endlessColourUnlocked();
   return total >= style.chips;
 }
 

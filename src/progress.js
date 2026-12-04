@@ -54,6 +54,18 @@ function saveEndlessBest(metres) {
   saveProgress(progress);
 }
 
+// The Endless runner colour: unlocked by collecting enough gold chips in one Endless run.
+// (Gold chips don't count towards the other colours.)
+function endlessColourUnlocked() {
+  return !!loadProgress().endlessColour;
+}
+
+function unlockEndlessColour() {
+  const progress = loadProgress();
+  progress.endlessColour = true;
+  saveProgress(progress);
+}
+
 // Call when a level is finished. Unlocks the next one and keeps the best time.
 // Returns true if this was a new best time.
 function completeLevel(levelIndex, seconds) {

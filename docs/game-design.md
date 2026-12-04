@@ -899,3 +899,8 @@ clashes with tips. The flip turns around the runner's middle.
 2. **Gold chips and the Endless colour.**
    *Test:* gold chips can always be reached; the colour unlocks only after collecting enough in one
    run.
+
+*As built:* one gold chip per section (in the same tricky spots as ordinary chips). The Endless
+colour (gold hair and top, dark trousers) needs **18 gold chips in one run**: the run reaches its
+hardest settings at checkpoint 14, so you have to keep going well past that (about 9 minutes of
+running). Gold chips don't count towards the other colours.

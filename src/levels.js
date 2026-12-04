@@ -166,6 +166,7 @@ const ENDLESS = {
   speedStep: 10, // faster after every checkpoint...
   topSpeed: 500, // ...up to this (reached at section 9)
   hardestAt: 14, // the busiest settings are reached at this section (after the top speed)
+  goldForColour: 18, // gold chips needed in ONE run for the Endless runner colour (beyond the hardest section)
 };
 
 // The rules for Endless section k (0, 1, 2...). runSeed: a new random number each run.
@@ -191,7 +192,7 @@ function endlessRules(k, runSeed, startTop) {
     hazardsFrom: 900,
     tallBuildingFrom: 1200,
     secretRoom: false,
-    chipsOnRoute: 0,
+    chipsOnRoute: 1, // one gold chip per section (see endless.js)
     leaps: 1,
     thingChance: mix(0.95, 1),
     thingSpacingTime: mix(0.9, 0.78),

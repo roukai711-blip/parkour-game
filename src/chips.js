@@ -16,26 +16,15 @@ class Chips {
     );
   }
 
-  // A little computer chip, glowing cyan and pink.
+  // A little computer chip, glowing cyan and pink (and a gold one, for Endless).
   makeTexture() {
-    if (this.scene.textures.exists('chip')) return;
-    const g = this.scene.make.graphics({ add: false });
-    const s = 36;
-    g.fillStyle(0xff4fd8, 0.25).fillCircle(s / 2, s / 2, 17); // glow
-    g.fillStyle(0x4ff3ff, 1);
-    for (let i = 0; i < 3; i++) {
-      // the chip's little metal legs
-      g.fillRect(9 + i * 7, 4, 3, 6).fillRect(9 + i * 7, 26, 3, 6).fillRect(4, 9 + i * 7, 6, 3).fillRect(26, 9 + i * 7, 6, 3);
-    }
-    g.fillStyle(0x1a0d33, 1).fillRoundedRect(9, 9, 18, 18, 3);
-    g.lineStyle(2, 0x4ff3ff, 1).strokeRoundedRect(9, 9, 18, 18, 3);
-    g.fillStyle(0xff4fd8, 1).fillRect(14, 14, 8, 8);
-    g.generateTexture('chip', s, s);
-    g.destroy();
+    makeChipTexture(this.scene, 'chip', 0x4ff3ff, 0xff4fd8);
+    makeChipTexture(this.scene, 'chip-gold', 0xffd34f, 0xfff2a8);
   }
 
+
   make(chip) {
-    const picture = this.scene.add.image(chip.x, chip.y, 'chip').setDepth(DEPTH.props + 1);
+    const picture = this.scene.add.image(chip.x, chip.y, chip.gold ? 'chip-gold' : 'chip').setDepth(DEPTH.props + 1);
     // Bob gently and twinkle, so they catch the eye.
     this.scene.tweens.add({ targets: picture, y: chip.y - 5, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.scene.tweens.add({ targets: picture, scale: 1.12, duration: 400, yoyo: true, repeat: -1 });
@@ -94,4 +83,22 @@ class Chips {
       });
     }
   }
+}
+
+// Draw a chip picture: `edge` for the legs and outline, `middle` for the glow and the centre.
+function makeChipTexture(scene, key, edge, middle) {
+  if (scene.textures.exists(key)) return;
+  const g = scene.make.graphics({ add: false });
+  const s = 36;
+  g.fillStyle(middle, 0.25).fillCircle(s / 2, s / 2, 17); // glow
+  g.fillStyle(edge, 1);
+  for (let i = 0; i < 3; i++) {
+    // the chip's little metal legs
+    g.fillRect(9 + i * 7, 4, 3, 6).fillRect(9 + i * 7, 26, 3, 6).fillRect(4, 9 + i * 7, 6, 3).fillRect(26, 9 + i * 7, 6, 3);
+  }
+  g.fillStyle(0x1a0d33, 1).fillRoundedRect(9, 9, 18, 18, 3);
+  g.lineStyle(2, edge, 1).strokeRoundedRect(9, 9, 18, 18, 3);
+  g.fillStyle(middle, 1).fillRect(14, 14, 8, 8);
+  g.generateTexture(key, s, s);
+  g.destroy();
 }

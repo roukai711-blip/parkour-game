@@ -188,7 +188,10 @@ class RunScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(DEPTH.hud);
     this.updateChipText();
-    if (this.endless) [this.chipIcon, this.chipText].forEach((part) => part.setVisible(false));
+    if (this.endless) {
+      this.chipIcon.setTexture('chip-gold'); // (Endless: gold chips)
+      this.chipText.setColor(COLORS.neonYellow);
+    }
 
     // Which seed made this level, and how many tries so far.
     const small = { fontFamily: 'Arial, sans-serif', fontSize: '16px', color: '#c8b6e8' };
@@ -362,7 +365,23 @@ class RunScene extends Phaser.Scene {
   }
 
   updateChipText() {
-    this.chipText.setText(`${this.stats.chips.length} / ${chipTotal(this.level)}`);
+    // (Endless: gold chips this run, out of how many the Endless colour needs.)
+    if (this.endless) this.chipText.setText(`${this.stats.gold || 0} / ${ENDLESS.goldForColour}`);
+    else this.chipText.setText(`${this.stats.chips.length} / ${chipTotal(this.level)}`);
+  }
+
+  // Endless: a gold chip. Collect enough in one run for the Endless runner colour.
+  collectGold() {
+    this.stats.gold = (this.stats.gold || 0) + 1;
+    this.updateChipText();
+    playSound(this, 'chip', 0.9);
+    this.tweens.add({ targets: this.chipIcon, scale: 1.1, duration: 120, yoyo: true });
+    if (this.stats.gold === 1 && !endlessColourUnlocked()) this.floatingTip(`Gold chip! Get ${ENDLESS.goldForColour} in one run for a secret colour!`, COLORS.neonYellow);
+    if (this.stats.gold === ENDLESS.goldForColour && !endlessColourUnlocked()) {
+      unlockEndlessColour();
+      playSound(this, 'unlock', 0.8);
+      this.floatingTip('Endless colour unlocked! Choose it in Style.', COLORS.neonYellow);
+    }
   }
 
   // Touched a chip: count it for this run, and remember it forever (each chip counts once).
@@ -370,6 +389,10 @@ class RunScene extends Phaser.Scene {
   // message here, because the room shows its own). Returns the name of a newly
   // unlocked runner colour, if this chip unlocked one.
   collectChip(chip, quietly) {
+    if (chip.gold) {
+      this.collectGold();
+      return null;
+    }
     this.stats.chips.push(chip.id);
     const before = totalChipsFound();
     const firstTime = rememberChip(this.levelIndex, this.level.rules.seed, chip.id);
@@ -1037,7 +1060,7 @@ class RunScene extends Phaser.Scene {
     const data = { levelIndex: this.levelIndex, metres, caught };
     if (this.endless) {
       const best = endlessBest();
-      Object.assign(data, { endless: true, best: Math.max(best, metres), newBest: metres > best, checkpoints: this.lastCheckpoint + 1 });
+      Object.assign(data, { endless: true, best: Math.max(best, metres), newBest: metres > best, checkpoints: this.lastCheckpoint + 1, gold: this.stats.gold || 0 });
       if (metres > best) saveEndlessBest(metres);
     }
     this.scene.launch('GameOverScene', data);
