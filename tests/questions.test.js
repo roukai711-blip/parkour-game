@@ -128,3 +128,21 @@ for (let i = 0; i < 5000; i++) {
 }
 assert.ok(Object.values(seen).every((n) => n > 1300), 'all three kinds of sum come up: ' + JSON.stringify(seen));
 console.log('Keypad codes: 5000 sums checked:', JSON.stringify(seen));
+
+// ----- Adding and taking away: never more than 2 digits in either number -----
+{
+  const { MATHS_MAKERS: M } = require('../src/questions.js');
+  for (const kind of ['add', 'subtract']) {
+    for (let i = 0; i < 5000; i++) {
+      const q = M[kind](Math.random);
+      const m = q.text.match(/^What is (\d+) [+−] (\d+)\?$/);
+      assert.ok(m && +m[1] <= 99 && +m[2] <= 99, `${kind}: more than 2 digits in "${q.text}"`);
+    }
+  }
+  for (let i = 0; i < 5000; i++) {
+    const { sum } = makeKeypadCode();
+    const m = sum.match(/^(\d+) ([+−]) (\d+)$/);
+    if (m) assert.ok(+m[1] <= 99 && +m[3] <= 99, `keypad: more than 2 digits in "${sum}"`);
+  }
+  console.log('Adding and taking away: 15000 sums checked, never more than 2 digits.');
+}

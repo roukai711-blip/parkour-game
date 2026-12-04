@@ -7,7 +7,8 @@
 //
 // Tap the keys, or type on a keyboard: number keys, Backspace, and Enter for OK.
 
-// Make a sum whose answer is the code (between 10 and 199, so 2 or 3 digits).
+// Make a sum whose answer is the code (between 10 and 199, so 2 or 3 digits). Adding and
+// taking away only use numbers with at most 2 digits.
 // random: a function giving numbers from 0 to 1 (so the tests can check lots of them).
 function makeKeypadCode(random = Math.random) {
   const between = (a, b) => a + Math.floor(random() * (b - a + 1));
@@ -22,7 +23,7 @@ function makeKeypadCode(random = Math.random) {
     const b = between(11, 99 - Math.min(a, 88) + 10);
     return { sum: `${a} + ${b}`, code: a + b, hint: `${a} + ${Math.floor(b / 10) * 10} + ${b % 10}` };
   }
-  const a = between(40, 120);
+  const a = between(40, 99); // (adding and taking away: never more than 2 digits)
   const b = between(11, a - 10);
   return { sum: `${a} − ${b}`, code: a - b, hint: `${a} − ${Math.floor(b / 10) * 10} − ${b % 10}` };
 }

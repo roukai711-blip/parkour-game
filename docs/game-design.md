@@ -349,7 +349,8 @@ START → run (~30 s) → ✅ Checkpoint + question
 - Each question is randomly **maths** or **general knowledge**.
 - Every question shows **3 answer buttons**, one right and two wrong.
 - **Maths questions are made automatically** by the computer (times tables, adding,
-  subtracting, simple fractions). The two wrong answers are generated **close to** the
+  subtracting, simple fractions). *Changed later:* adding and taking away never use a number
+  with more than 2 digits (the keypad puzzle's sums follow the same rule). The two wrong answers are generated **close to** the
   right one (for example 7 × 8: 56, 54 or 63), so you can't guess just by spotting the
   odd one out.
 - **General-knowledge questions** (space, animals, geography, science and so on) come from a
@@ -756,7 +757,8 @@ After playing the first two add-ons: level 1 should be a short tutorial level.
 
 - **Keypad code:** "Door code = 6 × 7". Work out the sum and type the answer on a keypad
   (0–9, ⌫, OK), or with the keyboard's number keys, Backspace and Enter. The sums are
-  multiplication (up to 12 × 12), adding and taking away, with answers from 10 to 199.
+  multiplication (up to 12 × 12), adding and taking away (never more than 2 digits in either
+  number), with answers from 10 to 199.
   **You can't get stuck:** a wrong code buzzes and clears; after 2 wrong tries a hint splits
   the sum into easier steps ("32 + 44 is the same as 32 + 40 + 4"); after 3 the code is shown.
 - **Satellite dish:** a satellite drifts slowly across the sky. Turn the dish (drag, or ← →)
