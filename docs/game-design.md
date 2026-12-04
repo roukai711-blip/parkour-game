@@ -346,8 +346,8 @@ START → run (~30 s) → ✅ Checkpoint + question
 
 **Decision: maths and general knowledge, mixed together, with 3 multiple-choice answers** ✅
 
-- Each question is randomly **maths** or **general knowledge**. *Changed later:* about **7 in 10** are general knowledge
-  and 3 in 10 maths. **No question is asked again until every one has been asked** (then they're
+- Each question is randomly **maths** or **general knowledge**. *Changed later:* about **9 in 10** are general knowledge
+  and 1 in 10 maths (it was 7 in 10 for a while). **No question is asked again until every one has been asked** (then they're
   all available again), and this is remembered in the browser, even after closing the game.
   Maths sums are made fresh, so the last 500 asked are remembered instead. Clear progress
   resets it.
@@ -924,3 +924,11 @@ running). Gold chips don't count towards the other colours.
   a tap, click or key press skips it ("Tap to skip ›").
 - *Why:* sets the scene (a neon city, locked data vaults, a runner breaking in) and gives the
   music time to load.
+
+## Version 2: more general-knowledge questions
+
+- **62 new questions** (reviewed by the designer) in new topics: History, Art & Music, Food,
+  Sport, Words, Nature and Technology, plus more Geography. **123 in all.**
+- **Maths is now about 1 question in 10** (the designer's request).
+- With no repeats until every question has been asked, that's about 135 questions (around 30
+  levels) before any general-knowledge question comes round again.

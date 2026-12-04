@@ -78,6 +78,84 @@ const KNOWLEDGE_QUESTIONS = [
   { topic: 'Everyday', q: 'Which three colours of paint can be mixed to make most other colours?', a: ['Red, yellow, blue', 'Pink, green, grey', 'Black, white, brown'] },
   { topic: 'Everyday', q: 'How many minutes are in an hour?', a: ['60', '100', '30'] },
   { topic: 'Everyday', q: 'Which instrument has black and white keys?', a: ['The piano', 'The violin', 'The drum'] },
+
+  // ----- History -----
+  { topic: 'History', q: 'What did the Romans build to carry water to their cities?', a: ['Aqueducts', 'Pyramids', 'Castles'] },
+  { topic: 'History', q: 'Which famous ship sank in 1912 after hitting an iceberg?', a: ['Titanic', 'Mayflower', 'Victory'] },
+  { topic: 'History', q: 'What is the name of the very long wall built in China?', a: ['The Great Wall', 'The Berlin Wall', 'The Red Wall'] },
+  { topic: 'History', q: 'Who were the famous sea raiders from Scandinavia?', a: ['The Vikings', 'The Romans', 'The Aztecs'] },
+  { topic: 'History', q: 'What did knights wear to protect themselves in battle?', a: ['Armour', 'Wetsuits', 'Raincoats'] },
+  { topic: 'History', q: 'Which scientist is famous for an apple and the idea of gravity?', a: ['Isaac Newton', 'Albert Einstein', 'Charles Darwin'] },
+  { topic: 'History', q: 'In which country did the Olympic Games begin, long ago?', a: ['Greece', 'Italy', 'China'] },
+  { topic: 'History', q: 'Which famous queen ruled Egypt over 2,000 years ago?', a: ['Cleopatra', 'Elizabeth', 'Victoria'] },
+  { topic: 'History', q: 'What did people in ancient Egypt write on before paper was invented?', a: ['Papyrus', 'Plastic', 'Glass'] },
+  { topic: 'History', q: 'What were the giant reptiles that lived millions of years ago?', a: ['Dinosaurs', 'Dragons', 'Unicorns'] },
+
+  // ----- Art and music -----
+  { topic: 'Art & Music', q: 'Who painted the Mona Lisa?', a: ['Leonardo da Vinci', 'Vincent van Gogh', 'Pablo Picasso'] },
+  { topic: 'Art & Music', q: 'How many strings does a normal guitar have?', a: ['6', '4', '12'] },
+  { topic: 'Art & Music', q: 'Which of these instruments do you blow into?', a: ['Flute', 'Drum', 'Violin'] },
+  { topic: 'Art & Music', q: 'What is the person who leads an orchestra called?', a: ['Conductor', 'Captain', 'Driver'] },
+  { topic: 'Art & Music', q: 'Which colour do you get by mixing blue and yellow paint?', a: ['Green', 'Purple', 'Orange'] },
+  { topic: 'Art & Music', q: 'Which colour do you get by mixing red and white paint?', a: ['Pink', 'Brown', 'Grey'] },
+  { topic: 'Art & Music', q: 'How many lines are on a music stave?', a: ['5', '4', '7'] },
+  { topic: 'Art & Music', q: 'Which instrument do you hit with sticks?', a: ['Drum', 'Trumpet', 'Recorder'] },
+
+  // ----- Food -----
+  { topic: 'Food', q: 'Which fruit is long, yellow and curved?', a: ['Banana', 'Apple', 'Grape'] },
+  { topic: 'Food', q: 'What is the main ingredient in guacamole?', a: ['Avocado', 'Tomato', 'Potato'] },
+  { topic: 'Food', q: 'Which of these foods is made from milk?', a: ['Cheese', 'Bread', 'Rice'] },
+  { topic: 'Food', q: 'What sweet liquid do bees collect from flowers?', a: ['Nectar', 'Juice', 'Syrup'] },
+  { topic: 'Food', q: 'Which country does pizza come from?', a: ['Italy', 'France', 'Mexico'] },
+  { topic: 'Food', q: 'Which orange vegetable grows under the ground?', a: ['Carrot', 'Broccoli', 'Pea'] },
+  { topic: 'Food', q: 'Most bread is made from flour made of which grain?', a: ['Wheat', 'Rice', 'Oats'] },
+  { topic: 'Food', q: 'Which fruit has its seeds on the outside?', a: ['Strawberry', 'Orange', 'Cherry'] },
+
+  // ----- Sport -----
+  { topic: 'Sport', q: 'How many players does a football team have on the pitch?', a: ['11', '9', '15'] },
+  { topic: 'Sport', q: 'In which sport do you score a try?', a: ['Rugby', 'Tennis', 'Golf'] },
+  { topic: 'Sport', q: 'How often are the Summer Olympic Games held?', a: ['Every 4 years', 'Every year', 'Every 10 years'] },
+  { topic: 'Sport', q: 'Which sport is played with a racket and a shuttlecock?', a: ['Badminton', 'Cricket', 'Hockey'] },
+  { topic: 'Sport', q: 'How many rings are on the Olympic flag?', a: ['5', '4', '6'] },
+  { topic: 'Sport', q: 'In which sport do players try to get a hole in one?', a: ['Golf', 'Bowling', 'Snooker'] },
+  { topic: 'Sport', q: 'Which sport is played at Wimbledon?', a: ['Tennis', 'Swimming', 'Football'] },
+  { topic: 'Sport', q: 'Which swimming stroke do you swim lying on your back?', a: ['Backstroke', 'Breaststroke', 'Butterfly'] },
+
+  // ----- Words and stories -----
+  { topic: 'Words', q: 'What is the opposite of "ancient"?', a: ['Modern', 'Old', 'Huge'] },
+  { topic: 'Words', q: 'Which word means the same as "happy"?', a: ['Cheerful', 'Angry', 'Sleepy'] },
+  { topic: 'Words', q: 'How many letters are in the English alphabet?', a: ['26', '24', '28'] },
+  { topic: 'Words', q: 'Which of these words is a verb (a doing word)?', a: ['Jump', 'Blue', 'Table'] },
+  { topic: 'Words', q: 'Which of these words is a noun (a naming word)?', a: ['Castle', 'Quickly', 'Shiny'] },
+  { topic: 'Words', q: 'Who wrote the Harry Potter books?', a: ['J.K. Rowling', 'Roald Dahl', 'Enid Blyton'] },
+  { topic: 'Words', q: 'In the fairy tale, what did Jack climb to reach the giant?', a: ['A beanstalk', 'A tower', 'A mountain'] },
+  { topic: 'Words', q: 'How many vowels are in the English alphabet?', a: ['5', '3', '7'] },
+  { topic: 'Words', q: 'What is the plural of "mouse"?', a: ['Mice', 'Mouses', 'Meese'] },
+
+  // ----- Nature and weather -----
+  { topic: 'Nature', q: 'What do we call little balls of ice that fall from the sky?', a: ['Hail', 'Fog', 'Dew'] },
+  { topic: 'Nature', q: 'What can you see in the sky when sunlight shines through rain?', a: ['A rainbow', 'A comet', 'An eclipse'] },
+  { topic: 'Nature', q: 'How many colours are in a rainbow?', a: ['7', '5', '10'] },
+  { topic: 'Nature', q: 'What is a very strong, spinning windstorm called?', a: ['Tornado', 'Drizzle', 'Breeze'] },
+  { topic: 'Nature', q: 'Which season comes after winter?', a: ['Spring', 'Summer', 'Autumn'] },
+  { topic: 'Nature', q: 'What do many trees lose in autumn?', a: ['Their leaves', 'Their roots', 'Their bark'] },
+  { topic: 'Nature', q: 'What do we call a mountain that can erupt with lava?', a: ['A volcano', 'A glacier', 'A canyon'] },
+  { topic: 'Nature', q: 'What is a baby cat called?', a: ['Kitten', 'Puppy', 'Foal'] },
+  { topic: 'Nature', q: 'What makes plants green?', a: ['Chlorophyll', 'Sugar', 'Salt'] },
+
+  // ----- More geography -----
+  { topic: 'Geography', q: 'Which ocean lies between Europe and America?', a: ['Atlantic', 'Indian', 'Arctic'] },
+  { topic: 'Geography', q: 'What is the capital city of Italy?', a: ['Rome', 'Milan', 'Venice'] },
+  { topic: 'Geography', q: 'What is the capital city of Spain?', a: ['Madrid', 'Barcelona', 'Seville'] },
+  { topic: 'Geography', q: 'Which country has a red maple leaf on its flag?', a: ['Canada', 'Japan', 'Brazil'] },
+  { topic: 'Geography', q: 'In which country is the city of New York?', a: ['The USA', 'Canada', 'England'] },
+
+  // ----- Technology -----
+  { topic: 'Technology', q: 'What do we call a machine that can be programmed to do jobs?', a: ['A robot', 'A bicycle', 'A kettle'] },
+  { topic: 'Technology', q: 'What does a computer mouse help you do?', a: ['Point and click', 'Make phone calls', 'Print photos'] },
+  { topic: 'Technology', q: 'What links computers all around the world?', a: ['The internet', 'The radio', 'The post'] },
+  { topic: 'Technology', q: 'Which of these needs electricity to work?', a: ['A fridge', 'A bicycle', 'A kite'] },
+  { topic: 'Technology', q: 'What did the Wright brothers build and fly in 1903?', a: ['An aeroplane', 'A rocket', 'A car'] },
 ];
 
 // Let Node.js (used for the tests) load this file too. Browsers ignore this.

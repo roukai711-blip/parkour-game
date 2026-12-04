@@ -122,7 +122,7 @@ function makeKnowledgeQuestion(random, entry) {
 }
 
 // What share of questions are general knowledge (the rest are maths).
-const KNOWLEDGE_SHARE = 0.7;
+const KNOWLEDGE_SHARE = 0.9;
 // Maths sums are made fresh each time (there are thousands), so the bank remembers this
 // many of the last ones asked, and starts the list afresh once it's full.
 const MATHS_REMEMBERED = 500;
