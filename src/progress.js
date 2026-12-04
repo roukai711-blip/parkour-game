@@ -25,6 +25,16 @@ function saveProgress(progress) {
   }
 }
 
+// Forget all progress: levels finished, best times, data chips, and the tips you've
+// already learned. (Settings like controls and volume are kept: they're saved separately.)
+function clearProgress() {
+  try {
+    localStorage.removeItem(PROGRESS_KEY);
+  } catch (e) {
+    // Nothing saved anyway.
+  }
+}
+
 // Call when a level is finished. Unlocks the next one and keeps the best time.
 // Returns true if this was a new best time.
 function completeLevel(levelIndex, seconds) {
