@@ -749,7 +749,7 @@ After playing the first two add-ons: level 1 should be a short tutorial level.
    *Test:* each reward does what it says, lasts as long as it should, survives going back to a
    checkpoint, and only useful rewards are offered.
 
-*Also, while testing:* every level is unlocked (`TESTING.unlockAllLevels` in `src/config.js`).
+*Also, while testing:* every level is unlocked. *Later:* this became a **Testing: Unlock all levels** switch in Settings (on at first); `TESTING.showOption` in `src/config.js` hides it when testing is over.
 
 ## Version 2, add-on 7: Two new puzzles
 
