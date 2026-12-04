@@ -559,11 +559,11 @@ class RunScene extends Phaser.Scene {
 
     if (this.state === 'running' || this.state === 'braking') this.checkStops(dt);
     if (this.state === 'running') this.checkHatch();
+    if (this.state !== 'fallen') this.followSurface();
     this.runner.update(this.currentSpeed, dt, time);
     if (this.swarm) {
       this.swarm.update(dt, time, this.runner.x, this.cameras.main.scrollX, (x) => {
-        const roof = this.roofUnder(x);
-        return roof ? roof.top : null;
+        return this.groundAt(x);
       });
     }
 
@@ -590,6 +590,60 @@ class RunScene extends Phaser.Scene {
       this.wallJumpSpots.shift();
       if (!wallJumpsLearned()) this.floatingTip('⬆ Tall wall! Jump when you touch it!', COLORS.neonYellow);
     }
+  }
+
+  // The height of the roof at x (following slopes and stairs), or null over a gap.
+  groundAt(x) {
+    const roof = this.roofUnder(x);
+    return roof ? surfaceTop(roof, x) : null;
+  }
+
+  // Slopes and stairs: Arcade physics only does flat, square blocks, so on the shaped part of a
+  // roof (where there's no solid block) the runner is kept on the surface here:
+  //   - landing on it (falling through it this frame): put the feet on the surface
+  //   - walking into a step up (up to STEP_UP high): climb onto it
+  //   - walking down a slope (the surface drops a little): follow it down
+  // Stepping off a stair (a bigger drop) is a short fall, caught by the first rule.
+  followSurface() {
+    const STEP_UP = 36;
+    const FOLLOW_DOWN = 14;
+    const r = this.runner;
+    const body = r.body;
+    const xs = [body.left + 1, body.center.x, body.right - 1];
+    const shaped = xs.some((x) => {
+      const b = this.roofUnder(x);
+      return b && b.shape && x >= b.shape.x0 && x <= b.shape.xEnd;
+    });
+    // (Read from the physics body: it has already moved this frame; the picture hasn't yet.)
+    const feet = body.bottom;
+    const prevFeet = r.prevFeetY === undefined ? feet : r.prevFeetY;
+    r.prevFeetY = feet;
+    if (!shaped) {
+      r.onSurface = false;
+      return;
+    }
+    // The ground under the runner: the highest point under its feet.
+    const tops = xs.map((x) => this.groundAt(x)).filter((y) => y !== null);
+    if (!tops.length) {
+      r.onSurface = false;
+      return;
+    }
+    const ground = Math.min(...tops);
+    const vy = body.velocity.y;
+    let snap = false;
+    if (vy >= 0) {
+      if (feet >= ground && prevFeet <= ground + 1) snap = true; // landed on it
+      else if (feet > ground && feet - ground <= STEP_UP && r.isOnGround()) snap = true; // a step up
+      else if (r.onSurface && ground > feet && ground - feet <= FOLLOW_DOWN) snap = true; // down a slope
+    }
+    if (snap) {
+      // Move the body (and its picture) so the feet are on the surface, keeping the forward speed.
+      const vx = body.velocity.x;
+      body.reset(body.position.x + TUNING.playerWidth / 2, body.position.y - body.offset.y + TUNING.playerHeight / 2 + (ground - feet));
+      body.setVelocityX(vx);
+      r.prevFeetY = ground;
+    }
+    r.onSurface = snap || (vy >= 0 && Math.abs(feet - ground) < 0.5);
   }
 
   // Slow motion: each physics step moves the world on by less time (speed 0.5 = half speed).
@@ -952,7 +1006,7 @@ class RunScene extends Phaser.Scene {
       this.roofIndex = crack.building;
     } else if (fellOff || !this.roofUnder(runner.x)) {
       const next = this.level.buildings[Math.min(this.roofIndex + 1, this.level.buildings.length - 1)];
-      runner.respawnAt(next.x + 90, next.top);
+      runner.respawnAt(next.x + 90, surfaceTop(next, next.x + 90));
       this.roofIndex = this.level.buildings.indexOf(next);
     }
     runner.makeSafe(2.5, false); // a moment to get going without being hit
@@ -991,8 +1045,8 @@ class RunScene extends Phaser.Scene {
 
   // The height of the roof under x (or below the screen, over a gap).
   roofUnderTop(x) {
-    const roof = this.roofUnder(x);
-    return roof ? roof.top : GAME_HEIGHT * 2;
+    const ground = this.groundAt(x); // (following slopes and stairs)
+    return ground === null ? GAME_HEIGHT * 2 : ground;
   }
 
   backToCheckpoint() {

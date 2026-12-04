@@ -93,7 +93,8 @@ class Runner {
     return this.box.y + TUNING.playerHeight / 2;
   }
   isOnGround() {
-    return this.body.blocked.down || this.body.touching.down;
+    // (onSurface: standing on a slope or stairs, which the running screen looks after.)
+    return this.body.blocked.down || this.body.touching.down || !!this.onSurface;
   }
   isSliding() {
     return this.slideTimer > 0;
@@ -236,6 +237,9 @@ class Runner {
       this.startSlide();
       return;
     }
+    // Just stepping down a stair (no jump, a small drop)? No thump.
+    const drop = this.feetY - (this.groundY === undefined ? this.feetY : this.groundY);
+    if (!this.jumpedSinceGround && drop < 45) return;
     // Squash the picture short and wide, like landing on soft knees.
     playSound(this.scene, 'land', 0.5);
     this.squash(1.1, 0.9, 120);
@@ -339,6 +343,13 @@ class Runner {
       this.doJump();
     } else if (onGround && !this.wasOnGround) {
       this.onLand();
+    }
+    // Remember the height of the ground, and whether we've jumped since leaving it.
+    if (this.isOnGround()) {
+      if (!this.wasOnGround || onGround) this.groundY = this.feetY;
+      if (body.velocity.y >= 0) this.jumpedSinceGround = false;
+    } else if (body.velocity.y < 0) {
+      this.jumpedSinceGround = true;
     }
     this.wasOnGround = onGround;
 

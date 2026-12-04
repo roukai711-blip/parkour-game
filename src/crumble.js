@@ -142,7 +142,7 @@ class Crumble {
       const edge = b.x + b.width;
       if (edge < cameraLeft) continue;
       if (b.x > runner.x) break;
-      if (i % 3 !== 2 || b.stop || b.tall || this.behindDone.has(i)) continue;
+      if (i % 3 !== 2 || b.stop || b.tall || b.shape || this.behindDone.has(i)) continue;
       if (this.level.cracks.some((c) => c.building === i)) continue;
       if (runner.body.left > edge + 20) {
         this.behindDone.add(i);

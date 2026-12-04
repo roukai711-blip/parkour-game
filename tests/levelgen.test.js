@@ -489,6 +489,10 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
       assert.ok(b.x >= a.x + a.width - 1e-6, `${where}: rooftops overlap`);
     }
     level.stops.forEach((stop, i) => assert.ok(stop.index === i && stop.type === 'checkpoint', `${where}: checkpoint ${i} is wrong`));
+    // Slopes, stairs and ramps moved along with their roofs.
+    level.buildings.forEach((b) => {
+      if (b.shape) assert.ok(b.shape.x0 >= b.x && b.shape.xEnd <= b.x + b.width, `${where}: a slope or ramp not on its roof`);
+    });
     level.sections.forEach((sec, k) => {
       assert.strictEqual(sec.speed, Math.min(L2.ENDLESS.topSpeed, L2.ENDLESS.startSpeed + L2.ENDLESS.speedStep * k), `${where}: section ${k} speed`);
       const next = level.sections[k + 1];
@@ -503,5 +507,59 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
       }
     });
   }
-  console.log(`Endless: ${sections} sections in 40 runs checked: joined up, speeds right, never empty.`);
+  console.log(`Endless: ${sections} sections in 40 runs checked: joined up, speeds right, never empty, slopes and ramps in place.`);
+}
+
+// Slopes and stairs: down at step-down joins (nothing on them, time to react after), and ramps
+// up to a raised ledge before a gap (the whole "when to jump" moment on the ledge, a fair jump
+// from it, and time to react after landing).
+{
+  const { surfaceTop, latestLanding: landingOf, kickAirTime: airOf } = require('../src/levelgen.js');
+  const counts = { down: 0, up: 0 };
+  NAMED_RULES.forEach((level) => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const lv = generateLevel(Object.assign(level.rules(), { seed }));
+      const r = lv.rules;
+      const speed = r.runSpeed;
+      const react = r.landingReactTime * speed;
+      const where = `${level.name} seed ${seed}`;
+      if (!r.shapes) {
+        assert.ok(lv.buildings.every((b) => !b.shape), `${where}: shapes in a level without them`);
+        continue;
+      }
+      const onRoof = (i) => [...lv.things, ...lv.puddles].filter((t) => t.building === i);
+      lv.buildings.forEach((b, i) => {
+        const s = b.shape;
+        if (!s) return;
+        counts[s.dir]++;
+        assert.ok(!b.stop && !b.tall, `${where}: a shape on a stop or tall building`);
+        assert.ok(surfaceTop(b, s.x0) !== undefined && s.x0 >= b.x && s.xEnd <= b.x + b.width, `${where}: shape outside its roof`);
+        if (s.dir === 'down') {
+          const from = lv.buildings[i - 1];
+          assert.ok(from.x + from.width === b.x && s.y0 === from.top && s.y1 === b.top && s.x0 === b.x, `${where}: a down slope not at a step-down join`);
+          onRoof(i).forEach((t) => assert.ok(t.x >= s.xEnd + react - 1, `${where}: ${t.type} too soon after a slope`));
+        } else {
+          const next = lv.buildings[i + 1];
+          const ledge = { x: b.x, width: b.width, top: s.y1 };
+          assert.ok(b.edgeTop === s.y1 && s.xEnd === b.x + b.width && s.y1 < b.top, `${where}: a ramp that doesn't end in a raised ledge`);
+          // The jump from the ledge is fair, and is the one the game uses.
+          const w = jumpWindow(ledge, next, speed, lv.physics);
+          assert.ok(w && w.needsJump && (w.end - w.start) / speed >= r.minJumpWindow - 1e-9, `${where}: unfair jump from a ledge`);
+          assert.ok(next.jump.start === w.start && next.jump.end === w.end, `${where}: the jump from a ledge isn't the one stored`);
+          // The whole moment to jump is on the raised ledge.
+          assert.ok(s.x1 <= w.start, `${where}: you could jump before reaching the ledge`);
+          // Nothing on the ramp or ledge, and time to react after landing on the next roof.
+          onRoof(i).forEach((t) => {
+            const end = t.x + t.width + (t.type === 'tallWall' ? airOf(t, r, lv.physics) * speed : 0);
+            assert.ok(end <= s.x0 - react + 1, `${where}: ${t.type} too near a ramp`);
+          });
+          const landing = landingOf(ledge, next, speed, lv.physics);
+          onRoof(i + 1).forEach((t) => assert.ok(t.x >= landing + react - 1, `${where}: ${t.type} too soon after jumping from a ledge`));
+          assert.ok(!lv.chips.some((c) => c.kind === 'gap' && c.building === i + 1) && !lv.leaps.some((l) => l.building === i + 1), `${where}: a ramp before a chip gap or a big leap`);
+        }
+        assert.ok(!lv.cracks.some((c) => c.building === i), `${where}: a shape on a crumbling roof`);
+      });
+    }
+  });
+  console.log(`Slopes and stairs: ${counts.down} down and ${counts.up} ramps up checked.`);
 }

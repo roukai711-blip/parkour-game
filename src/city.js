@@ -63,6 +63,7 @@ class City {
   }
 
   makeBuilding(b) {
+    if (b.shape) return this.makeShapedBuilding(b);
     const scene = this.scene;
     const height = GAME_HEIGHT - b.top + 60; // reach below the bottom of the screen
     const parts = [];
@@ -96,6 +97,54 @@ class City {
       this.roofs.add(solid);
       parts.push(solid);
     });
+    return parts;
+  }
+
+  // A building with a slope, stairs or a ramp (see placeShapes in levelgen.js). The facade is
+  // cut to the shape of the roof, with the glowing edge following it. Only the flat part is a
+  // solid block; the runner follows the shaped part by itself (see RunScene.followSurface).
+  makeShapedBuilding(b) {
+    const scene = this.scene;
+    const s = b.shape;
+    const parts = [];
+    const bottom = GAME_HEIGHT + 60;
+    const highest = Math.min(b.top, s.y0, s.y1);
+    // The outline of the roof, left to right.
+    // (Every 4 pixels, plus both sides of each step, so stair edges are straight up and down.)
+    const xs = [];
+    for (let x = b.x; x < b.x + b.width; x += 4) xs.push(x);
+    if (s.kind === 'stairs') {
+      for (let k = 1; k <= s.steps; k++) {
+        const edgeX = s.x0 + ((s.x1 - s.x0) * k) / s.steps;
+        xs.push(edgeX - 0.01, edgeX);
+      }
+      xs.push(s.x0 - 0.01, s.x0);
+    }
+    xs.push(b.x + b.width - 0.01);
+    const outline = xs.sort((p, q) => p - q).map((x) => [x, surfaceTop(b, x)]);
+    // The facade, cut to that outline (a mask), and its lit side edges.
+    const facade = scene.add.tileSprite(b.x, highest, b.width, bottom - highest, 'facade').setOrigin(0, 0).setDepth(DEPTH.buildings);
+    const cut = scene.make.graphics({ add: false });
+    cut.fillStyle(0xffffff).beginPath().moveTo(b.x, bottom);
+    outline.forEach(([x, y]) => cut.lineTo(x, y));
+    cut.lineTo(b.x + b.width, bottom).closePath().fillPath();
+    facade.setMask(cut.createGeometryMask());
+    parts.push(facade, cut);
+    // The ledge band and the glowing roof edge, following the outline.
+    const edge = scene.add.graphics().setDepth(DEPTH.buildings);
+    edge.fillStyle(COLORS.roofDetail, 1);
+    outline.forEach(([x, y], k) => k && edge.fillRect(outline[k - 1][0], Math.min(y, outline[k - 1][1]), x - outline[k - 1][0] + 0.5, 10));
+    edge.lineStyle(6, COLORS.roofEdge, 0.25).strokePoints(outline.map(([x, y]) => ({ x, y: y - 1 })));
+    edge.lineStyle(3, COLORS.roofEdge, 1).strokePoints(outline.map(([x, y]) => ({ x, y: y + 1 })));
+    edge.fillStyle(COLORS.roofSide, 1).fillRect(b.x, outline[0][1], 2, bottom).fillRect(b.x + b.width - 2, surfaceTop(b, b.x + b.width - 0.01), 2, bottom);
+    parts.push(edge);
+    // The solid block: the flat part only.
+    const flat = s.dir === 'down' ? [s.xEnd, b.x + b.width] : [b.x, s.x0];
+    if (flat[1] - flat[0] > 1) {
+      const solid = scene.add.rectangle(flat[0], b.top, flat[1] - flat[0], bottom - b.top).setOrigin(0, 0);
+      this.roofs.add(solid);
+      parts.push(solid);
+    }
     return parts;
   }
 

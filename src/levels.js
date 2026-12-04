@@ -39,6 +39,7 @@ const LEVELS = [
       thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 3, drone: 3, tallWall: 2 },
       wallJumps: true,
       chaser: true, // the drone swarm chases you (see swarm.js)
+      shapes: true, // slopes, stairs and ramps (see placeShapes in levelgen.js)
       lasers: true, // some pipes are laser fences (just a different look)
       puddles: 6, // electric puddles to jump (up to: as many as fit in the empty stretches)
       landingCracks: 1, // cracked roofs that give way after a gap (just a few here: lots is new in level 2)
@@ -65,6 +66,7 @@ const LEVELS = [
       thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 4, drone: 4, tallWall: 6 },
       wallJumps: true,
       chaser: true, // the drone swarm chases you (see swarm.js)
+      shapes: true, // slopes, stairs and ramps (see placeShapes in levelgen.js)
       lasers: true, // some pipes are laser fences (just a different look)
       puddles: 9,
       landingCracks: 5,
@@ -93,6 +95,7 @@ const LEVELS = [
       thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 4, drone: 4, tallWall: 6 },
       wallJumps: true,
       chaser: true, // the drone swarm chases you (see swarm.js)
+      shapes: true, // slopes, stairs and ramps (see placeShapes in levelgen.js)
       lasers: true,
       puddles: 10,
       landingCracks: 5,
@@ -121,6 +124,7 @@ const LEVELS = [
       thingWeights: { lowWall: 3, acUnit: 2, pipe: 3, sign: 2, robot: 5, drone: 5, tallWall: 7 },
       wallJumps: true,
       chaser: true, // the drone swarm chases you (see swarm.js)
+      shapes: true, // slopes, stairs and ramps (see placeShapes in levelgen.js)
       lasers: true,
       puddles: 12,
       landingCracks: 6,
