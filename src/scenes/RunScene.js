@@ -827,6 +827,7 @@ class RunScene extends Phaser.Scene {
     }
     this.state = 'fallen';
     this.stats.timesDown++;
+    if (this.hintText) this.hintText.setVisible(false); // (so the start hint never overlaps the messages)
     this.runner.loseControl();
     this.currentSpeed = 0;
     // Freeze the runner where it is while you answer (unless it's already fallen off the screen).

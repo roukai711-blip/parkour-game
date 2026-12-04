@@ -41,7 +41,7 @@ class TitleScene extends Phaser.Scene {
     this.buttons.add(GAME_WIDTH / 2, 368, 140, 58, 'Settings', () => this.openSettings());
     this.buttons.add(GAME_WIDTH / 2 + 150, 368, 140, 58, 'Credits', () => this.openCredits());
 
-    this.add.text(GAME_WIDTH - 12, GAME_HEIGHT - 8, 'v1.0', uiFont(14, '#c8b6e8', false)).setOrigin(1, 1).setDepth(5);
+    this.add.text(GAME_WIDTH - 12, GAME_HEIGHT - 8, 'v2.0', uiFont(14, '#c8b6e8', false)).setOrigin(1, 1).setDepth(5);
   }
 
   openCredits() {

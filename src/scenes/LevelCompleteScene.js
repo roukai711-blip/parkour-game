@@ -16,15 +16,15 @@ class LevelCompleteScene extends Phaser.Scene {
 
   create() {
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x07030f, 0.6).setOrigin(0, 0).setInteractive();
-    drawPanel(this, 150, 50, GAME_WIDTH - 300, GAME_HEIGHT - 100, 0xffe14f);
+    drawPanel(this, 110, 40, GAME_WIDTH - 220, GAME_HEIGHT - 80, 0xffe14f);
 
     const title = this.add
-      .text(GAME_WIDTH / 2, 110, 'Level complete!', uiFont(54, COLORS.neonYellow))
+      .text(GAME_WIDTH / 2, 100, 'Level complete!', uiFont(54, COLORS.neonYellow))
       .setOrigin(0.5)
       .setShadow(0, 0, COLORS.neonYellow, 14, true, true)
       .setScale(0.4);
     this.tweens.add({ targets: title, scale: 1, duration: 450, ease: 'Back.easeOut' });
-    this.add.text(GAME_WIDTH / 2, 160, LEVELS[this.levelIndex].name + ': you reached the safehouse', uiFont(22, '#c8d8e0', false)).setOrigin(0.5);
+    this.add.text(GAME_WIDTH / 2, 150, LEVELS[this.levelIndex].name + ': you reached the safehouse', uiFont(22, '#c8d8e0', false)).setOrigin(0.5);
 
     // How the run went. Finishing saves your progress (and unlocks the next level).
     const s = this.stats;
@@ -36,10 +36,11 @@ class LevelCompleteScene extends Phaser.Scene {
       ['Questions answered right', `${s.questionsRight} of ${s.questionsAsked}`],
       ['Times down', String(s.timesDown)],
       // Chips: this run, and found altogether in this level (each counts once, ever).
-      ['Data chips', `${s.chips.length} this run  ·  ${chipsFound(this.levelIndex, this.seed).length} / ${this.chipsInLevel} found`],
+      ['Data chips this run', String(s.chips.length)],
+      ['Data chips found in this level', `${chipsFound(this.levelIndex, this.seed).length} / ${this.chipsInLevel}`],
     ];
     lines.forEach(([label, value], i) => {
-      const y = 205 + i * 38;
+      const y = 192 + i * 36;
       this.add.text(GAME_WIDTH / 2 - 20, y, label, uiFont(24, COLORS.white, false)).setOrigin(1, 0.5);
       this.add.text(GAME_WIDTH / 2 + 20, y, value, uiFont(26, COLORS.neonCyan)).setOrigin(0, 0.5);
     });
@@ -52,17 +53,25 @@ class LevelCompleteScene extends Phaser.Scene {
     choices.push(['Play again', () => this.play(this.levelIndex)]);
     choices.push(['Levels', () => this.toLevels()]);
     if (!hasNext) {
-      this.add.text(GAME_WIDTH / 2, 362, 'You finished every level. Amazing!', uiFont(22, COLORS.neonPink)).setOrigin(0.5);
+      // The last level: on to the ending.
+      choices.unshift(['The end ★', () => this.toEnding()]);
+      this.add.text(GAME_WIDTH / 2, 392, 'You finished every level. Amazing!', uiFont(22, COLORS.neonPink)).setOrigin(0.5);
     }
     const width = 200;
     const gap = 20;
     const left = GAME_WIDTH / 2 - ((choices.length - 1) * (width + gap)) / 2;
-    choices.forEach(([label, action], i) => this.buttons.add(left + i * (width + gap), 425, width, 66, label, action));
+    choices.forEach(([label, action], i) => this.buttons.add(left + i * (width + gap), 448, width, 62, label, action));
   }
 
   play(levelIndex) {
     this.scene.stop();
     this.scene.get('RunScene').scene.restart({ levelIndex });
+  }
+
+  // Finished the last level: the ending screen.
+  toEnding() {
+    this.scene.stop('RunScene');
+    this.scene.start('EndingScene');
   }
 
   toLevels() {
