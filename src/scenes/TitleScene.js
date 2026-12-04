@@ -62,7 +62,12 @@ class TitleScene extends Phaser.Scene {
 
   openSettings() {
     this.buttons.enabled = false;
-    this.scene.launch('SettingsScene', { onClose: () => (this.buttons.enabled = true) });
+    this.scene.launch('SettingsScene', {
+      onClose: () => {
+        this.buttons.enabled = true;
+        this.runner.setTexture(currentRunnerTexture()); // (clearing progress can lock your colour)
+      },
+    });
   }
 
   update(time, deltaMs) {
