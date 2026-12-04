@@ -30,6 +30,6 @@ class BootScene extends Phaser.Scene {
     makeRunnerStyleTextures(this); // recoloured runners, unlocked by data chips
     applySoundSettings(this.game); // the saved volume and mute
     this.scene.launch('MusicScene'); // keeps running in the background, playing the music
-    this.scene.start('TitleScene');
+    this.scene.start('IntroScene'); // the intro, then the title screen
   }
 }

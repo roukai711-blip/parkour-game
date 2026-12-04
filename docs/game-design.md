@@ -904,3 +904,23 @@ clashes with tips. The flip turns around the runner's middle.
 colour (gold hair and top, dark trousers) needs **18 gold chips in one run**: the run reaches its
 hardest settings at checkpoint 14, so you have to keep going well past that (about 9 minutes of
 running). Gold chips don't count towards the other colours.
+
+## Version 2, add-on 11: The intro ("The heist call")
+
+**Decisions** ✅
+
+- A **30-second intro** before the title screen, built from the game's own pixel art and neon
+  (no new downloads):
+  - **0–6 s:** black screen, rain. Typewriter text: *"Neon City. 11:58 PM."*
+  - **6–14 s:** the camera slowly rises from a dark street, past lit windows and neon signs, up
+    to the rooftops and the skyline.
+  - **14–20 s:** a security drone sweeps a red searchlight across a rooftop; a robot rolls past.
+    *"The data vaults are locked tight."*
+  - **20–26 s:** the runner (in your chosen colour) lands on the edge, looks out, and sprints;
+    cinema bars slide in for one slow-motion leap across a gap.
+  - **26–30 s:** **NEON ROOFTOPS** flickers on like a neon sign, letter by letter, then the title
+    screen.
+- **It plays every time** the game opens. **The very first time it can't be skipped**; after that,
+  a tap, click or key press skips it ("Tap to skip ›").
+- *Why:* sets the scene (a neon city, locked data vaults, a runner breaking in) and gives the
+  music time to load.
