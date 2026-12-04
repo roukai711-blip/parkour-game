@@ -63,7 +63,7 @@ console.log(`All ${checks} checks passed. Question shapes seen: ${[...seenKinds]
 // ----- General-knowledge questions -----
 const { KNOWLEDGE_QUESTIONS } = require('../src/knowledge.js');
 const { makeKnowledgeQuestion } = require('../src/questions.js');
-assert.ok(KNOWLEDGE_QUESTIONS.length >= 55, 'about 60 general-knowledge questions');
+assert.ok(KNOWLEDGE_QUESTIONS.length >= 100, 'over 100 general-knowledge questions');
 const texts = new Set();
 for (const entry of KNOWLEDGE_QUESTIONS) {
   assert.ok(entry.q.endsWith('?'), `"${entry.q}" should end with a question mark`);
@@ -106,8 +106,8 @@ for (const entry of KNOWLEDGE_QUESTIONS) {
     }
   }
   const share = kinds.knowledge / 4000;
-  assert.ok(Math.abs(share - KNOWLEDGE_SHARE) < 0.03, `about 7 in 10 should be general knowledge: ${JSON.stringify(kinds)}`);
-  assert.ok(rounds.length >= 30, 'the questions come round again once they have all been asked');
+  assert.ok(Math.abs(share - KNOWLEDGE_SHARE) < 0.03, `about 9 in 10 should be general knowledge: ${JSON.stringify(kinds)}`);
+  assert.ok(rounds.length >= Math.floor((4000 * KNOWLEDGE_SHARE) / KNOWLEDGE_QUESTIONS.length) - 2, 'the questions come round again once they have all been asked');
   // Maths: no repeats within the remembered stretch.
   for (let k = 0; k + MATHS_REMEMBERED <= mathsSeen.length; k += MATHS_REMEMBERED) {
     const stretch = mathsSeen.slice(k, k + MATHS_REMEMBERED);

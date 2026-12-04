@@ -74,7 +74,7 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | The keypad puzzle's sums | `makeKeypadCode` | `src/puzzles/keypad.js` |
 | The drone swarm: how far behind it starts, how much each mistake lets it catch up, when "Distract swarm" is always offered | `SWARM` | `src/swarm.js` |
 | Big leaps: how many per level, how far apart; how slow the slow motion is | `leaps`, `leapSpacing` (in `src/levelgen.js`), `LEAP` | `src/leaps.js` |
-| More or less general knowledge (vs maths) | `KNOWLEDGE_SHARE` (0.7 = 7 in 10) | `src/questions.js` |
+| More or less general knowledge (vs maths) | `KNOWLEDGE_SHARE` (0.9 = 9 in 10) | `src/questions.js` |
 | Endless: starting speed, top speed, how quickly it gets harder | `ENDLESS`, `endlessRules` | `src/levels.js` |
 | The intro's timings and words | the timeline in `create()` | `src/scenes/IntroScene.js` |
 | Runner colours, or how many chips unlock them | `RUNNER_STYLES` | `src/styles.js` |
