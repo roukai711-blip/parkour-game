@@ -22,24 +22,27 @@ class Leaps {
     this.speed = 1;
     this.jumps = 0;
 
-    // The chevrons on each take-off edge (painted on the roof, from the start of the
-    // "when to jump" moment to the edge).
-    this.list.forEach((leap) => {
-      const from = level.buildings[leap.building - 1];
-      const edge = from.x + from.width;
-      const g = scene.add.graphics().setDepth(DEPTH.props);
-      for (let x = Math.max(from.x, leap.start - 20); x < edge - 14; x += 26) {
-        g.fillStyle(COLORS.roofEdge, 0.9).fillTriangle(x, from.top - 2, x + 12, from.top - 9, x, from.top - 16);
-        g.fillStyle(COLORS.roofEdge, 0.35).fillTriangle(x - 4, from.top, x + 14, from.top - 9, x - 4, from.top - 18);
-      }
-      scene.tweens.add({ targets: g, alpha: 0.45, duration: 380, yoyo: true, repeat: -1 });
-    });
+    this.list.forEach((leap) => this.drawChevrons(leap));
 
     // The cinema bars (hidden until a leap).
     this.top = scene.add.rectangle(0, 0, GAME_WIDTH, LEAP.bars, 0x000000).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH.hud - 1);
     this.bottom = scene.add.rectangle(0, GAME_HEIGHT, GAME_WIDTH, LEAP.bars, 0x000000).setOrigin(0, 1).setScrollFactor(0).setDepth(DEPTH.hud - 1);
     this.top.setScale(1, 0);
     this.bottom.setScale(1, 0);
+  }
+
+  // The chevrons on a big leap's take-off edge (painted on the roof, from the start of the
+  // "when to jump" moment to the edge).
+  drawChevrons(leap) {
+    const scene = this.scene;
+    const from = this.level.buildings[leap.building - 1];
+    const edge = from.x + from.width;
+    const g = scene.add.graphics().setDepth(DEPTH.props);
+    for (let x = Math.max(from.x, leap.start - 20); x < edge - 14; x += 26) {
+      g.fillStyle(COLORS.roofEdge, 0.9).fillTriangle(x, from.top - 2, x + 12, from.top - 9, x, from.top - 16);
+      g.fillStyle(COLORS.roofEdge, 0.35).fillTriangle(x - 4, from.top, x + 14, from.top - 9, x - 4, from.top - 18);
+    }
+    scene.tweens.add({ targets: g, alpha: 0.45, duration: 380, yoyo: true, repeat: -1 });
   }
 
   // Every frame. Returns how fast the game should run (1 = normal).

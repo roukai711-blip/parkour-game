@@ -60,7 +60,7 @@ class Crumble {
   // Every frame. runner: the Runner. time: the clock, in ms.
   update(cameraLeft, runner, time) {
     this.spawner.update(cameraLeft - 300, cameraLeft + GAME_WIDTH + 300);
-    const speed = this.rules.runSpeed;
+    const speed = this.scene.speed || this.rules.runSpeed; // (Endless gets faster as you go)
     const body = runner.body;
     for (const { item: c, made: m } of this.spawner.live) {
       if (m.broken) continue;

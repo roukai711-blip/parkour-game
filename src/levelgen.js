@@ -204,7 +204,8 @@ function generateLevel(rulesIn, physicsIn) {
   const speed = rules.runSpeed;
   const minWindow = rules.minJumpWindow * speed; // in pixels
 
-  const buildings = [{ x: 0, width: rules.startWidth, top: 420, jump: null }];
+  // The first roof: a flat runway (Endless sections start level with the roof before them).
+  const buildings = [{ x: 0, width: rules.startWidth, top: rules.startTop || 420, jump: null }];
   const stops = [];
 
   while (stops.length < rules.stops.length) {

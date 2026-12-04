@@ -153,6 +153,60 @@ function levelRules(levelIndex) {
   return rules;
 }
 
+// ---------------------------------------------------------------------------
+// Endless mode: checkpoint after checkpoint, getting harder each time (see endless.js).
+// Section 0 is like level 5; each later section is a bit faster (up to topSpeed) and busier
+// (up to the hardest settings, reached at section `hardestAt`).
+const ENDLESS = {
+  name: 'Endless',
+  subtitle: 'How far can you go?',
+  sky: { top: 0x0a0420, bottom: 0x3b0a5a, moon: 0x9ff7ff, moonY: 120, stars: 90 },
+  sectionTime: 30, // seconds of running between checkpoints
+  startSpeed: 410, // like level 5
+  speedStep: 10, // faster after every checkpoint...
+  topSpeed: 500, // ...up to this (reached at section 9)
+  hardestAt: 14, // the busiest settings are reached at this section (after the top speed)
+};
+
+// The rules for Endless section k (0, 1, 2...). runSeed: a new random number each run.
+// startTop: the height of the roof the section starts from (the checkpoint roof before it).
+function endlessRules(k, runSeed, startTop) {
+  const t = Math.min(1, k / ENDLESS.hardestAt); // 0 at the start, 1 at the hardest
+  const mix = (easy, hard) => easy + (hard - easy) * t;
+  const speed = Math.min(ENDLESS.topSpeed, ENDLESS.startSpeed + ENDLESS.speedStep * k);
+  const base = LEVELS[LEVELS.length - 1].rules;
+  // Longer roofs at higher speeds (the safe stretches after landing and before an edge grow
+  // with speed, so this keeps room for obstacles), and the busiest settings get a bit longer still.
+  const roofScale = (speed / ENDLESS.startSpeed) * mix(1, 1.15);
+  return Object.assign({}, base, {
+    buildingMin: Math.round(520 * roofScale),
+    buildingMax: Math.round(base.buildingMax * roofScale),
+    seed: runSeed * 1000 + k,
+    runSpeed: speed,
+    stops: ['checkpoint'], // just checkpoints
+    sectionLength: speed * ENDLESS.sectionTime,
+    startWidth: k === 0 ? 1300 : 700, // a long start to a run (like the levels), then a short runway after each checkpoint
+    startTop: startTop,
+    firstThingAt: 2000, // (nothing on the runway)
+    hazardsFrom: 900,
+    tallBuildingFrom: 1200,
+    secretRoom: false,
+    chipsOnRoute: 0,
+    leaps: 1,
+    thingChance: mix(0.95, 1),
+    thingSpacingTime: mix(0.9, 0.78),
+    landingClearTime: mix(0.7, 0.62),
+    edgeClearTime: mix(0.7, 0.62),
+    minJumpWindow: mix(0.24, 0.2),
+    gapMax: Math.round(mix(235, 250)),
+    twoKickChance: mix(0.6, 0.75),
+    tallBuildingChance: mix(0.3, 0.38),
+    puddles: Math.round(mix(3, 5)),
+    landingCracks: Math.round(mix(2, 3)),
+    edgeCracks: Math.round(mix(2, 3)),
+  });
+}
+
 // The runner's physics, for the generator's "is every jump possible?" checks.
 function runnerPhysics() {
   return {
@@ -165,5 +219,5 @@ function runnerPhysics() {
 
 // Let Node.js (used for the tests) load this file too. Browsers ignore this.
 if (typeof module !== 'undefined') {
-  module.exports = { LEVELS, levelRules };
+  module.exports = { LEVELS, levelRules, ENDLESS, endlessRules };
 }

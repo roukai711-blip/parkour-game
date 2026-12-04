@@ -865,3 +865,37 @@ A tour of every screen on a phone-sized screen, then fixes:
 gap); every level gets its most dramatic gap, and a second only if it's dramatic enough and far
 enough away. "BIG LEAP!" appears in the bottom cinema bar, like a film caption, so it never
 clashes with tips. The flip turns around the runner's middle.
+
+## Version 2, add-on 10: Endless mode
+
+**Decisions** ✅
+
+- **An Endless run:** checkpoint after checkpoint (a question and a reward each time), with no
+  break-ins and no end. How far can you go? Your **distance** is shown while you run, and your
+  **best distance** is saved.
+- **It starts like level 5** (speed 410, every kind of obstacle and hazard) and **gets harder after
+  every checkpoint**: a bit faster (up to a top speed that's still fair on a phone) and busier
+  (more obstacles, closer together, shorter moments to jump). Once it's as fast as it gets, it
+  keeps getting a little busier, up to a limit.
+- **A new layout every run.** The rooftops are built a section at a time, just ahead of you, with
+  the same fairness rules as the levels (every jump, wall and hazard is always possible).
+- **Failing:** going down when you can't get back up (your revive for this stretch is used and
+  you have no extra revive, or you answer the revive question wrong) **ends the run**. So does the
+  **drone swarm** catching you; it chases you as in levels 2 to 5, and "Distract swarm" can be
+  offered at checkpoints.
+- **Gold data chips** (a different colour) appear only in Endless. They count only towards a
+  special **Endless runner colour**, and you need to collect enough **in a single run** that you
+  must go well past the point where the run stops getting faster, so it's really hard.
+- **Unlocking:** Endless unlocks when you finish level 5. The next time you reach the title
+  screen (for example "The end ★" then "Title screen"), it says **"Endless unlocked!"**. While the
+  testing switch is on, Endless is always open.
+
+**Build steps**
+
+1. **Endless mode.** Sections built as you go, getting harder after each checkpoint; the swarm;
+   the run ending; distance and best distance; the Endless button; unlocking and the title message.
+   *Test:* every generated section follows the fairness rules, even at the hardest settings; robot
+   players run far into a run; the run ends when it should; the best distance is saved.
+2. **Gold chips and the Endless colour.**
+   *Test:* gold chips can always be reached; the colour unlocks only after collecting enough in one
+   run.

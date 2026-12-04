@@ -38,6 +38,7 @@ Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 - **Levels 2 to 5:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 3 minutes).
 - **5 levels:** Learn the moves, Midnight, Almost dawn, Sunrise and Neon Storm, each faster and busier than the last. Level 5 has rain and gentle lightning flashes (only in the sky, behind the city). Finishing one unlocks the next, and progress is saved in the browser.
 - **Big leaps:** at the most dramatic gaps, the take-off edge has glowing yellow chevrons ›››. Jump from them for a slow-motion leap with cinema bars and a front flip.
+- **Endless** (unlocked by finishing level 5): checkpoint after checkpoint, getting faster and busier each time, with a new layout every run. Going down with no revive left, or getting caught by the swarm, ends the run. Your best distance is saved.
 - **The ending:** finish level 5 and press **The end ★** for a sunrise, fireworks and your totals for the whole game.
 
 ## Tuning after playtesting
@@ -73,6 +74,7 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | The drone swarm: how far behind it starts, how much each mistake lets it catch up, when "Distract swarm" is always offered | `SWARM` | `src/swarm.js` |
 | Big leaps: how many per level, how far apart; how slow the slow motion is | `leaps`, `leapSpacing` (in `src/levelgen.js`), `LEAP` | `src/leaps.js` |
 | More or less general knowledge (vs maths) | `KNOWLEDGE_SHARE` (0.7 = 7 in 10) | `src/questions.js` |
+| Endless: starting speed, top speed, how quickly it gets harder | `ENDLESS`, `endlessRules` | `src/levels.js` |
 | Runner colours, or how many chips unlock them | `RUNNER_STYLES` | `src/styles.js` |
 | Where the secret hatch can go | `hatchFrom`, `hatchClearBefore`, `hatchClearAfter` | `src/levelgen.js` |
 | The secret room's size, speed and bounce pad | `ROOM` | `src/scenes/SecretRoomScene.js` |
