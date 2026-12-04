@@ -121,40 +121,80 @@ function makeKnowledgeQuestion(random, entry) {
   return { text: entry.q, choices, answer: choices.indexOf(entry.a[0]), kind: 'knowledge', topic: entry.topic };
 }
 
-// Hands out questions: half maths, half general knowledge, picked at random.
-// General-knowledge questions are dealt like a shuffled pack of cards, so you
-// see every one before any comes round again. Recent maths questions aren't repeated.
+// What share of questions are general knowledge (the rest are maths).
+const KNOWLEDGE_SHARE = 0.7;
+// Maths sums are made fresh each time (there are thousands), so the bank remembers this
+// many of the last ones asked, and starts the list afresh once it's full.
+const MATHS_REMEMBERED = 500;
+
+// Where the bank remembers which questions it has asked, so they aren't asked again until
+// they've all been asked, even after closing the game. (In the browser: localStorage. If
+// saving isn't allowed, it just forgets when the game closes.)
+const QUESTION_HISTORY_KEYS = { knowledge: 'neonRooftops.knowledgeAsked', maths: 'neonRooftops.mathsAsked' };
+const browserStore = {
+  get(key) {
+    try {
+      return JSON.parse(localStorage.getItem(key)) || [];
+    } catch (e) {
+      return [];
+    }
+  },
+  set(key, list) {
+    try {
+      localStorage.setItem(key, JSON.stringify(list));
+    } catch (e) {
+      // Not saved: the game still works.
+    }
+  },
+};
+const memoryStore = () => {
+  const saved = {};
+  return { get: (key) => saved[key] || [], set: (key, list) => (saved[key] = list) };
+};
+
+// Hands out questions: mostly general knowledge, some maths.
+// No question is asked again until every one has been asked; then they're all available again.
 class QuestionBank {
-  constructor(random = Math.random, knowledge = typeof KNOWLEDGE_QUESTIONS !== 'undefined' ? KNOWLEDGE_QUESTIONS : []) {
+  constructor(random = Math.random, knowledge = typeof KNOWLEDGE_QUESTIONS !== 'undefined' ? KNOWLEDGE_QUESTIONS : [], store = typeof localStorage !== 'undefined' ? browserStore : memoryStore()) {
     this.random = random;
     this.knowledge = knowledge;
-    this.deck = [];
-    this.recent = [];
+    this.store = store;
   }
 
   next() {
-    if (this.knowledge.length && this.random() < 0.5) return this.nextKnowledge();
+    if (this.knowledge.length && this.random() < KNOWLEDGE_SHARE) return this.nextKnowledge();
     return this.nextMaths();
   }
 
+  // A general-knowledge question that hasn't been asked yet (in this round of all of them).
   nextKnowledge() {
-    if (!this.deck.length) this.deck = shuffled(this.random, this.knowledge);
-    return makeKnowledgeQuestion(this.random, this.deck.pop());
+    let asked = this.store.get(QUESTION_HISTORY_KEYS.knowledge);
+    let left = this.knowledge.filter((entry) => !asked.includes(entry.q));
+    if (!left.length) {
+      // Every question has been asked: they're all available again.
+      asked = [];
+      left = this.knowledge.slice();
+    }
+    const entry = left[Math.floor(this.random() * left.length)];
+    this.store.set(QUESTION_HISTORY_KEYS.knowledge, asked.concat(entry.q));
+    return makeKnowledgeQuestion(this.random, entry);
   }
 
+  // A maths question that isn't one of the last ones asked.
   nextMaths() {
+    let asked = this.store.get(QUESTION_HISTORY_KEYS.maths);
+    if (asked.length >= MATHS_REMEMBERED) asked = [];
     let question;
-    for (let tries = 0; tries < 20; tries++) {
+    for (let tries = 0; tries < 50; tries++) {
       question = makeMathsQuestion(this.random);
-      if (!this.recent.includes(question.text)) break;
+      if (!asked.includes(question.text)) break;
     }
-    this.recent.push(question.text);
-    if (this.recent.length > 30) this.recent.shift();
+    this.store.set(QUESTION_HISTORY_KEYS.maths, asked.concat(question.text));
     return question;
   }
 }
 
 // Let Node.js (used for the tests) load this file too. Browsers ignore this.
 if (typeof module !== 'undefined') {
-  module.exports = { makeMathsQuestion, makeKnowledgeQuestion, MATHS_MAKERS, QuestionBank };
+  module.exports = { makeMathsQuestion, makeKnowledgeQuestion, MATHS_MAKERS, QuestionBank, KNOWLEDGE_SHARE, MATHS_REMEMBERED, memoryStore };
 }

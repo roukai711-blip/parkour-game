@@ -346,7 +346,11 @@ START → run (~30 s) → ✅ Checkpoint + question
 
 **Decision: maths and general knowledge, mixed together, with 3 multiple-choice answers** ✅
 
-- Each question is randomly **maths** or **general knowledge**.
+- Each question is randomly **maths** or **general knowledge**. *Changed later:* about **7 in 10** are general knowledge
+  and 3 in 10 maths. **No question is asked again until every one has been asked** (then they're
+  all available again), and this is remembered in the browser, even after closing the game.
+  Maths sums are made fresh, so the last 500 asked are remembered instead. Clear progress
+  resets it.
 - Every question shows **3 answer buttons**, one right and two wrong.
 - **Maths questions are made automatically** by the computer (times tables, adding,
   subtracting, simple fractions). *Changed later:* adding and taking away never use a number
