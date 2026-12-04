@@ -37,6 +37,7 @@ Swipe or on-screen buttons are chosen in **Settings** on the title screen.
 - **Level 1 is the tutorial:** run → checkpoint → run → break-in → run → safehouse (about 1½ minutes). The moves come one at a time: jump a gap, slide under a pipe, vault a wall, jump a robot, slide under a drone. The first of each comes with a slow-motion prompt ("Swipe up to jump!", or "Tap ▲ to jump!" with the on-screen buttons). The game waits at the last safe moment until you do it.
 - **Levels 2 to 5:** run → checkpoint → run → break-in → run → checkpoint → run → safehouse (about 3 minutes).
 - **5 levels:** Learn the moves, Midnight, Almost dawn, Sunrise and Neon Storm, each faster and busier than the last. Level 5 has rain and gentle lightning flashes (only in the sky, behind the city). Finishing one unlocks the next, and progress is saved in the browser.
+- **Slopes and stairs** (levels 2 to 5 and Endless): some roofs slope or step down onto the next, and some have a ramp or stairs up to a raised ledge before a gap. The runner follows them by itself.
 - **Big leaps:** at the most dramatic gaps, the take-off edge has glowing yellow chevrons ›››. Jump from them for a slow-motion leap with cinema bars and a front flip.
 - **Difficulty** (top right of the level select): **Easy** (the whole game 15% slower, 4 hearts), **Normal**, or **Hard** (10% faster, 2 hearts).
 - **Endless** (unlocked by finishing level 5): checkpoint after checkpoint, getting faster and busier each time, with a new layout every run. Going down with no revive left, or getting caught by the swarm, ends the run. Your best distance is saved. **Gold chips** appear only in Endless: collect **18 in one run** to unlock the secret **Endless** runner colour. Before each run you enter your name: the **top 10 runs for each difficulty** are kept on this device as a leaderboard.
@@ -79,6 +80,7 @@ When you watch kids play, these are the main numbers to change. All are in plain
 | Endless: starting speed, top speed, how quickly it gets harder | `ENDLESS`, `endlessRules` | `src/levels.js` |
 | The intro's timings and words | the timeline in `create()` | `src/scenes/IntroScene.js` |
 | Easy and Hard: how much slower or faster, how many hearts | `DIFFICULTY` | `src/config.js` |
+| Slopes, stairs and ramps: how many ramps, how high | `shapes` (in `src/levels.js`), `rampsUp`, `rampRise` | `src/levelgen.js` |
 | Runner colours, or how many chips unlock them | `RUNNER_STYLES` | `src/styles.js` |
 | Where the secret hatch can go | `hatchFrom`, `hatchClearBefore`, `hatchClearAfter` | `src/levelgen.js` |
 | The secret room's size, speed and bounce pad | `ROOM` | `src/scenes/SecretRoomScene.js` |
