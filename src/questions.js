@@ -70,18 +70,17 @@ const MATHS_MAKERS = {
     return makeChoices(random, `What is ${answer * b} ÷ ${b}?`, answer, [answer + 1, answer - 1, answer + 2, answer - 2]);
   },
 
-  // Adding bigger numbers.
+  // Adding two-digit numbers (never more than 2 digits each).
   add(random) {
-    const big = random() < 0.4;
-    const a = big ? randomInt(random, 100, 450) : randomInt(random, 15, 89);
-    const b = big ? randomInt(random, 20, 250) : randomInt(random, 12, 89);
+    const a = randomInt(random, 15, 99);
+    const b = randomInt(random, 12, 99);
     const answer = a + b;
     return makeChoices(random, `What is ${a} + ${b}?`, answer, [answer + 10, answer - 10, answer + 1, answer - 1, answer + 2]);
   },
 
-  // Taking away (the answer is never below zero).
+  // Taking away (two-digit numbers, and the answer is never below zero).
   subtract(random) {
-    const a = randomInt(random, 30, 200);
+    const a = randomInt(random, 30, 99);
     const b = randomInt(random, 11, a - 5);
     const answer = a - b;
     return makeChoices(random, `What is ${a} − ${b}?`, answer, [answer + 10, answer - 10, answer + 1, answer - 1, answer + 2]);
