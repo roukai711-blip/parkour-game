@@ -32,9 +32,16 @@ const COLORS = {
   white: '#ffffff',
 };
 
-// While we're still testing: every level can be played without finishing the one before.
-// (Your real progress is still saved; set this to false to lock levels again.)
-const TESTING = { unlockAllLevels: true };
+// While we're still testing: Settings has a "Testing: Unlock all levels" switch (on at first),
+// so every level can be played without finishing the one before. Your real progress is still
+// saved underneath. When testing is over, set showOption to false: the switch disappears
+// from Settings and levels unlock the normal way again.
+const TESTING = { showOption: true };
+
+// Are all levels unlocked for testing right now?
+function testingUnlockAll() {
+  return TESTING.showOption && loadSettings().unlockAllLevels;
+}
 
 // How the runner moves. Speeds are in pixels per second.
 const TUNING = {

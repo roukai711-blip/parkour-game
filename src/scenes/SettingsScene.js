@@ -22,8 +22,8 @@ class SettingsScene extends Phaser.Scene {
     this.scene.bringToTop(); // always in front (redrawing after a change could put it behind the pause menu)
     const settings = loadSettings();
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x07030f, 0.7).setOrigin(0, 0).setInteractive();
-    drawPanel(this, 130, 30, GAME_WIDTH - 260, GAME_HEIGHT - 60);
-    this.add.text(GAME_WIDTH / 2, 76, 'Settings', uiFont(42, COLORS.neonCyan)).setOrigin(0.5).setShadow(0, 0, COLORS.neonCyan, 10, true, true);
+    drawPanel(this, 130, 16, GAME_WIDTH - 260, GAME_HEIGHT - 32);
+    this.add.text(GAME_WIDTH / 2, 58, 'Settings', uiFont(42, COLORS.neonCyan)).setOrigin(0.5).setShadow(0, 0, COLORS.neonCyan, 10, true, true);
 
     if (this.confirmClear) {
       this.showConfirm();
@@ -35,44 +35,54 @@ class SettingsScene extends Phaser.Scene {
     this.buttons = new ButtonGroup(this);
 
     // Controls
-    label(140, 'Controls');
-    this.buttons.add(500, 140, 180, 60, tick(settings.controls === 'swipe', 'Swipe'), () => this.set('controls', 'swipe'), {
+    label(118, 'Controls');
+    this.buttons.add(500, 118, 180, 56, tick(settings.controls === 'swipe', 'Swipe'), () => this.set('controls', 'swipe'), {
       color: settings.controls === 'swipe' ? 0x4fff8a : 0x4ff3ff,
     });
-    this.buttons.add(700, 140, 180, 60, tick(settings.controls === 'buttons', 'Buttons'), () => this.set('controls', 'buttons'), {
+    this.buttons.add(700, 118, 180, 56, tick(settings.controls === 'buttons', 'Buttons'), () => this.set('controls', 'buttons'), {
       color: settings.controls === 'buttons' ? 0x4fff8a : 0x4ff3ff,
     });
     const note =
       settings.controls === 'swipe'
         ? 'Swipe up to jump, swipe down to slide.'
         : 'Two buttons on the right: jump (top), slide (bottom).';
-    this.add.text(600, 186, note, uiFont(17, '#c8d8e0', false)).setOrigin(0.5);
+    this.add.text(600, 160, note, uiFont(17, '#c8d8e0', false)).setOrigin(0.5);
 
     // Sound
-    label(240, 'Sound');
-    this.buttons.add(500, 240, 180, 60, settings.muted ? '🔇 Off' : '🔊 On', () => this.set('muted', !settings.muted), {
+    label(210, 'Sound');
+    this.buttons.add(500, 210, 180, 56, settings.muted ? '🔇 Off' : '🔊 On', () => this.set('muted', !settings.muted), {
       color: settings.muted ? 0xff4f6b : 0x4fff8a,
     });
 
     // Volume: − and + buttons, with a bar of 10 blocks between them.
-    label(320, 'Volume');
+    label(280, 'Volume');
     const level = Math.round(settings.volume * 10);
-    this.buttons.add(440, 320, 60, 60, '−', () => this.set('volume', Math.max(0, level - 1) / 10), { size: 36 });
-    this.buttons.add(760, 320, 60, 60, '+', () => this.set('volume', Math.min(10, level + 1) / 10), { size: 36 });
+    this.buttons.add(440, 280, 56, 56, '−', () => this.set('volume', Math.max(0, level - 1) / 10), { size: 36 });
+    this.buttons.add(760, 280, 56, 56, '+', () => this.set('volume', Math.min(10, level + 1) / 10), { size: 36 });
     for (let i = 0; i < 10; i++) {
       const on = i < level;
-      this.add.rectangle(498 + i * 21, 320, 16, 18 + i * 3, on ? 0x4ff3ff : 0xffffff, on ? (settings.muted ? 0.35 : 1) : 0.15);
+      this.add.rectangle(498 + i * 21, 280, 16, 18 + i * 3, on ? 0x4ff3ff : 0xffffff, on ? (settings.muted ? 0.35 : 1) : 0.15);
     }
 
     // Progress: clear it (asks first).
-    label(400, 'Progress');
+    label(350, 'Progress');
     if (this.cleared) {
-      this.add.text(600, 400, '✓ Progress cleared', uiFont(22, '#4fff8a')).setOrigin(0.5);
+      this.add.text(600, 350, '✓ Progress cleared', uiFont(22, '#4fff8a')).setOrigin(0.5);
     } else {
-      this.buttons.add(600, 400, 280, 56, 'Clear progress', () => this.restartWith({ confirmClear: true }), { color: 0xff4f6b, size: 22 });
+      this.buttons.add(600, 350, 280, 52, 'Clear progress', () => this.restartWith({ confirmClear: true }), { color: 0xff4f6b, size: 22 });
     }
 
-    this.buttons.add(GAME_WIDTH / 2, 470, 220, 54, 'Back', () => this.close());
+    // Testing (only while TESTING.showOption is on, in config.js): every level unlocked.
+    if (TESTING.showOption) {
+      label(420, 'Testing');
+      const on = settings.unlockAllLevels;
+      this.buttons.add(600, 420, 280, 52, (on ? '✓ ' : '') + 'Unlock all levels: ' + (on ? 'On' : 'Off'), () => this.set('unlockAllLevels', !on), {
+        color: on ? 0x4fff8a : 0x4ff3ff,
+        size: 20,
+      });
+    }
+
+    this.buttons.add(GAME_WIDTH / 2, 485, 200, 46, 'Back', () => this.close(), { size: 22 });
 
     // Keep the keyboard choice where it was after a change.
     if (this.keepFocus !== undefined) {
