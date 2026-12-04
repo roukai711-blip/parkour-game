@@ -30,6 +30,7 @@ const config = {
     SecretRoomScene,
     LevelCompleteScene,
     GameOverScene,
+    NameEntryScene,
     EndingScene,
     SettingsScene,
     StyleScene,

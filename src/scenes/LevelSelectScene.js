@@ -60,15 +60,27 @@ class LevelSelectScene extends Phaser.Scene {
     // Endless mode: unlocked by finishing the last level (or while testing).
     if (endlessUnlocked()) {
       const best = endlessBest();
-      this.buttons.add(GAME_WIDTH / 2, 462, 440, 54, `∞  Endless${best ? `  ·  best ${best} m` : ''}`, () => this.scene.start('RunScene', { endless: true }), {
+      this.buttons.add(GAME_WIDTH / 2, 462, 440, 54, `∞  Endless${best ? `  ·  best ${best} m` : ''}`, () => this.scene.start('NameEntryScene'), {
         color: 0xff4fd8,
         size: 24,
       });
     }
 
+    // Difficulty: tap to change (Easy → Normal → Hard). It's saved with your settings.
+    const difficulty = currentDifficulty();
+    const colours = { easy: 0x4fff8a, normal: 0x4ff3ff, hard: 0xff4f6b };
+    this.buttons.add(GAME_WIDTH - 110, 50, 190, 50, `${difficulty.name} ▸`, () => this.nextDifficulty(), { size: 22, color: colours[difficulty.key] });
+    this.add.text(GAME_WIDTH - 110, 84, difficulty.key === 'easy' ? 'Slower, 4 hearts' : difficulty.key === 'hard' ? 'Faster, 2 hearts' : '3 hearts', uiFont(14, '#c8b6e8', false)).setOrigin(0.5);
+
     // Back to the title screen.
     this.buttons.add(80, 50, 110, 50, '‹ Back', () => this.scene.start('TitleScene'), { size: 22 });
     if (this.input.keyboard) this.input.keyboard.on('keydown-ESC', () => this.scene.start('TitleScene'));
+  }
+
+  nextDifficulty() {
+    const now = DIFFICULTY_ORDER.indexOf(currentDifficulty().key);
+    changeSetting(this.game, 'difficulty', DIFFICULTY_ORDER[(now + 1) % DIFFICULTY_ORDER.length]);
+    this.scene.restart();
   }
 
   play(levelIndex) {

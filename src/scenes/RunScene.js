@@ -39,6 +39,10 @@ class RunScene extends Phaser.Scene {
     this.endless = !!data.endless;
     this.levelIndex = this.endless ? -1 : data.levelIndex || 0;
     this.info = this.endless ? ENDLESS : LEVELS[this.levelIndex]; // name, subtitle and sky
+    // Difficulty: how fast the whole game runs, and how many hearts you have.
+    this.difficulty = currentDifficulty();
+    this.maxHearts = this.difficulty.hearts;
+    this.playerName = data.name || ''; // (Endless: the name for the leaderboard)
     this.lastCheckpoint = data.checkpoint === undefined ? -1 : data.checkpoint;
     // How the whole run is going (kept when going back to a checkpoint), for the
     // "Level complete!" screen.
@@ -91,7 +95,9 @@ class RunScene extends Phaser.Scene {
     // The drone swarm that chases you (levels 2 to 5).
     // It never drops back on its own, so how close it is is kept in the stats (going back to a
     // checkpoint doesn't reset it). Only the "Distract swarm" reward sends it back.
-    this.swarm = this.level.rules.chaser ? new Swarm(this, this.stats.swarmDistance) : null;
+    // (It starts further back with more hearts, so running out of hearts always leaves it just behind you.)
+    const swarmStart = SWARM.start + SWARM.hit * (this.maxHearts - 3);
+    this.swarm = this.level.rules.chaser ? new Swarm(this, this.stats.swarmDistance, swarmStart) : null;
     if (this.swarm && this.levelIndex === 1 && this.tries === 1 && this.lastCheckpoint < 0) {
       this.time.delayedCall(2500, () => this.floatingTip("A drone swarm is chasing you! Don't get hit!", '#ff3b5c'));
     }
@@ -118,7 +124,7 @@ class RunScene extends Phaser.Scene {
     this.runner.isCeilingAbove = (left, right) =>
       this.obstacles.ceilingAbove(left, right) || this.enemies.droneAbove(left, right);
 
-    this.hearts = TUNING.hearts;
+    this.hearts = this.maxHearts;
     this.reviveUsed = false; // one revive per section
     this.helpTarget = null; // a tall wall to help the runner over after a revive
     // (The same screen is reused for every level and restart, so reset these each time.)
@@ -167,7 +173,7 @@ class RunScene extends Phaser.Scene {
     // Hearts, top left.
     this.makeHeartTextures();
     this.heartIcons = [];
-    for (let i = 0; i < TUNING.hearts; i++) {
+    for (let i = 0; i < this.maxHearts; i++) {
       this.heartIcons.push(this.add.image(36 + i * 36, 30, 'heart').setScrollFactor(0).setDepth(DEPTH.hud));
     }
 
@@ -200,8 +206,8 @@ class RunScene extends Phaser.Scene {
         GAME_WIDTH - 130,
         12,
         this.endless
-          ? `${this.info.name}: ${this.info.subtitle}\nBest: ${endlessBest()} m`
-          : `${this.info.name}: ${this.info.subtitle}\n${this.testingSeed() ? `Seed ${this.level.rules.seed}   ·   ` : ''}Try ${this.tries}`,
+          ? `${this.info.name} (${this.difficulty.name}): ${this.playerName}\nBest: ${endlessBest()} m`
+          : `${this.info.name}: ${this.info.subtitle}\n${this.difficulty.key !== 'normal' ? this.difficulty.name + '   ·   ' : ''}${this.testingSeed() ? `Seed ${this.level.rules.seed}   ·   ` : ''}Try ${this.tries}`,
         Object.assign({ align: 'right', lineSpacing: 4 }, small)
       )
       .setOrigin(1, 0)
@@ -376,8 +382,12 @@ class RunScene extends Phaser.Scene {
     this.updateChipText();
     playSound(this, 'chip', 0.9);
     this.tweens.add({ targets: this.chipIcon, scale: 1.1, duration: 120, yoyo: true });
-    if (this.stats.gold === 1 && !endlessColourUnlocked()) this.floatingTip(`Gold chip! Get ${ENDLESS.goldForColour} in one run for a secret colour!`, COLORS.neonYellow);
-    if (this.stats.gold === ENDLESS.goldForColour && !endlessColourUnlocked()) {
+    // (The secret colour needs Normal or Hard: Easy is slower, so it would be easier.)
+    const canUnlock = this.difficulty.key !== 'easy';
+    if (this.stats.gold === 1 && !endlessColourUnlocked()) {
+      this.floatingTip(canUnlock ? `Gold chip! Get ${ENDLESS.goldForColour} in one run for a secret colour!` : 'Gold chip! (The secret colour needs Normal or Hard.)', COLORS.neonYellow);
+    }
+    if (canUnlock && this.stats.gold === ENDLESS.goldForColour && !endlessColourUnlocked()) {
       unlockEndlessColour();
       playSound(this, 'unlock', 0.8);
       this.floatingTip('Endless colour unlocked! Choose it in Style.', COLORS.neonYellow);
@@ -543,7 +553,7 @@ class RunScene extends Phaser.Scene {
     const lesson = this.state === 'running' ? this.lessons.update(this.runner, realDt) : 1;
     const slowmo = this.state === 'running' || this.state === 'braking' ? this.updateSlowmo(realDt) : 1;
     const leap = this.leaps.update(this.runner, realDt, this.state === 'running');
-    const slow = Math.min(lesson, slowmo, leap);
+    const slow = Math.min(lesson, slowmo, leap) * this.difficulty.speed; // (Easy runs slower, Hard faster)
     this.setGameSpeed(slow);
     const dt = realDt * slow;
 
@@ -713,6 +723,7 @@ class RunScene extends Phaser.Scene {
       mode: 'checkpoint',
       bank: this.registry.get('questionBank'),
       hearts: this.hearts,
+      maxHearts: this.maxHearts,
       hasShield: this.runner.hasShield,
       has: { slowmo: this.stats.slowmoReady || this.slowmoLeft > 0, magnet: this.magnetOn(), revive: this.stats.extraRevive },
       swarm: this.swarm ? { gained: this.swarm.gained, close: this.swarm.distance <= SWARM.closeAt } : null,
@@ -731,7 +742,7 @@ class RunScene extends Phaser.Scene {
     setMusicMood(this, 'run');
     if (result.reward === 'heart') {
       playSound(this, 'reward', 0.7);
-      this.hearts = Math.min(TUNING.hearts, this.hearts + 1);
+      this.hearts = Math.min(this.maxHearts, this.hearts + 1);
       this.updateHearts();
       this.tweens.add({ targets: this.heartIcons[this.hearts - 1], scale: 1.6, duration: 150, yoyo: true });
     } else if (result.reward === 'shield') {
@@ -901,6 +912,7 @@ class RunScene extends Phaser.Scene {
       mode: 'revive',
       bank: this.registry.get('questionBank'),
       hearts: this.hearts,
+      maxHearts: this.maxHearts,
       hasShield: this.runner.hasShield,
       onDone: (result) => {
         this.countAnswer(result);
@@ -920,7 +932,7 @@ class RunScene extends Phaser.Scene {
     this.reviveUsed = true;
     this.updateReviveText();
     this.downMessages.forEach((text) => text.destroy());
-    this.hearts = TUNING.hearts;
+    this.hearts = this.maxHearts;
     this.updateHearts();
 
     const runner = this.runner;
@@ -1060,8 +1072,17 @@ class RunScene extends Phaser.Scene {
     const data = { levelIndex: this.levelIndex, metres, caught };
     if (this.endless) {
       const best = endlessBest();
-      Object.assign(data, { endless: true, best: Math.max(best, metres), newBest: metres > best, checkpoints: this.lastCheckpoint + 1, gold: this.stats.gold || 0 });
-      if (metres > best) saveEndlessBest(metres);
+      const place = addToLeaderboard(this.playerName, metres);
+      Object.assign(data, {
+        endless: true,
+        best: Math.max(best, metres),
+        newBest: metres > best,
+        checkpoints: this.lastCheckpoint + 1,
+        gold: this.stats.gold || 0,
+        name: this.playerName,
+        place,
+        difficulty: this.difficulty,
+      });
     }
     this.scene.launch('GameOverScene', data);
   }

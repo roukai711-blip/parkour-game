@@ -3,10 +3,12 @@
 //   muted: sound on or off
 //   volume: from 0 to 1
 //   runnerStyle: the runner's colours (see src/styles.js), unlocked by data chips
+//   difficulty: 'easy', 'normal' or 'hard' (see DIFFICULTY in config.js)
+//   playerName: the name last entered for the Endless leaderboard
 //   unlockAllLevels: while testing, every level can be played (see TESTING in config.js)
 
 const SETTINGS_KEY = 'neonRooftops.settings';
-const DEFAULT_SETTINGS = { controls: 'swipe', muted: false, volume: 0.8, runnerStyle: 'classic', unlockAllLevels: true };
+const DEFAULT_SETTINGS = { controls: 'swipe', muted: false, volume: 0.8, runnerStyle: 'classic', unlockAllLevels: true, difficulty: 'normal', playerName: '' };
 
 function loadSettings() {
   try {

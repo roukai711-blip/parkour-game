@@ -932,3 +932,24 @@ running). Gold chips don't count towards the other colours.
 - **Maths is now about 1 question in 10** (the designer's request).
 - With no repeats until every question has been asked, that's about 135 questions (around 30
   levels) before any general-knowledge question comes round again.
+
+## Version 2, add-on 12: Difficulty, and an Endless leaderboard
+
+**Decisions** ✅
+
+- **Easy / Normal / Hard**, chosen on the level select (Normal is the game as it was):
+  - **Easy:** the whole game runs **15% slower**, and you have **4 hearts**.
+  - **Hard:** the whole game runs **10% faster**, and you have **2 hearts**.
+  - Questions and the swarm's rules don't change. (The game world itself is slowed down or sped
+    up, so every jump arc, gap and hazard keeps exactly the same shape: still fair, and the levels
+    and chips are the same.) The swarm starts one hit further back on Easy (one hit closer on
+    Hard), so running out of hearts still leaves it just behind you, as on Normal.
+- **Endless keeps a separate best for each difficulty**, and a **leaderboard**: before each run you
+  **enter your name**; the top 10 runs for each difficulty are kept on this device, shown before
+  the run and on the "Run over!" screen. The Endless colour (gold chips) needs Normal or Hard.
+
+**Build step**
+
+1. **Difficulty and the Endless leaderboard.**
+   *Test:* Easy and Hard change the game speed and hearts (and nothing else); robot players finish
+   levels on Easy and Hard; names and distances are saved to the right leaderboard.
