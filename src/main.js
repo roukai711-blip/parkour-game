@@ -21,6 +21,7 @@ const config = {
   },
   scene: [
     BootScene,
+    IntroScene,
     TitleScene,
     LevelSelectScene,
     RunScene,
