@@ -35,21 +35,27 @@ class RunScene extends Phaser.Scene {
   create(data) {
     data = data || {};
     this.tries = data.tries || 1;
-    this.levelIndex = data.levelIndex || 0;
+    // Endless mode (see endless.js): checkpoint after checkpoint, getting harder, until you fail.
+    this.endless = !!data.endless;
+    this.levelIndex = this.endless ? -1 : data.levelIndex || 0;
+    this.info = this.endless ? ENDLESS : LEVELS[this.levelIndex]; // name, subtitle and sky
     this.lastCheckpoint = data.checkpoint === undefined ? -1 : data.checkpoint;
     // How the whole run is going (kept when going back to a checkpoint), for the
     // "Level complete!" screen.
     this.stats = data.stats || { startTime: Date.now(), questionsRight: 0, questionsAsked: 0, timesDown: 0, chips: [] };
 
     // Build the level from its seed and rules (see levelgen.js and levels.js).
-    this.level = generateLevel(levelRules(this.levelIndex), runnerPhysics());
+    // (Endless: a new layout every run, built a section at a time as you go.)
+    this.level = this.endless
+      ? startEndless(Math.floor(Math.random() * 1000000), runnerPhysics())
+      : generateLevel(levelRules(this.levelIndex), runnerPhysics());
     this.speed = this.level.rules.runSpeed; // full running speed
     this.currentSpeed = this.speed; // speed right now (lower while braking or speeding up)
 
     // The questions are kept between restarts, so recent ones aren't repeated.
     if (!this.registry.get('questionBank')) this.registry.set('questionBank', new QuestionBank());
 
-    const sky = LEVELS[this.levelIndex].sky;
+    const sky = this.info.sky;
     drawNightSky(this, sky);
     this.skyline = drawSkyline(this, sky);
     if (sky.storm) this.storm = new Storm(this); // rain and lightning (level 5)
@@ -89,6 +95,7 @@ class RunScene extends Phaser.Scene {
     if (this.swarm && this.levelIndex === 1 && this.tries === 1 && this.lastCheckpoint < 0) {
       this.time.delayedCall(2500, () => this.floatingTip("A drone swarm is chasing you! Don't get hit!", '#ff3b5c'));
     }
+    if (this.endless) this.time.delayedCall(1500, () => this.floatingTip('Endless: how far can you go?', COLORS.neonCyan));
     // Data chips: the ones already collected this run don't come back after a restart.
     this.chips = new Chips(this, this.level, this.stats.chips, (chip) => this.collectChip(chip));
     // The secret hatch (closed for good once you've been in, this run).
@@ -181,6 +188,7 @@ class RunScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(DEPTH.hud);
     this.updateChipText();
+    if (this.endless) [this.chipIcon, this.chipText].forEach((part) => part.setVisible(false));
 
     // Which seed made this level, and how many tries so far.
     const small = { fontFamily: 'Arial, sans-serif', fontSize: '16px', color: '#c8b6e8' };
@@ -188,7 +196,9 @@ class RunScene extends Phaser.Scene {
       .text(
         GAME_WIDTH - 130,
         12,
-        `${LEVELS[this.levelIndex].name}: ${LEVELS[this.levelIndex].subtitle}\n${this.testingSeed() ? `Seed ${this.level.rules.seed}   ·   ` : ''}Try ${this.tries}`,
+        this.endless
+          ? `${this.info.name}: ${this.info.subtitle}\nBest: ${endlessBest()} m`
+          : `${this.info.name}: ${this.info.subtitle}\n${this.testingSeed() ? `Seed ${this.level.rules.seed}   ·   ` : ''}Try ${this.tries}`,
         Object.assign({ align: 'right', lineSpacing: 4 }, small)
       )
       .setOrigin(1, 0)
@@ -214,6 +224,11 @@ class RunScene extends Phaser.Scene {
         .setDepth(DEPTH.hud)
     );
     this.updateStopMarks();
+    // Endless has no end, so no progress bar: just checkpoint after checkpoint.
+    if (this.endless) {
+      [this.progressBar, ...this.stopMarks].forEach((part) => part.setVisible(false));
+      this.children.list.filter((c) => c.type === 'Rectangle' && c.y === 24 && c.width === barWidth).forEach((c) => c.setVisible(false));
+    }
 
     // Rewards you're holding: the slow-mo button (tap it, or press E) and the magnet icon.
     // The slow-mo button is where your thumbs are: next to the ▲ ▼ buttons if you use them,
@@ -498,7 +513,7 @@ class RunScene extends Phaser.Scene {
   // update() runs about 60 times a second.
   update(time, deltaMs) {
     const realDt = Math.min(deltaMs, 50) / 1000;
-    if (this.state === 'finished' || this.state === 'caught') return;
+    if (this.state === 'finished' || this.state === 'caught' || this.state === 'over') return;
 
     // Tutorial lessons can slow the game right down.
     // So can the slow-mo reward, and big cinematic leaps.
@@ -610,6 +625,8 @@ class RunScene extends Phaser.Scene {
       this.startBreakIn(stop);
       return;
     }
+    // Endless: the next stretch is faster and busier, and more is built further ahead.
+    if (this.endless) this.nextEndlessSection(stop);
     // A checkpoint: remember it, light it up, and ask a question.
     this.state = 'question';
     this.lastCheckpoint = stop.index;
@@ -730,7 +747,7 @@ class RunScene extends Phaser.Scene {
   updateHud() {
     const distance = this.runner.x - TUNING.playerScreenX;
     this.distanceText.setText(Math.max(0, Math.floor(distance / 50)) + ' m');
-    this.progressBar.width = Math.max(1, this.progressBarWidth * Phaser.Math.Clamp(this.runner.x / this.level.end, 0, 1));
+    if (!this.endless) this.progressBar.width = Math.max(1, this.progressBarWidth * Phaser.Math.Clamp(this.runner.x / this.level.end, 0, 1));
 
     // Fade the hint away once the player has tried both moves a couple of times,
     // or after 15 seconds, or at the first stop.
@@ -850,6 +867,7 @@ class RunScene extends Phaser.Scene {
   }
 
   backToText() {
+    if (this.endless) return 'No revive left: the run is over!';
     return this.lastCheckpoint >= 0 ? 'Back to the last checkpoint…' : 'Back to the start…';
   }
 
@@ -943,12 +961,32 @@ class RunScene extends Phaser.Scene {
   }
 
   backToCheckpoint() {
+    // Endless: there's no going back. The run is over.
+    if (this.endless) {
+      this.runOver();
+      return;
+    }
     this.scene.restart({
       tries: this.tries + 1,
       levelIndex: this.levelIndex,
       checkpoint: this.lastCheckpoint,
       stats: this.stats,
     });
+  }
+
+  // Endless: after checkpoint `stop`, run at the next section's speed, and build another
+  // section ahead (so there are always two ready), adding it to everything that's drawn.
+  nextEndlessSection(stop) {
+    const next = this.level.sections[stop.index + 1];
+    this.speed = next.speed;
+    this.enemies.speed = next.speed;
+    while (this.level.sections.length < stop.index + 3) {
+      const added = addEndlessSection(this.level, runnerPhysics());
+      this.obstacles.spawner.items.push(...added.things.filter((t) => !t.enemy));
+      this.enemies.spawner.items.push(...added.things.filter((t) => t.enemy));
+      added.leaps.forEach((leap) => this.leaps.drawChevrons(leap));
+      // (Rooftops, puddles and crumbling roofs are read straight from the level's lists.)
+    }
   }
 
   // The swarm catches up (and remembers it, even if you go back to a checkpoint).
@@ -977,9 +1015,32 @@ class RunScene extends Phaser.Scene {
         this.tweens.add({ targets: part, x: screenX + Math.cos(i) * 34, y: screenY + Math.sin(i) * 34, duration: 500, ease: 'Quad.easeOut' });
       });
     });
-    this.time.delayedCall(1100, () => {
-      this.scene.launch('GameOverScene', { levelIndex: this.levelIndex, metres: Math.max(0, Math.floor((this.runner.x - TUNING.playerScreenX) / 50)) });
-    });
+    this.time.delayedCall(1100, () => this.showGameOver(true));
+  }
+
+  // How far you've run, in metres (as shown at the top left).
+  metresRun() {
+    return Math.max(0, Math.floor((this.runner.x - TUNING.playerScreenX) / 50));
+  }
+
+  // Endless: you went down and couldn't get back up. The run is over.
+  runOver() {
+    this.state = 'over';
+    setMusicMood(this, 'calm');
+    (this.downMessages || []).forEach((text) => text.destroy());
+    this.showGameOver(false);
+  }
+
+  // The "Caught!" or "Run over!" screen. (Endless: saves your best distance first.)
+  showGameOver(caught) {
+    const metres = this.metresRun();
+    const data = { levelIndex: this.levelIndex, metres, caught };
+    if (this.endless) {
+      const best = endlessBest();
+      Object.assign(data, { endless: true, best: Math.max(best, metres), newBest: metres > best, checkpoints: this.lastCheckpoint + 1 });
+      if (metres > best) saveEndlessBest(metres);
+    }
+    this.scene.launch('GameOverScene', data);
   }
 
   // Reached the safehouse: walk inside, then show the "Level complete!" screen.

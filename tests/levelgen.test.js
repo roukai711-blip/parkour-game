@@ -19,6 +19,21 @@ const ruleSets = LEVELS.map((level, i) => {
 });
 ruleSets.push({ runSpeed: 380, gapMax: 230, stepUpMax: 95, buildingMin: 450, minJumpWindow: 0.25, sectionLength: 380 * 60 });
 
+// Endless mode: sections from the start (like level 5) to the hardest (and beyond), starting
+// from roofs at different heights (each section starts level with the checkpoint before it).
+const { endlessRules } = require('../src/levels.js');
+const ENDLESS_SECTIONS = [0, 5, 9, 14, 30];
+const endlessRulesFor = (k) => endlessRules(k, 1, [420, 300, 460][k % 3]);
+ENDLESS_SECTIONS.forEach((k) => {
+  const rules = endlessRulesFor(k);
+  delete rules.seed;
+  ruleSets.push(rules);
+});
+// Every set of rules with a name, for the checks further down.
+const NAMED_RULES = LEVELS.map((level, i) => ({ name: level.name, rules: () => levelRules(i) })).concat(
+  ENDLESS_SECTIONS.map((k) => ({ name: `Endless section ${k}`, rules: () => endlessRulesFor(k) }))
+);
+
 for (const extra of ruleSets) {
   for (let seed = 1; seed <= 300; seed++) {
     const rules = Object.assign({ seed }, extra);
@@ -91,7 +106,8 @@ for (const extra of ruleSets) {
     const level = generateLevel(Object.assign({ seed }, extra));
     const r = level.rules;
     const speed = r.runSpeed;
-    check(level.things.length > Math.min(10, level.end / 4000), `seed ${seed}: too few obstacles`); // (the short tutorial has fewer)
+    // Enough obstacles (Endless sections are checked below: they make a quiet section again).
+    if (r.stops.length > 1) check(level.things.length >= Math.min(10, level.end / 8000), `seed ${seed}: too few obstacles`);
     level.things.forEach((t, i) => {
       const b = level.buildings[t.building];
       check(THING_TYPES[t.type] && t.move === THING_TYPES[t.type].move, `seed ${seed}: bad obstacle type`);
@@ -166,9 +182,9 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
 {
   const { LEVELS: L, levelRules: rulesFor } = require('../src/levels.js');
   let walls = 0;
-  L.forEach((level, i) => {
+  NAMED_RULES.forEach((level) => {
     for (let seed = 1; seed <= 100; seed++) {
-      const lv = generateLevel(Object.assign(rulesFor(i), { seed }));
+      const lv = generateLevel(Object.assign(level.rules(), { seed }));
       for (const t of lv.things.filter((x) => x.type === 'tallWall')) {
         walls++;
         assert.ok(lv.rules.wallJumps, `${level.name}: tall wall but no wall-jumps`);
@@ -211,9 +227,9 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
     return false;
   }
   let chips = 0;
-  L.forEach((level, i) => {
+  NAMED_RULES.forEach((level) => {
     for (let seed = 1; seed <= 100; seed++) {
-      const lv = generateLevel(Object.assign(rulesFor(i), { seed }));
+      const lv = generateLevel(Object.assign(level.rules(), { seed }));
       const r = lv.rules;
       const p = lv.physics;
       assert.ok(lv.chips.length === r.chipsOnRoute, `${level.name} seed ${seed}: ${lv.chips.length} chips`);
@@ -267,10 +283,10 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
   const { LEVELS: L, levelRules: rulesFor } = require('../src/levels.js');
   const { latestLanding: landingOf, kickAirTime: airOf, chipTotal } = require('../src/levelgen.js');
   let hatches = 0;
-  L.forEach((level, i) => {
-    if (rulesFor(i).secretRoom === false) return; // the tutorial has none (checked below)
+  NAMED_RULES.forEach((level) => {
+    if (level.rules().secretRoom === false) return; // the tutorial has none (checked below)
     for (let seed = 1; seed <= 300; seed++) {
-      const lv = generateLevel(Object.assign(rulesFor(i), { seed }));
+      const lv = generateLevel(Object.assign(level.rules(), { seed }));
       const r = lv.rules;
       const h = lv.hatch;
       const where = `${level.name} seed ${seed}`;
@@ -341,8 +357,8 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
   }
   let puddles = 0;
   let narrowest = Infinity;
-  L.forEach((level, i) => {
-    const base = rulesFor(i);
+  NAMED_RULES.forEach((level) => {
+    const base = level.rules();
     for (let seed = 1; seed <= 300; seed++) {
       const lv = generateLevel(Object.assign({}, base, { seed }));
       const r = lv.rules;
@@ -380,9 +396,9 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
 {
   const { LEVELS: L, levelRules: rulesFor } = require('../src/levels.js');
   let counts = { landing: 0, edge: 0 };
-  L.forEach((level, i) => {
+  NAMED_RULES.forEach((level) => {
     for (let seed = 1; seed <= 300; seed++) {
-      const lv = generateLevel(Object.assign(rulesFor(i), { seed }));
+      const lv = generateLevel(Object.assign(level.rules(), { seed }));
       const r = lv.rules;
       const speed = r.runSpeed;
       const p = lv.physics;
@@ -429,12 +445,13 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
 {
   const { LEVELS: L, levelRules: rulesFor } = require('../src/levels.js');
   let leaps = 0;
-  L.forEach((level, i) => {
+  NAMED_RULES.forEach((level) => {
     for (let seed = 1; seed <= 300; seed++) {
-      const lv = generateLevel(Object.assign(rulesFor(i), { seed }));
+      const lv = generateLevel(Object.assign(level.rules(), { seed }));
       const r = lv.rules;
       const where = `${level.name} seed ${seed}`;
-      assert.ok(lv.leaps.length >= 1 && lv.leaps.length <= r.leaps, `${where}: ${lv.leaps.length} big leaps`);
+      const fewest = r.stops.length > 1 ? 1 : 0; // (a short Endless section may not have one)
+      assert.ok(lv.leaps.length >= fewest && lv.leaps.length <= r.leaps, `${where}: ${lv.leaps.length} big leaps`);
       lv.leaps.forEach((leap, k) => {
         leaps++;
         const b = lv.buildings[leap.building];
@@ -449,4 +466,42 @@ console.log(`All ${checks} checks passed (${simulated} simulated jumps).`);
     }
   });
   console.log(`Big leaps: ${leaps} checked, all at fair gaps.`);
+}
+
+// Endless runs: sections join end to end (no overlaps, checkpoints numbered in order, each
+// section starting level with the checkpoint roof before it), the speed goes up to the top
+// speed and stays there, and every section has at least a few obstacles.
+{
+  const L2 = require('../src/levels.js');
+  global.generateLevel = generateLevel;
+  global.endlessRules = L2.endlessRules;
+  global.LEVELS = L2.LEVELS;
+  const { startEndless, addEndlessSection, ENDLESS_FEWEST_THINGS } = require('../src/endless.js');
+  let sections = 0;
+  for (let run = 1; run <= 40; run++) {
+    const level = startEndless(run * 7777);
+    while (level.sections.length < 25) addEndlessSection(level);
+    sections += level.sections.length;
+    const where = `Endless run ${run}`;
+    for (let i = 1; i < level.buildings.length; i++) {
+      const a = level.buildings[i - 1];
+      const b = level.buildings[i];
+      assert.ok(b.x >= a.x + a.width - 1e-6, `${where}: rooftops overlap`);
+    }
+    level.stops.forEach((stop, i) => assert.ok(stop.index === i && stop.type === 'checkpoint', `${where}: checkpoint ${i} is wrong`));
+    level.sections.forEach((sec, k) => {
+      assert.strictEqual(sec.speed, Math.min(L2.ENDLESS.topSpeed, L2.ENDLESS.startSpeed + L2.ENDLESS.speedStep * k), `${where}: section ${k} speed`);
+      const next = level.sections[k + 1];
+      const end = next ? next.startX : level.end;
+      const things = level.things.filter((t) => t.x >= sec.startX && t.x < end).length;
+      assert.ok(things >= ENDLESS_FEWEST_THINGS, `${where}: section ${k} has only ${things} obstacles`);
+      if (k > 0) {
+        // Starts level with the checkpoint roof before it, right where that roof ends.
+        const first = level.buildings.find((b) => b.x === sec.startX);
+        const before = level.buildings[level.buildings.indexOf(first) - 1];
+        assert.ok(first && before.stop && first.top === before.top && before.x + before.width === first.x, `${where}: section ${k} doesn't follow on from its checkpoint`);
+      }
+    });
+  }
+  console.log(`Endless: ${sections} sections in 40 runs checked: joined up, speeds right, never empty.`);
 }

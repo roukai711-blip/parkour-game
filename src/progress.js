@@ -38,11 +38,28 @@ function clearProgress() {
   }
 }
 
+// Endless mode: unlocked by finishing the last level. The title screen says
+// "Endless unlocked!" once (endlessAnnounced), and your best distance (metres) is saved.
+function endlessUnlocked() {
+  return !!loadProgress().endlessUnlocked || testingUnlockAll();
+}
+
+function endlessBest() {
+  return loadProgress().endlessBest || 0;
+}
+
+function saveEndlessBest(metres) {
+  const progress = loadProgress();
+  progress.endlessBest = Math.max(progress.endlessBest || 0, metres);
+  saveProgress(progress);
+}
+
 // Call when a level is finished. Unlocks the next one and keeps the best time.
 // Returns true if this was a new best time.
 function completeLevel(levelIndex, seconds) {
   const progress = loadProgress();
   progress.unlocked = Math.max(progress.unlocked, Math.min(levelIndex + 2, LEVELS.length));
+  if (levelIndex === LEVELS.length - 1) progress.endlessUnlocked = true; // the last level unlocks Endless
   if (!progress.completed.includes(levelIndex)) progress.completed.push(levelIndex);
   const best = progress.bestTimes[levelIndex];
   const newBest = best === undefined || seconds < best;

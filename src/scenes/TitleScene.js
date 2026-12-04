@@ -41,6 +41,20 @@ class TitleScene extends Phaser.Scene {
     this.buttons.add(GAME_WIDTH / 2, 368, 140, 58, 'Settings', () => this.openSettings());
     this.buttons.add(GAME_WIDTH / 2 + 150, 368, 140, 58, 'Credits', () => this.openCredits());
 
+    // Just finished the last level? Say Endless is unlocked (once).
+    const progress = loadProgress();
+    if (progress.endlessUnlocked && !progress.endlessAnnounced) {
+      progress.endlessAnnounced = true;
+      saveProgress(progress);
+      const news = this.add
+        .text(GAME_WIDTH / 2, 226, '∞ Endless unlocked! ∞', uiFont(26, COLORS.neonYellow))
+        .setOrigin(0.5)
+        .setShadow(0, 0, COLORS.neonYellow, 12, true, true)
+        .setDepth(5);
+      this.tweens.add({ targets: news, scale: 1.08, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      playSound(this, 'unlock', 0.7);
+    }
+
     this.add.text(GAME_WIDTH - 12, GAME_HEIGHT - 8, 'v2.0', uiFont(14, '#c8b6e8', false)).setOrigin(1, 1).setDepth(5);
   }
 
