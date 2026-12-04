@@ -79,18 +79,42 @@ for (const entry of KNOWLEDGE_QUESTIONS) {
     assert.strictEqual(q.choices[q.answer], entry.a[0]);
   }
 }
-// The bank mixes both kinds about half and half, and deals every knowledge question before repeating one.
-const mixed = new QuestionBank(Math.random, KNOWLEDGE_QUESTIONS);
-const kinds = { maths: 0, knowledge: 0 };
-const dealt = [];
-for (let i = 0; i < 4000; i++) {
-  const q = mixed.next();
-  kinds[q.kind]++;
-  if (q.kind === 'knowledge' && dealt.length < KNOWLEDGE_QUESTIONS.length) dealt.push(q.text);
+// The bank gives about 7 general-knowledge questions in 10, and never asks a question again
+// until every one has been asked, even if the game is closed and opened again in between.
+{
+  const { KNOWLEDGE_SHARE, MATHS_REMEMBERED, memoryStore } = require('../src/questions.js');
+  const store = memoryStore(); // stands in for the browser's saved data
+  let bank = new QuestionBank(Math.random, KNOWLEDGE_QUESTIONS, store);
+  const kinds = { maths: 0, knowledge: 0 };
+  let round = [];
+  const rounds = [];
+  const mathsSeen = [];
+  for (let i = 0; i < 4000; i++) {
+    // Now and then, "close and reopen the game": a new bank, but the same saved history.
+    if (i % 37 === 0) bank = new QuestionBank(Math.random, KNOWLEDGE_QUESTIONS, store);
+    const q = bank.next();
+    kinds[q.kind]++;
+    if (q.kind === 'knowledge') {
+      assert.ok(!round.includes(q.text), `"${q.text}" came round again before every question had been asked`);
+      round.push(q.text);
+      if (round.length === KNOWLEDGE_QUESTIONS.length) {
+        rounds.push(round);
+        round = []; // all asked: they're all available again
+      }
+    } else {
+      mathsSeen.push(q.text);
+    }
+  }
+  const share = kinds.knowledge / 4000;
+  assert.ok(Math.abs(share - KNOWLEDGE_SHARE) < 0.03, `about 7 in 10 should be general knowledge: ${JSON.stringify(kinds)}`);
+  assert.ok(rounds.length >= 30, 'the questions come round again once they have all been asked');
+  // Maths: no repeats within the remembered stretch.
+  for (let k = 0; k + MATHS_REMEMBERED <= mathsSeen.length; k += MATHS_REMEMBERED) {
+    const stretch = mathsSeen.slice(k, k + MATHS_REMEMBERED);
+    assert.strictEqual(new Set(stretch).size, stretch.length, 'a maths question was repeated too soon');
+  }
+  console.log(`General knowledge: ${KNOWLEDGE_QUESTIONS.length} questions checked; over 4000 questions: ${JSON.stringify(kinds)}, ${rounds.length} full rounds with no repeats (across "reopening" the game)`);
 }
-assert.ok(kinds.knowledge > 1700 && kinds.maths > 1700, 'roughly half and half: ' + JSON.stringify(kinds));
-assert.strictEqual(new Set(dealt).size, KNOWLEDGE_QUESTIONS.length, 'a knowledge question came round again too soon');
-console.log(`General knowledge: ${KNOWLEDGE_QUESTIONS.length} questions checked; mix over 4000 questions: ${JSON.stringify(kinds)}`);
 
 // ----- The break-in puzzle picker -----
 const { pickPuzzle } = require('../src/puzzles/picker.js');

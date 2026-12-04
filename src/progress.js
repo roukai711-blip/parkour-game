@@ -25,11 +25,14 @@ function saveProgress(progress) {
   }
 }
 
-// Forget all progress: levels finished, best times, data chips, and the tips you've
-// already learned. (Settings like controls and volume are kept: they're saved separately.)
+// Forget all progress: levels finished, best times, data chips, the tips you've already
+// learned, and which questions have been asked. (Settings like controls and volume are kept: they're saved separately.)
 function clearProgress() {
   try {
     localStorage.removeItem(PROGRESS_KEY);
+    // The question history too (which questions have been asked), so they all come round again.
+    localStorage.removeItem('neonRooftops.knowledgeAsked');
+    localStorage.removeItem('neonRooftops.mathsAsked');
   } catch (e) {
     // Nothing saved anyway.
   }
