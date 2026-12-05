@@ -52,7 +52,8 @@ class RunScene extends Phaser.Scene {
     // Endless mode (see endless.js): checkpoint after checkpoint, getting harder, until you fail.
     this.endless = !!data.endless;
     this.levelIndex = this.endless ? -1 : data.levelIndex || 0;
-    this.info = this.endless ? ENDLESS : LEVELS[this.levelIndex]; // name, subtitle and sky
+    this.info = this.endless ? ENDLESS : levelInfo(this.levelIndex); // name, subtitle and sky
+    this.lava = this.info.theme === 'lava'; // the lava test level (see lava.js)
     // Difficulty: how fast the whole game runs, and how many hearts you have.
     this.difficulty = currentDifficulty();
     this.maxHearts = this.difficulty.hearts;
@@ -77,6 +78,7 @@ class RunScene extends Phaser.Scene {
     drawNightSky(this, sky);
     this.skyline = drawSkyline(this, sky);
     if (sky.storm) this.storm = new Storm(this); // rain and lightning (level 5)
+    if (this.lava) drawLava(this, this.skyline); // a lava sea below, embers, a red-hot city (the lava test level)
     this.city = new City(this, this.level, (index) => index <= this.lastCheckpoint);
 
     // Start at the beginning, or at the last checkpoint reached.
@@ -672,11 +674,11 @@ class RunScene extends Phaser.Scene {
 
   // The first electric puddle in level 2 gets a tip.
   puddleTip() {
-    if (this.puddleTipShown || this.levelIndex !== 1 || this.state !== 'running') return;
+    if (this.puddleTipShown || (this.levelIndex !== 1 && !this.lava) || this.state !== 'running') return;
     const first = this.level.puddles.find((p) => p.x > this.runner.front);
     if (first && first.x - this.runner.front < 450) {
       this.puddleTipShown = true;
-      this.floatingTip('⚡ Electric puddle! Jump over it!', COLORS.neonCyan);
+      this.floatingTip(this.lava ? '🔥 A lava pool! Jump over it!' : '⚡ Electric puddle! Jump over it!', this.lava ? COLORS.neonYellow : COLORS.neonCyan);
     }
   }
 
@@ -870,7 +872,9 @@ class RunScene extends Phaser.Scene {
     this.fellThrough = this.crumble.brokenAt(this.runner.x);
     const crack = this.fellThrough;
     const tip = !crack
-      ? 'Jump the gaps between buildings'
+      ? this.lava
+        ? "Don't fall in the lava!"
+        : 'Jump the gaps between buildings'
       : crack.kind === 'landing'
         ? 'Cracked roofs break: jump again quickly!'
         : 'Crumbling edge: jump a little earlier!';
@@ -888,7 +892,7 @@ class RunScene extends Phaser.Scene {
       robot: 'Jump over robots',
       drone: 'Slide under drones',
       tallWall: 'Jump when you touch the wall!',
-      puddle: 'Jump over electric puddles',
+      puddle: this.lava ? 'Jump over lava pools' : 'Jump over electric puddles',
     };
     const tip = isLaser(thing, this.level.rules) ? 'Slide under lasers' : tips[thing.type];
 

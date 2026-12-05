@@ -147,7 +147,7 @@ const SECTION_TIME = 33;
 // whatever the speed. For testing, you can try any seed by adding ?seed=123 to
 // the end of the web address.
 function levelRules(levelIndex) {
-  const level = LEVELS[levelIndex];
+  const level = levelInfo(levelIndex);
   const rules = Object.assign({ seed: level.seed }, level.rules);
   rules.sectionLength = rules.runSpeed * (level.sectionTime || SECTION_TIME);
   if (typeof window !== 'undefined') {
@@ -155,6 +155,34 @@ function levelRules(levelIndex) {
     if (fromAddress && /^\d+$/.test(fromAddress)) rules.seed = Number(fromAddress);
   }
   return rules;
+}
+
+// ---------------------------------------------------------------------------
+// Test levels: tried out while testing (shown on the level select only while the testing
+// switch is on). They're kept apart from LEVELS, so they don't change unlocking, the ending,
+// chip totals or runner colours. Played like any level: { levelIndex: 'lava' }.
+const TEST_LEVELS = {
+  lava: {
+    name: 'Lava',
+    subtitle: 'Molten (test)',
+    seed: 95, // every obstacle type, 5 tall walls, 8 lava pools, 8 crumbling roofs, slopes and ramps
+    theme: 'lava', // a red-hot sky, a lava sea below, embers, and lava pools instead of electric puddles
+    rules: Object.assign({}, LEVELS[2].rules, {
+      puddles: 8, // (lava pools)
+      landingCracks: 4,
+      edgeCracks: 4,
+    }),
+    sky: { top: 0x1a0306, bottom: 0xd8441a, moon: 0xff9a5c, moonY: 150, stars: 12 },
+  },
+};
+
+// A level's details (name, subtitle, sky...) by its index (0 to 4) or test name ('lava').
+function levelInfo(levelIndex) {
+  return LEVELS[levelIndex] || TEST_LEVELS[levelIndex];
+}
+
+function isTestLevel(levelIndex) {
+  return !!TEST_LEVELS[levelIndex];
 }
 
 // ---------------------------------------------------------------------------
@@ -224,5 +252,5 @@ function runnerPhysics() {
 
 // Let Node.js (used for the tests) load this file too. Browsers ignore this.
 if (typeof module !== 'undefined') {
-  module.exports = { LEVELS, levelRules, ENDLESS, endlessRules };
+  module.exports = { LEVELS, TEST_LEVELS, levelInfo, levelRules, ENDLESS, endlessRules };
 }

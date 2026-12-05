@@ -69,7 +69,9 @@ class City {
     const parts = [];
 
     // What you see: the building, a glowing yellow roof edge, and lit-up side edges.
-    parts.push(scene.add.tileSprite(b.x, b.top, b.width, height, 'facade').setOrigin(0, 0).setDepth(DEPTH.buildings));
+    const facadePicture = scene.add.tileSprite(b.x, b.top, b.width, height, 'facade').setOrigin(0, 0).setDepth(DEPTH.buildings);
+    if (scene.lava) facadePicture.setTint(LAVA_TINT); // (the lava level: lit red-hot from below)
+    parts.push(facadePicture);
     // A darker band just under the roof edge, like a ledge.
     parts.push(scene.add.rectangle(b.x, b.top, b.width, 10, COLORS.roofDetail, 1).setOrigin(0, 0).setDepth(DEPTH.buildings));
     parts.push(scene.add.rectangle(b.x, b.top - 3, b.width, 6, COLORS.roofEdge, 0.25).setOrigin(0, 0).setDepth(DEPTH.buildings));
@@ -124,6 +126,7 @@ class City {
     const outline = xs.sort((p, q) => p - q).map((x) => [x, surfaceTop(b, x)]);
     // The facade, cut to that outline (a mask), and its lit side edges.
     const facade = scene.add.tileSprite(b.x, highest, b.width, bottom - highest, 'facade').setOrigin(0, 0).setDepth(DEPTH.buildings);
+    if (scene.lava) facade.setTint(LAVA_TINT);
     const cut = scene.make.graphics({ add: false });
     cut.fillStyle(0xffffff).beginPath().moveTo(b.x, bottom);
     outline.forEach(([x, y]) => cut.lineTo(x, y));
