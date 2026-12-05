@@ -1096,15 +1096,18 @@ class RunScene extends Phaser.Scene {
     this.runner.body.setAllowGravity(false);
     playSound(this, 'hit', 0.8);
     setMusicMood(this, 'calm');
+    // The swarm rushes in from where it is on the screen and surrounds the runner.
     const screenX = this.runner.x - this.cameras.main.scrollX;
     const screenY = Math.min(this.runner.picture.y, GAME_HEIGHT - 40) - 30;
+    playSound(this, 'drone', 0.9);
+    this.swarm.glow.setAlpha(1);
     this.swarm.drones.forEach((d, i) => {
-      [d.drone, d.eye].forEach((part) => {
-        part.setVisible(true);
-        this.tweens.add({ targets: part, x: screenX + Math.cos(i) * 34, y: screenY + Math.sin(i) * 34, duration: 500, ease: 'Quad.easeOut' });
-      });
+      const tx = screenX + Math.cos(i) * 34;
+      const ty = screenY + Math.sin(i) * 34;
+      this.tweens.add({ targets: d.drone, x: tx, y: ty, duration: 800, delay: i * 40, ease: 'Quad.easeIn', onStart: () => d.drone.setVisible(true) });
+      this.tweens.add({ targets: d.eye, x: tx + 6, y: ty - 2, duration: 800, delay: i * 40, ease: 'Quad.easeIn', onStart: () => d.eye.setVisible(true) });
     });
-    this.time.delayedCall(1100, () => this.showGameOver(true));
+    this.time.delayedCall(1500, () => this.showGameOver(true));
   }
 
   // How far you've run, in metres (as shown at the top left).
