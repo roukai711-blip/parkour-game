@@ -976,3 +976,16 @@ running). Gold chips don't count towards the other colours.
    steps; they're drawn with the city's facade and glowing edges.
    *Test:* every slope, stair and ramp follows the rules above; robot players finish every level
    (jumping early, in the middle and late) without falling through or getting stuck.
+
+## Version 2: a lava test level
+
+- A **test level** to try out a new theme: **Lava** ("Molten (test)"), played from a **🌋 Lava (test)**
+  button on the level select while the testing switch is on.
+- Rules like level 3 (wall-jumps, lasers, crumbling roofs, slopes and ramps, the swarm, a secret
+  room), with **8 lava pools** and **8 crumbling roofs**.
+- The look: a red-hot sky and city, a **glowing, rolling lava sea** at the bottom (seen in the gaps),
+  **embers** drifting up, and **lava pools** (bubbling) instead of electric puddles. Falling in says
+  "Don't fall in the lava!".
+- Kept apart from levels 1 to 5 (`TEST_LEVELS` in `src/levels.js`): finishing it doesn't unlock
+  anything or save a best time, and its chips don't count towards runner colours. If it's a hit, it
+  can become a real level 6.

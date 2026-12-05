@@ -24,12 +24,13 @@ class LevelCompleteScene extends Phaser.Scene {
       .setShadow(0, 0, COLORS.neonYellow, 14, true, true)
       .setScale(0.4);
     this.tweens.add({ targets: title, scale: 1, duration: 450, ease: 'Back.easeOut' });
-    this.add.text(GAME_WIDTH / 2, 150, LEVELS[this.levelIndex].name + ': you reached the safehouse', uiFont(22, '#c8d8e0', false)).setOrigin(0.5);
+    this.add.text(GAME_WIDTH / 2, 150, levelInfo(this.levelIndex).name + ': you reached the safehouse', uiFont(22, '#c8d8e0', false)).setOrigin(0.5);
+    const test = isTestLevel(this.levelIndex); // (a test level: nothing is saved or unlocked)
 
     // How the run went. Finishing saves your progress (and unlocks the next level).
     const s = this.stats;
     const seconds = Math.round((Date.now() - s.startTime) / 1000);
-    const newBest = completeLevel(this.levelIndex, seconds);
+    const newBest = test ? false : completeLevel(this.levelIndex, seconds);
     const time = formatTime(seconds) + (newBest ? '  (best!)' : '');
     const lines = [
       ['Time', time],
@@ -47,12 +48,14 @@ class LevelCompleteScene extends Phaser.Scene {
 
     // What next?
     this.buttons = new ButtonGroup(this);
-    const hasNext = this.levelIndex + 1 < LEVELS.length;
+    const hasNext = !test && this.levelIndex + 1 < LEVELS.length;
     const choices = [];
     if (hasNext) choices.push(['Next level', () => this.play(this.levelIndex + 1)]);
     choices.push(['Play again', () => this.play(this.levelIndex)]);
     choices.push(['Levels', () => this.toLevels()]);
-    if (!hasNext) {
+    if (test) {
+      this.add.text(GAME_WIDTH / 2, 392, 'Test level: thanks for trying it!', uiFont(22, COLORS.neonPink)).setOrigin(0.5);
+    } else if (!hasNext) {
       // The last level: on to the ending.
       choices.unshift(['The end ★', () => this.toEnding()]);
       this.add.text(GAME_WIDTH / 2, 392, 'You finished every level. Amazing!', uiFont(22, COLORS.neonPink)).setOrigin(0.5);

@@ -67,6 +67,10 @@ class LevelSelectScene extends Phaser.Scene {
       });
       this.buttons.add(130, 462, 200, 54, '🏆 Top runs', () => this.scene.start('TopRunsScene'), { size: 22, color: 0xffe14f });
     }
+    // Test levels, only while testing.
+    if (testingUnlockAll()) {
+      this.buttons.add(GAME_WIDTH - 130, 462, 200, 54, '🌋 Lava (test)', () => this.play('lava'), { size: 22, color: 0xff7a1f });
+    }
 
     // Difficulty: tap to change (Easy → Normal → Hard). It's saved with your settings.
     const difficulty = currentDifficulty();

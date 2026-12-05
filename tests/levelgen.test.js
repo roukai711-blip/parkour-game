@@ -30,7 +30,14 @@ ENDLESS_SECTIONS.forEach((k) => {
   ruleSets.push(rules);
 });
 // Every set of rules with a name, for the checks further down.
+const { TEST_LEVELS } = require('../src/levels.js');
+Object.keys(TEST_LEVELS).forEach((key) => {
+  const rules = levelRules(key);
+  delete rules.seed;
+  ruleSets.push(rules);
+});
 const NAMED_RULES = LEVELS.map((level, i) => ({ name: level.name, rules: () => levelRules(i) })).concat(
+  Object.keys(TEST_LEVELS).map((key) => ({ name: TEST_LEVELS[key].name, rules: () => levelRules(key) })),
   ENDLESS_SECTIONS.map((k) => ({ name: `Endless section ${k}`, rules: () => endlessRulesFor(k) }))
 );
 
