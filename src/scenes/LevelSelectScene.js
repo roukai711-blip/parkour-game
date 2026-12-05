@@ -39,7 +39,7 @@ class LevelSelectScene extends Phaser.Scene {
         [1, level.sky.bottom, 1],
       ]);
 
-      const status = !unlocked ? '🔒 Locked' : done ? `✓ Best time ${formatTime(best)}` : 'Not finished yet';
+      const status = !unlocked ? '🔒 Locked' : done ? (best === undefined ? '✓ Finished' : `✓ Best time ${formatTime(best)}`) : 'Not finished yet';
       const button = this.buttons.add(x, y, width, 290, '', () => this.play(i), { enabled: unlocked });
       const swatch = this.add.image(x, y - 70, swatchKey);
       const moon = this.add.circle(x + width / 2 - 40, y - 90, 12, level.sky.sun || level.sky.moon || 0x8fa3c8).setAlpha(level.sky.sun || level.sky.moon ? 1 : 0);
@@ -58,12 +58,14 @@ class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     // Endless mode: unlocked by finishing the last level (or while testing).
+    // Beside it: the Endless leaderboards ("Top runs").
     if (endlessUnlocked()) {
       const best = endlessBest();
-      this.buttons.add(GAME_WIDTH / 2, 462, 440, 54, `∞  Endless${best ? `  ·  best ${best} m` : ''}`, () => this.scene.start('NameEntryScene'), {
+      this.buttons.add(GAME_WIDTH / 2, 462, 380, 54, `∞  Endless${best ? `  ·  best ${best} m` : ''}`, () => this.scene.start('NameEntryScene'), {
         color: 0xff4fd8,
         size: 24,
       });
+      this.buttons.add(130, 462, 200, 54, '🏆 Top runs', () => this.scene.start('TopRunsScene'), { size: 22, color: 0xffe14f });
     }
 
     // Difficulty: tap to change (Easy → Normal → Hard). It's saved with your settings.

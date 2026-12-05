@@ -151,8 +151,8 @@ class SecretRoomScene extends Phaser.Scene {
     // The on-screen jump and slide buttons, if they're chosen in Settings
     // (made the same way as on the running screen).
     if (loadSettings().controls === 'buttons') {
-      RunScene.prototype.makeHudButton.call(this, GAME_WIDTH - 62, 352, 64, '▲', () => this.runner.requestJump(), 96);
-      RunScene.prototype.makeHudButton.call(this, GAME_WIDTH - 62, 452, 64, '▼', () => this.runner.requestSlide(), 96);
+      makeJumpSlideButton(this, 'jump', () => this.runner.requestJump());
+      makeJumpSlideButton(this, 'slide', () => this.runner.requestSlide());
     }
     this.tip('Secret room! Grab the chips.', COLORS.neonCyan);
   }

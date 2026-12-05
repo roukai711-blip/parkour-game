@@ -88,19 +88,29 @@ class GameOverScene extends Phaser.Scene {
 
 // The Endless leaderboard for a difficulty (top 10 on this device), drawn with its top-middle
 // at x, y. highlight: the place (1 = top) to light up, for the run just finished.
-function drawLeaderboard(scene, x, y, difficulty, highlight = 0) {
+function drawLeaderboard(scene, x, y, difficulty, highlight = 0, scale = 1) {
   const board = endlessLeaderboard(difficulty.key);
-  scene.add.text(x, y, `Top runs · ${difficulty.name}`, uiFont(22, COLORS.neonYellow)).setOrigin(0.5);
+  const px = (n) => Math.round(n * scale); // (bigger on the Top runs screen)
+  scene.add.text(x, y, `Top runs · ${difficulty.name}`, uiFont(px(22), COLORS.neonYellow)).setOrigin(0.5);
   if (!board.length) {
-    scene.add.text(x, y + 60, 'No runs yet.\nBe the first!', uiFont(18, '#c8d8e0', false)).setOrigin(0.5);
+    scene.add.text(x, y + px(60), 'No runs yet.\nBe the first!', uiFont(px(18), '#c8d8e0', false)).setOrigin(0.5);
     return;
   }
   board.forEach((run, i) => {
-    const rowY = y + 32 + i * 22;
+    const rowY = y + px(32) + i * px(22);
     const lit = i + 1 === highlight;
     const colour = lit ? COLORS.neonYellow : i === 0 ? COLORS.neonCyan : COLORS.white;
-    scene.add.text(x - 140, rowY, `${i + 1}.`, uiFont(16, colour, lit)).setOrigin(0, 0.5);
-    scene.add.text(x - 110, rowY, run.name, uiFont(16, colour, lit)).setOrigin(0, 0.5);
-    scene.add.text(x + 140, rowY, `${run.metres} m`, uiFont(16, colour, lit)).setOrigin(1, 0.5);
+    scene.add.text(x - px(150), rowY, `${i + 1}.`, uiFont(px(16), colour, lit)).setOrigin(0, 0.5);
+    scene.add.text(x - px(122), rowY, run.name, uiFont(px(16), colour, lit)).setOrigin(0, 0.5);
+    scene.add.text(x + px(82), rowY, `${run.metres} m`, uiFont(px(16), colour, lit)).setOrigin(1, 0.5);
+    scene.add.text(x + px(94), rowY, shortDate(run.date), uiFont(px(13), lit ? COLORS.neonYellow : '#8f7fb8', false)).setOrigin(0, 0.5);
   });
+}
+
+// "2026-12-04" -> "4 Dec" (and nothing for runs saved before dates were kept).
+function shortDate(date) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || '');
+  if (!m) return '';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${+m[3]} ${months[+m[2] - 1]}`;
 }

@@ -18,6 +18,20 @@
 const BRAKE_DISTANCE = 160;
 // How long it takes to get back up to full speed after a stop, in seconds.
 const SPEED_UP_TIME = 0.6;
+// The on-screen jump and slide buttons (chosen in Settings), on the right where your thumb is.
+// size: how big they're drawn. hit: the area you can tap (in the middle of the button, or a
+// little off it). The jump button's tap area reaches well above it (thumbs often land high),
+// and the two tap areas don't overlap, so one tap never does both.
+const JUMP_SLIDE_BUTTONS = {
+  jump: { x: GAME_WIDTH - 66, y: 330, size: 84, label: '▲', hit: { x: GAME_WIDTH - 66, y: 300, w: 132, h: 200 } }, // y 200 to 400
+  slide: { x: GAME_WIDTH - 66, y: 458, size: 84, label: '▼', hit: { x: GAME_WIDTH - 66, y: 470, w: 132, h: 140 } }, // y 400 to 540
+};
+
+function makeJumpSlideButton(scene, which, onPress) {
+  const b = JUMP_SLIDE_BUTTONS[which];
+  return RunScene.prototype.makeHudButton.call(scene, b.x, b.y, b.size, b.label, onPress, 0, b.hit);
+}
+
 // The slow-mo reward: how slow, and for how many seconds.
 const SLOWMO_SPEED = 0.5;
 const SLOWMO_TIME = 5;
@@ -265,8 +279,8 @@ class RunScene extends Phaser.Scene {
 
     // The optional on-screen buttons (chosen in Settings): jump on top, slide below,
     // on the right where your thumb is. Their tap areas are bigger than the drawn buttons.
-    this.jumpButton = this.makeHudButton(GAME_WIDTH - 62, 352, 64, '▲', () => this.runner.requestJump(), 96);
-    this.slideButton = this.makeHudButton(GAME_WIDTH - 62, 452, 64, '▼', () => this.runner.requestSlide(), 96);
+    this.jumpButton = makeJumpSlideButton(this, 'jump', () => this.runner.requestJump());
+    this.slideButton = makeJumpSlideButton(this, 'slide', () => this.runner.requestSlide());
     this.updateControlButtons();
     // Settings can change while paused: check them again when the game carries on.
     this.events.on('resume', () => {
@@ -307,10 +321,12 @@ class RunScene extends Phaser.Scene {
 
   // A round, see-through button that stays on the screen.
   // size: how big it's drawn. hitSize: how big the area you can tap is.
-  makeHudButton(x, y, size, label, onPress, hitSize = size + 16) {
+  // hitArea (optional): { x, y, w, h } for a tap area of a different shape (see JUMP_SLIDE_BUTTONS).
+  makeHudButton(x, y, size, label, onPress, hitSize = size + 16, hitArea = null) {
     const circle = this.add.circle(x, y, size / 2, 0x1a0d33, 0.55).setStrokeStyle(2, 0x4ff3ff, 0.8);
     const text = this.add.text(x, y, label, uiFont(Math.round(size * 0.42), COLORS.white)).setOrigin(0.5);
-    const hit = this.add.zone(x, y, hitSize, hitSize).setInteractive();
+    const area = hitArea || { x, y, w: hitSize, h: hitSize };
+    const hit = this.add.zone(area.x, area.y, area.w, area.h).setInteractive();
     hit.isHudButton = true;
     hit.on('pointerdown', () => {
       circle.setFillStyle(0x4ff3ff, 0.5);
@@ -496,7 +512,7 @@ class RunScene extends Phaser.Scene {
   }
 
   placeSlowmoButton() {
-    const [x, y] = loadSettings().controls === 'buttons' ? [GAME_WIDTH - 162, 402] : [62, 452];
+    const [x, y] = loadSettings().controls === 'buttons' ? [GAME_WIDTH - 182, 400] : [62, 452];
     this.slowmoButton.parts.forEach((part) => part.setPosition(x, y));
   }
 
