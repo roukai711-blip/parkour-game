@@ -17,7 +17,8 @@ const SWARM = {
   down: 120, // going down brings it this much closer
   catchAt: 30, // this close and it's caught you
   closeAt: 260, // this close (or closer), "Distract swarm" is always one of the checkpoint rewards
-  visibleFrom: 300, // closer than this, you can see it at the left of the screen
+  screenLeft: -40, // where it's drawn when it's as far back as it gets (just off the left edge)
+  screenNear: 32, // where it's drawn when it catches you: this far behind the runner, on the screen
   glide: 110, // how fast (pixels per second) the swarm you see moves to where it really is
   height: 70, // how high above the rooftops it flies
   rise: 3, // how quickly it follows the rooftops up and down (bigger = quicker)
@@ -32,7 +33,7 @@ class Swarm {
     this.start = start;
     this.distance = distance === undefined ? start : distance;
     // Where you see it: it glides towards `distance` instead of jumping there.
-    this.shown = distance;
+    this.shown = this.distance;
     this.flyY = null; // its height on the screen (follows the rooftops smoothly)
 
     // The warning: a red glow on the left of the screen, stronger as the swarm gets closer.
@@ -88,20 +89,27 @@ class Swarm {
     const step = SWARM.glide * dt;
     this.shown += Phaser.Math.Clamp(this.distance - this.shown, -step, step);
 
+    // How close it is: 0 when as far back as it gets, 1 when it catches you.
+    const near = Phaser.Math.Clamp((this.start - this.shown) / (this.start - SWARM.catchAt), 0, 1);
     // The red glow: nothing when far away, strongest when it's about to catch you.
-    const near = Phaser.Math.Clamp((SWARM.start - this.shown) / (SWARM.start - SWARM.catchAt), 0, 1);
     this.glow.setAlpha(near * (0.75 + 0.25 * Math.sin(time / 120)));
 
+    // Where it's drawn: the runner stands near the left of the screen, so its real distance
+    // behind would be off the screen until it's nearly caught you. Instead, how close it is is
+    // spread across the space to the left of the runner: just off the left edge when it's as far
+    // back as it gets, right behind the runner when it catches you. So after your first mistake
+    // you can see it, and see it get closer with each one.
+    const screenX = SWARM.screenLeft + (TUNING.playerScreenX - SWARM.screenNear - SWARM.screenLeft) * near;
     // Fly a steady height above the rooftop below it (not jumping when you jump), moving
     // up and down smoothly as the rooftops change. Over a gap, it keeps its height.
-    const worldX = runnerX - this.shown;
+    const worldX = cameraX + screenX;
     const roof = roofTopAt(worldX);
     if (this.flyY === null) this.flyY = (roof === null ? GAME_HEIGHT - 120 : roof) - SWARM.height;
     if (roof !== null) this.flyY += (roof - SWARM.height - this.flyY) * Math.min(1, dt * SWARM.rise);
 
     // The drones, buzzing around that point.
-    const cx = worldX - cameraX;
-    const visible = this.shown < SWARM.visibleFrom;
+    const cx = screenX;
+    const visible = this.shown < this.start - 1; // (hidden until it starts to catch up)
     this.drones.forEach((d) => {
       const x = cx + d.dx + Math.sin(time / 170 + d.phase) * 10;
       const y = this.flyY + d.dy * 0.6 + Math.cos(time / 130 + d.phase) * 8;
