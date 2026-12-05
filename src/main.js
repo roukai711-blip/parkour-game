@@ -31,6 +31,7 @@ const config = {
     LevelCompleteScene,
     GameOverScene,
     NameEntryScene,
+    TopRunsScene,
     EndingScene,
     SettingsScene,
     StyleScene,
