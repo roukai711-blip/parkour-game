@@ -108,6 +108,13 @@ class Crumble {
     const scene = this.scene;
     const hole = scene.add.rectangle(c.x, c.top - 4, c.width, GAME_HEIGHT - c.top + 70, HOLE_COLOR).setOrigin(0, 0).setDepth(DEPTH.buildings + 1);
     m.parts.push(hole);
+    // (The lava level: the hole fills with lava, level with the gap's lava next to it.)
+    const stretch = scene.lava ? lavaAt(scene.lavaStretches || [], c.x + c.width / 2) : null;
+    if (stretch) {
+      const pool = makeLavaPool(scene, c.x, c.x + c.width, stretch.top, DEPTH.buildings + 1);
+      m.parts.push(...pool.parts);
+      scene.lavaSurfaces.push(pool.surface);
+    }
     this.debris(c.x, c.width, c.top);
     playSound(scene, 'hit', 0.35);
     if (c.kind === 'landing') scene.cameras.main.shake(120, 0.004);
