@@ -78,7 +78,7 @@ class RunScene extends Phaser.Scene {
     drawNightSky(this, sky);
     this.skyline = drawSkyline(this, sky);
     if (sky.storm) this.storm = new Storm(this); // rain and lightning (level 5)
-    if (this.lava) drawLava(this, this.skyline); // a lava sea below, embers, a red-hot city (the lava test level)
+    if (this.lava) drawLava(this, this.skyline); // lava in every gap, embers, a red-hot city (the lava test level)
     this.city = new City(this, this.level, (index) => index <= this.lastCheckpoint);
 
     // Start at the beginning, or at the last checkpoint reached.
@@ -591,8 +591,12 @@ class RunScene extends Phaser.Scene {
       this.rememberRoof();
       this.moveCamera();
       this.updateHud();
-      // Fell below the bottom of the screen?
+      // Fell below the bottom of the screen? (Or, in the lava level, into the lava.)
       if (this.runner.feetY > GAME_HEIGHT + 60) this.fall();
+      else if (this.lava && (this.state === 'running' || this.state === 'braking') && inLava(this)) {
+        lavaSplash(this, this.runner.x, lavaAt(this.lavaStretches, this.runner.x).top);
+        this.fall();
+      }
     }
     this.updateWorld();
   }

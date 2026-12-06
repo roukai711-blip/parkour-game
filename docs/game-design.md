@@ -989,3 +989,8 @@ running). Gold chips don't count towards the other colours.
 - Kept apart from levels 1 to 5 (`TEST_LEVELS` in `src/levels.js`): finishing it doesn't unlock
   anything or save a best time, and its chips don't count towards runner colours. If it's a hit, it
   can become a real level 6.
+
+*Changed after playtesting:* the lava now fills **every gap up to the lower of the two rooftops**
+either side, so each jump is clearly over the lava. Touching it is like falling into a gap (a
+little deeper is allowed while you're against a wall, so you can still wall-kick out after falling
+just short). Broken crumbling roofs fill with lava too.
